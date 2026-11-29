@@ -36,12 +36,25 @@ export default handler(async (req, res) => {
 
     const [performance] = await sql`
       select
-        count(*) filter (where o.status not in ('Cancelado'))::int as total_orders,
-        count(*) filter (where o.status in ('Terminado','Pagado'))::int as completed_orders,
-        count(*) filter (where o.status not in ('Terminado','Pagado','Cancelado'))::int as active_orders,
-        count(*) filter (where o.status='Cancelado')::int as canceled_orders
+        count(distinct o.id) filter (where o.assigned_to=${userId} or exists (
+          select 1 from order_history ah where ah.order_id=o.id
+            and ah.event_type='assignment' and ah.details->>'to'=${userId}
+        ))::int as total_orders,
+        count(distinct o.id) filter (where o.status in ('Terminado','Pagado') and (
+          o.assigned_to=${userId} or exists (
+            select 1 from order_history ah where ah.order_id=o.id
+              and ah.event_type='assignment' and ah.details->>'to'=${userId}
+          )
+        ))::int as completed_orders,
+        count(distinct o.id) filter (where o.status not in ('Terminado','Pagado','Cancelado') and o.assigned_to=${userId})::int as active_orders,
+        count(distinct o.id) filter (where o.status='Cancelado' and (
+          o.assigned_to=${userId} or exists (
+            select 1 from order_history ah where ah.order_id=o.id
+              and ah.event_type='assignment' and ah.details->>'to'=${userId}
+          )
+        ))::int as canceled_orders
       from service_orders o
-      where o.organization_id=${me.organization_id} and o.assigned_to=${userId}
+      where o.organization_id=${me.organization_id}
     `;
     const monthly = await sql`
       select to_char(date_trunc('month',h.created_at),'YYYY-MM') as month,
