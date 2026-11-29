@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {LayoutDashboard,ClipboardList,Users,Wrench,Plus,LogOut,RefreshCw,Search,Check,Clock,MapPin,Phone,Menu,X,Settings} from 'lucide-react';
+import {LayoutDashboard,ClipboardList,Users,Wrench,Plus,LogOut,RefreshCw,Search,Check,Clock,MapPin,Phone,Menu,X,Settings,Snowflake,ShieldCheck,Timer,Handshake,Headset,Home,ArrowRight,Smartphone,Refrigerator,WashingMachine,AirVent,Star,Zap,ChevronRight} from 'lucide-react';
 async function imageToDataUrl(file){
  return new Promise((resolve,reject)=>{
   const url=URL.createObjectURL(file),img=new Image();
@@ -80,17 +80,46 @@ function PublicLanding({onLogin,onSubmitRequest,busy,trackingToken,tracked,track
  const [form,setForm]=useState({customer_name:'',phone:'',address:'',equipment:'Nevera',service_type:'Reparación',description:''});
  const [localError,setLocalError]=useState(''),[sent,setSent]=useState(false),[requestOpen,setRequestOpen]=useState(false),[trackingOpen,setTrackingOpen]=useState(Boolean(trackingToken)),[infoOpen,setInfoOpen]=useState('');
  useEffect(()=>{if(trackingToken){setTrackingOpen(true);onRefreshTracking()}},[trackingToken]);
+ function goTo(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'})}
  async function submit(e){e.preventDefault();setLocalError('');try{await onSubmitRequest(form);setSent(true);setForm({customer_name:'',phone:'',address:'',equipment:'Nevera',service_type:'Reparación',description:''});setRequestOpen(false);setTrackingOpen(true)}catch(err){setLocalError(err.message)}}
  return <div className="landing-exact">
-  <div className="landing-art">
-   <img className="landing-art-image" src="/portada-refrigeracion-360.png" alt="Portada de Refrigeración 360"/>
-   <button className="landing-hotspot landing-hotspot-services" aria-label="Ver servicios" onClick={()=>setRequestOpen(true)}/>
-   <button className="landing-hotspot landing-hotspot-about" aria-label="Conocer Refrigeración 360" onClick={()=>setInfoOpen('about')}/>
-   <button className="landing-hotspot landing-hotspot-contact" aria-label="Contactar" onClick={()=>setRequestOpen(true)}/>
-   <button className="landing-hotspot landing-hotspot-login" aria-label="Iniciar sesión" onClick={onLogin}/>
-   <button className="landing-hotspot landing-hotspot-request" aria-label="Solicitar un servicio" onClick={()=>setRequestOpen(true)}/>
-   <button className="landing-hotspot landing-hotspot-whatsapp" aria-label="Solicitar contacto" onClick={()=>setRequestOpen(true)}/>
-  </div>
+  <header className="landing-nav">
+   <a className="landing-brand" href="#" aria-label="Refrigeración 360 inicio"><span className="landing-logo-mark"><Snowflake size={58} strokeWidth={2.1}/></span><span><b>Refrigeración</b><strong>360</strong></span></a>
+   <nav aria-label="Navegación principal"><button className="active" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><Home size={17} fill="currentColor"/> Inicio</button><button onClick={()=>goTo('landing-services')}>Servicios</button><button onClick={()=>setInfoOpen('about')}>Nosotros</button><button onClick={()=>goTo('landing-contact')}>Contacto</button></nav>
+   <button className="login-link" onClick={onLogin}><Users size={19} fill="currentColor"/> Iniciar sesión</button>
+  </header>
+  <main>
+   <section className="landing-hero">
+    <div className="hero-glow"/>
+    <div className="hero-copy">
+     <div className="hero-kicker"><Check size={18}/> Servicio Técnico y Mantenimiento</div>
+     <h1>Tus equipos en<br/>buenas manos.<br/><em>Tu tranquilidad<br/>también.</em></h1>
+     <div className="hero-swoosh"/>
+     <p>Solicita mantenimiento o reparación de forma rápida. Nuestro equipo recibe tu solicitud y te informa cada avance.</p>
+     <button className="hero-cta" onClick={()=>setRequestOpen(true)}><Wrench size={27} fill="currentColor"/> Solicitar un servicio <ArrowRight size={23}/></button>
+     <div className="hero-speed"><Zap size={20} fill="#ffd329" color="#173b60"/> Respuesta en minutos</div>
+    </div>
+    <div className="hero-technician-wrap"><img className="hero-technician" src="/tecnico-refrigeracion.webp" alt="Técnico de Refrigeración 360"/><div className="hero-photo-fade"/></div>
+   </section>
+   <section className="landing-trust" aria-label="Beneficios">
+    <div><ShieldCheck/><b>Técnicos<br/>Certificados</b></div><div><Timer/><b>Atención<br/>Rápida</b></div><div><Handshake/><b>Servicio<br/>Confiable</b></div><div><Headset/><b>Soporte<br/>Personalizado</b></div>
+   </section>
+   <section className="landing-how" id="landing-services">
+    <div className="section-heading"><span/><h2>¿Cómo funciona?</h2><span/></div>
+    <div className="landing-steps">
+     <article><i>1</i><Smartphone/><b>Solicita tu servicio</b><p>Completa el formulario<br/>en solo unos segundos.</p></article><ArrowRight className="step-arrow"/><article><i>2</i><Wrench/><b>Asignamos un técnico</b><p>Recibirás una notificación<br/>con la confirmación.</p></article><ArrowRight className="step-arrow"/><article><i>3</i><Check/><b>Seguimiento en tiempo real</b><p>Conoce el estado de tu<br/>solicitud en todo momento.</p></article>
+    </div>
+   </section>
+   <section className="landing-brandbar" id="landing-contact">
+    <div className="brandbar-name"><Snowflake/><span><b>Refrigeración 360</b><small>Soluciones en refrigeración, siempre contigo.</small></span></div>
+    <div className="brandbar-rating"><div><Star/><Star/><Star/><Star/><Star/></div><b>4.9/5</b><small>Más de 1.000 clientes satisfechos</small></div>
+    <button onClick={()=>setRequestOpen(true)}>Contáctanos <span>◉</span></button>
+   </section>
+   <footer className="landing-bottom">
+    <div className="landing-categories"><span><Snowflake/><small>Aire Acondicionado</small></span><span><Refrigerator/><small nevera>Neveras</small></span><span><WashingMachine/><small>Lavadoras</small></span><span><AirVent/><small>Equipos de Refrigeración</small></span></div>
+    <div className="landing-slogan">Reparamos hoy,<br/>te damos frescura mañana.<i/></div>
+   </footer>
+  </main>
   {requestOpen&&<div className="overlay landing-request-overlay" onClick={()=>setRequestOpen(false)}><section className="modal landing-request-modal" role="dialog" aria-modal="true" aria-label="Solicitar servicio" onClick={e=>e.stopPropagation()}><div className="panelhead"><div><span className="form-kicker">REFRIGERACIÓN 360</span><h2>Solicitar un servicio</h2><p>Cuéntanos qué equipo necesita atención.</p></div><button className="iconbtn" onClick={()=>setRequestOpen(false)} aria-label="Cerrar"><X/></button></div>{localError&&<div className="error">{localError}</div>}{sent&&<div className="successnotice">¡Solicitud recibida! Consulta el seguimiento de tu servicio.</div>}<form onSubmit={submit}><div className="form-two"><label>Nombre completo<input required maxLength="120" value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})} placeholder="Tu nombre"/></label><label>Teléfono de contacto<input required maxLength="40" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="Número de contacto"/></label></div><label>Dirección del servicio<input required maxLength="250" value={form.address} onChange={e=>setForm({...form,address:e.target.value})} placeholder="Barrio, dirección o ubicación"/></label><div className="form-two"><label>Tipo de servicio<select value={form.service_type} onChange={e=>setForm({...form,service_type:e.target.value})}><option>Reparación</option><option>Mantenimiento</option><option>Instalación</option><option>Servicio electrónico</option><option>Diagnóstico</option></select></label><label>Tipo de equipo<select value={form.equipment} onChange={e=>setForm({...form,equipment:e.target.value})}><option>Nevera</option><option>Congelador</option><option>Aire acondicionado</option><option>Lavadora</option><option>Secadora</option><option>Equipo electrónico</option><option>Otro equipo</option></select></label></div><label>Describe el problema o servicio<textarea required minLength="10" maxLength="1200" value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="Cuéntanos qué sucede o qué mantenimiento necesitas…"/></label><button className="primary full" disabled={busy}>{busy?'Enviando solicitud…':'Enviar solicitud de servicio'} →</button><small className="privacy-note">Tus datos se utilizarán para gestionar y responder tu solicitud.</small></form></section></div>}
   {infoOpen&&<div className="overlay" onClick={()=>setInfoOpen('')}><section className="modal landing-info-modal" onClick={e=>e.stopPropagation()}><div className="panelhead"><h2>Refrigeración 360</h2><button className="iconbtn" onClick={()=>setInfoOpen('')}><X/></button></div><p>Servicio técnico y mantenimiento para aire acondicionado, neveras, lavadoras y equipos de refrigeración.</p><p>Solicita una atención y nuestro equipo recibirá tu información para gestionar el servicio.</p><button className="primary full" onClick={()=>{setInfoOpen('');setRequestOpen(true)}}>Solicitar un servicio</button></section></div>}
   {trackingOpen&&trackingToken&&<div className="landing-tracking-pill"><div><b>{tracked?.request?.code||'Seguimiento de tu servicio'}</b><small>{tracked?.request?.status||trackingError||'Consultando estado…'}{tracked?.request?.assigned_to_name?' · '+tracked.request.assigned_to_name:''}</small></div><button onClick={onRefreshTracking} aria-label="Actualizar seguimiento">↻</button><button onClick={()=>setTrackingOpen(false)} aria-label="Cerrar seguimiento">×</button></div>}
