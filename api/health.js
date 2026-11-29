@@ -12,12 +12,14 @@ export default async function handler(req, res) {
       application: "Refrigeración 360",
       database: "connected"
     });
-  } catch {
+  } catch (error) {
+    console.error("Refrigeración 360 database health check failed:", error);
     return res.status(503).json({
       ok: false,
       application: "Refrigeración 360",
       database: "unavailable",
-      message: "Revisa DATABASE_URL y DATABASE_URL_POOLED en Vercel."
+      message: "La API responde, pero no pudo consultar PostgreSQL.",
+      diagnostic: error?.code || error?.cause?.code || "DATABASE_CONNECTION_FAILED"
     });
   }
 }
