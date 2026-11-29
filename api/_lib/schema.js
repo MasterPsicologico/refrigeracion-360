@@ -37,6 +37,31 @@ export async function ensureSchema() {
       `;
 
       await tx`
+        alter table users add column if not exists date_of_birth date
+      `;
+      await tx`
+        alter table users add column if not exists employment_start_date date
+      `;
+      await tx`
+        alter table users add column if not exists deleted_at timestamptz
+      `;
+      await tx`
+        create table if not exists user_activity (
+          id bigserial primary key,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          user_id uuid not null references users(id) on delete cascade,
+          actor_id uuid references users(id) on delete set null,
+          event_type text not null,
+          details jsonb not null default '{}'::jsonb,
+          created_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create index if not exists user_activity_user_created
+        on user_activity(user_id, created_at desc)
+      `;
+
+      await tx`
         create table if not exists service_orders (
           id uuid primary key default gen_random_uuid(),
           organization_id uuid not null references organizations(id) on delete cascade,
