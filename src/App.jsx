@@ -116,7 +116,7 @@ function PublicLanding({onLogin,onSubmitRequest,busy,trackingToken,tracked,track
     <button onClick={()=>setRequestOpen(true)}>Contáctanos <span>◉</span></button>
    </section>
    <footer className="landing-bottom">
-    <div className="landing-categories"><span><Snowflake/><small>Aire Acondicionado</small></span><span><Refrigerator/><small nevera>Neveras</small></span><span><WashingMachine/><small>Lavadoras</small></span><span><AirVent/><small>Equipos de Refrigeración</small></span></div>
+    <div className="landing-categories"><span><Snowflake/><small>Aire Acondicionado</small></span><span><Refrigerator/><small>Neveras</small></span><span><WashingMachine/><small>Lavadoras</small></span><span><AirVent/><small>Equipos de Refrigeración</small></span></div>
     <div className="landing-slogan">Reparamos hoy,<br/>te damos frescura mañana.<i/></div>
    </footer>
   </main>
