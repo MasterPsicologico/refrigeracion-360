@@ -2,6 +2,9 @@ import { db } from "./_lib/db.js";
 import { ensureSchema } from "./_lib/schema.js";
 
 export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store, max-age=0, must-revalidate");
+  res.setHeader("X-Refrigeracion-Diagnostic", "assignment-v2");
+
   if (req.method !== "GET") {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
