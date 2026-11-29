@@ -21,6 +21,15 @@ export default handler(async(req,res)=>{
   if(!order)return res.status(404).json({error:'Orden no encontrada.'});
   if(me.role==='technician'&&order.assigned_to!==me.id)return res.status(403).json({error:'Esta orden no está asignada a tu usuario.'});
   if(req.method==='GET'){
+    const attachmentId=typeof req.query.attachment_id==='string'?req.query.attachment_id:'';
+    if(attachmentId){
+      const [file]=await db()`select file_name,content_type,file_data from order_attachments where id=${attachmentId} and order_id=${orderId}`;
+      if(!file)return res.status(404).json({error:'Archivo no encontrado.'});
+      res.setHeader('Content-Type',file.content_type);
+      res.setHeader('Content-Disposition','inline; filename="'+file.file_name.replace(/"/g,'')+'"');
+      res.setHeader('Cache-Control','private, no-store');
+      return res.status(200).send(file.file_data);
+    }
     const files=await db()`select id,file_name,content_type,file_size,source,created_at,uploaded_by from order_attachments where order_id=${orderId} order by created_at desc`;
     return res.json({attachments:files});
   }
