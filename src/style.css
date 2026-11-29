@@ -189,3 +189,6 @@
 .no-workers p{color:#718087;font-size:12px;line-height:1.5}
 .assignment-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px;padding-top:14px;border-top:1px solid #edf1f0}
 @media(max-width:800px){.assignment-modal{padding:17px}.assign-control{width:100%}.assignment-open{width:100%}.assignment-actions button{flex:1}}
+
+.status-saving{display:block;margin-top:5px;color:#0f766e;font-size:11px;font-weight:700}
+.state-select:disabled{opacity:.65;cursor:wait}
