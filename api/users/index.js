@@ -20,7 +20,7 @@ export default handler(async (req, res) => {
           (select count(*)::int from service_orders o where o.assigned_to=u.id and o.status not in ('Terminado','Pagado','Cancelado')) as active_orders,
           (select count(*)::int from service_orders o where o.assigned_to=u.id and o.status in ('Terminado','Pagado')) as completed_orders
         from users u
-        where u.organization_id=${me.organization_id} and u.role <> 'owner'
+        where u.organization_id=${me.organization_id}
         order by u.active desc,u.created_at desc
       `;
       return res.json({ users: rows });
@@ -30,7 +30,7 @@ export default handler(async (req, res) => {
       select u.id,u.username,u.full_name,u.role,u.active,u.created_at,
         u.date_of_birth,u.employment_start_date,u.deleted_at
       from users u
-      where u.id=${userId} and u.organization_id=${me.organization_id} and u.role <> 'owner'
+      where u.id=${userId} and u.organization_id=${me.organization_id}
     `;
     if (!member) return res.status(404).json({ error: 'Usuario no encontrado.' });
 
