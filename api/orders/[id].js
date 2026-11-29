@@ -70,6 +70,12 @@ export default handler(async (req, res) => {
     }
 
     let nextStatus = hasStatus ? body.status : current.status;
+    if (hasStatus && body.status === 'Pagado' && current.status !== 'Terminado' && current.status !== 'Pagado') {
+      throw Object.assign(new Error('Para marcar una orden como Pagado, primero debe estar en estado Terminado.'), { status: 409 });
+    }
+    if (hasStatus && current.status === 'Pagado' && body.status !== 'Pagado') {
+      throw Object.assign(new Error('Una orden pagada no puede cambiarse de estado. Si necesitas corregirla, solicita revisión administrativa.'), { status: 409 });
+    }
     if (hasAssignee && assignedTo && !hasStatus && current.status === 'Pendiente') nextStatus = 'Asignado';
     if (hasAssignee && !assignedTo && !hasStatus && current.status === 'Asignado') nextStatus = 'Pendiente';
     if (['Asignado','Aceptado','En camino','En proceso','Terminado','Pagado'].includes(nextStatus) && !assignedTo) {
