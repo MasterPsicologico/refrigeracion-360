@@ -759,7 +759,7 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
   .app .mobile-order-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
   .app .mobile-customer-identity{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
   .app .mobile-customer-identity>small{font-size:10px;line-height:1.2;letter-spacing:.08em;font-weight:800;color:#0b8179}
-  .app .mobile-order-heading .mobile-customer-identity h3{margin:0;color:#101a35;font:800 20px/1.2 Manrope,sans-serif;overflow-wrap:anywhere}
+  .app .mobile-order-heading .mobile-customer-identity h3{margin:0;color:#101a35;font:800 15px/1.2 Manrope,sans-serif;overflow-wrap:anywhere}
   .app .mobile-customer-identity>span{font-size:11px;color:#687789;font-weight:600}
   .app .mobile-order-heading>.status{font-size:12px;padding:8px 12px;flex:none}
   .app .mobile-order-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;padding:0 2px 13px}
