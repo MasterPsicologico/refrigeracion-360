@@ -756,9 +756,12 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
   .app .order{padding:14px;border:1px solid #e0eaf0;border-left:1px solid #e0eaf0;border-radius:21px;background:#fff;box-shadow:0 4px 14px rgba(31,83,115,.07)}
   .app .orderhead{display:none}
   .app .mobile-order-summary{display:block}
-  .app .mobile-order-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
-  .app .mobile-order-heading h3{margin:0;color:#101a35;font:800 22px Manrope,sans-serif}
-  .app .mobile-order-heading .status{font-size:12px;padding:8px 12px}
+  .app .mobile-order-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .app .mobile-customer-identity{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+  .app .mobile-customer-identity>small{font-size:10px;line-height:1.2;letter-spacing:.08em;font-weight:800;color:#0b8179}
+  .app .mobile-order-heading .mobile-customer-identity h3{margin:0;color:#101a35;font:800 20px/1.2 Manrope,sans-serif;overflow-wrap:anywhere}
+  .app .mobile-customer-identity>span{font-size:11px;color:#687789;font-weight:600}
+  .app .mobile-order-heading>.status{font-size:12px;padding:8px 12px;flex:none}
   .app .mobile-order-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;padding:0 2px 13px}
   .app .mobile-order-facts>span{display:flex;align-items:center;gap:7px;min-width:0;color:#26344b;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
   .app .mobile-order-facts>span svg{flex:none;color:#164d75;stroke-width:2.4}
