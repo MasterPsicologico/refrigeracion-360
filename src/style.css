@@ -407,3 +407,302 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 .landing-exact{min-height:100vh;min-height:100dvh;background:#063b63}
 @supports(height:100dvh){.landing-exact{min-height:100dvh}}
+
+
+/* ADMIN MOBILE EXPERIENCE — isolated from the public landing page and desktop layout */
+@media (max-width: 1100px) {
+  .app {
+    display: block;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  .app .sidebar {
+    display: none;
+    width: min(310px, 86vw);
+    padding: 18px 14px;
+    box-shadow: 12px 0 36px rgba(8, 35, 43, .22);
+  }
+  .app .sidebar.open {
+    display: flex;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 41;
+    overflow-y: auto;
+  }
+  .app .sidebarbackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    border: 0;
+    padding: 0;
+    background: rgba(5, 18, 24, .52);
+  }
+  .app .drawer-toggle {
+    display: flex;
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 1000;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 13px;
+    background: #0f766e;
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,.18);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .app .drawer-toggle.is-open {
+    background: #fff;
+    color: #102a33;
+  }
+  .app .drawerclose {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .app .main {
+    width: 100%;
+    max-width: 900px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 16px clamp(14px, 3vw, 24px) 28px;
+  }
+  .app .main > header {
+    min-width: 0;
+    margin: 0 0 18px;
+    padding: 4px 0 0 54px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .app .main > header h1 {
+    font-size: clamp(22px, 3vw, 27px);
+    line-height: 1.15;
+  }
+  .app .main > header p {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .app .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .app .header-actions .primary,
+  .app .header-actions .secondary {
+    min-height: 42px;
+    padding: 10px 13px;
+    font-size: 13px;
+  }
+  .app .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+    margin-bottom: 14px;
+  }
+  .app .stat {
+    min-width: 0;
+    padding: 15px;
+    border-radius: 15px;
+  }
+  .app .stat small {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .app .stat strong {
+    margin: 8px 0;
+    font-size: clamp(19px, 3vw, 24px);
+  }
+  .app .stat span {
+    font-size: 11px;
+  }
+  .app .panel {
+    min-width: 0;
+    padding: clamp(14px, 2.5vw, 20px);
+    margin-bottom: 14px;
+    border-radius: 17px;
+  }
+  .app .panelhead {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 13px;
+  }
+  .app .panelhead h2 {
+    font-size: 18px;
+  }
+  .app .panelhead p {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .app .orders {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+  .app .order {
+    min-width: 0;
+    padding: 14px;
+    margin: 0;
+    border-radius: 14px;
+  }
+  .app .orderhead h3 {
+    font-size: 16px;
+  }
+  .app .orderhead small {
+    font-size: 11px;
+  }
+  .app .detailgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .app .detailgrid span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .app .problem {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .app .orderfoot {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .app .orderfoot > strong {
+    padding-top: 0;
+    font-size: 16px;
+  }
+  .app .order-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 10px;
+  }
+  .app .assign-control,
+  .app .order-controls label {
+    min-width: 0;
+    width: 100%;
+  }
+  .app .assignment-open,
+  .app .order-controls select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .app .evidence-tools {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .app .evidence-upload {
+    min-height: 42px;
+    font-size: 12px;
+  }
+  .app .evidence-tools > small {
+    flex: 1 1 100%;
+    line-height: 1.45;
+  }
+  .app .history-toggle {
+    min-height: 40px;
+    font-size: 12px;
+  }
+  .app .search {
+    min-height: 44px;
+  }
+  .app .search input {
+    min-width: 0;
+    font-size: 14px;
+  }
+  .app .team-member {
+    min-height: 68px;
+    gap: 10px;
+  }
+  .app .member-expanded {
+    padding: 13px;
+  }
+  .app .member-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app .member-chart {
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  .app .member-chart-month {
+    min-width: 42px;
+  }
+  .app .main footer {
+    font-size: 11px;
+    padding: 18px 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .app .main {
+    padding: 12px 12px 24px;
+  }
+  .app .main > header {
+    padding-left: 52px;
+    align-items: flex-start;
+  }
+  .app .main > header > div:first-child {
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+  .app .header-actions {
+    width: 100%;
+  }
+  .app .header-actions button {
+    flex: 1 1 auto;
+  }
+  .app .cards {
+    gap: 9px;
+  }
+  .app .stat {
+    padding: 12px;
+  }
+  .app .stat small {
+    font-size: 11px;
+  }
+  .app .stat strong {
+    font-size: 19px;
+  }
+  .app .panel {
+    padding: 13px;
+  }
+  .app .panelhead {
+    align-items: flex-start;
+  }
+  .app .detailgrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .app .order-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .member-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .member-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app .member-actions button {
+    width: 100%;
+    min-height: 42px;
+  }
+  .app .team-active {
+    font-size: 11px;
+  }
+  .app .team-member-main small {
+    overflow-wrap: anywhere;
+  }
+}
