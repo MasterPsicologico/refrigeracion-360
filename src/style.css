@@ -706,3 +706,108 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Refrigeración 360 — dedicated app-like mobile admin dashboard */
+.mobile-admin-topbar,.mobile-dashboard-heading,.mobile-bottom-nav,.mobile-order-summary{display:none}
+@media(max-width:800px){
+  body:has(.app){background:#edf7fc}
+  .app{background:linear-gradient(180deg,#edf8ff 0%,#f4f9fb 100%);padding-bottom:94px}
+  .app .mobile-admin-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:96px;padding:13px 22px;background:linear-gradient(105deg,#087d79,#008b82);color:#fff;box-shadow:0 5px 16px rgba(0,92,91,.16)}
+  .app .mobile-admin-topbar .brand{padding:0;gap:10px;min-width:0}
+  .app .mobile-admin-topbar .brandicon{width:76px;height:76px;display:grid;place-items:center;padding:0;background:transparent;border:4px solid rgba(255,255,255,.82);border-radius:50%;color:#fff;flex:none}
+  .app .mobile-admin-topbar .brandicon svg{width:58px;height:58px;stroke-width:1.8}
+  .app .mobile-admin-topbar .brand strong{font:800 clamp(19px,5vw,27px)/1.05 Manrope,sans-serif;color:#fff;white-space:nowrap;letter-spacing:-.7px}
+  .app .mobile-admin-topbar .brand strong b{color:#39a9e8}
+  .app .mobile-admin-topbar .brand small{font-size:12px;color:#e5ffff;font-style:italic;margin:5px 0 0 8px;white-space:nowrap}
+  .app .mobile-menu-button{display:grid;place-items:center;width:48px;height:48px;flex:none;border:0;border-radius:12px;background:transparent;color:#fff;cursor:pointer}
+  .app .drawer-toggle{display:none!important}
+  .app .main{width:100%;max-width:680px;padding:20px 16px 18px;margin:0 auto}
+  .app .main>.desktop-dashboard-header{display:none}
+  .app .mobile-dashboard-heading{display:flex;align-items:center;gap:14px;margin:2px 0 22px;min-width:0}
+  .app .mobile-heading-icon{width:74px;height:65px;display:grid;place-items:center;border-radius:22px;color:#fff;background:#078c86;flex:none}
+  .app .mobile-heading-icon svg{width:43px;height:43px;stroke-width:2.5}
+  .app .mobile-dashboard-heading>div:nth-child(2){min-width:0;flex:1}
+  .app .mobile-dashboard-heading h1{font:800 30px/1 Manrope,sans-serif;color:#101a35;margin:0}
+  .app .mobile-dashboard-heading p{font-size:15px;color:#164d69;margin:6px 0 0}
+  .app .mobile-period{display:none}
+  .app .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 22px}
+  .app .stat{min-height:116px;display:flex;align-items:center;gap:12px;padding:15px 13px;border:1px solid #e0eaf0;border-radius:21px;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(31,83,115,.07)}
+  .app .stat-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;background:#e4f2ff;color:#1683d7;flex:none}
+  .app .stat-copy{display:grid;gap:3px;min-width:0}
+  .app .stat-copy>small{font-size:13px;line-height:1.2;color:#1b2435;font-weight:650}
+  .app .stat-copy>strong{font:800 clamp(20px,5.2vw,27px)/1.1 Manrope,sans-serif;color:#111a30;overflow-wrap:anywhere;margin:1px 0}
+  .app .stat-copy .stat-trend{display:none}
+  .app .stat-completados{background:linear-gradient(140deg,#f0fff7,#fff);border-color:#dcefe5}
+  .app .stat-completados .stat-icon{background:#18bd58;color:white;border-radius:50%}
+  .app .stat-pendientes{background:linear-gradient(140deg,#fff,#fff5ef);border-color:#f1e7df}
+  .app .stat-pendientes .stat-icon{background:#ff9800;color:white;border-radius:50%}
+  .app .stat-ingresos{background:linear-gradient(140deg,#f8f2ff,#fff);border-color:#eadcfb}
+  .app .stat-ingresos .stat-icon{background:#963fd0;color:white;border-radius:50%}
+  .app .dashboard-orders-panel{padding:0;border:0;background:transparent;box-shadow:none;margin:0}
+  .app .dashboard-orders-panel>.panelhead{min-height:68px;margin:0 0 15px;padding:0 17px;border-radius:19px;background:linear-gradient(100deg,#087b78,#006d70);color:#fff;align-items:center}
+  .app .dashboard-orders-panel>.panelhead h2{display:flex;align-items:center;gap:12px;color:#fff;font:800 23px Manrope,sans-serif;margin:0}
+  .app .dashboard-orders-panel>.panelhead p{display:none}
+  .app .dashboard-orders-panel>.panelhead .textbtn{min-height:42px;padding:9px 13px;border:1px solid #ffffff62;border-radius:24px;color:#fff;background:#ffffff0b;white-space:nowrap;font-size:12px}
+  .app .mobile-box-icon{display:inline-grid;place-items:center;width:36px;height:36px;font-size:31px;color:#fff}
+  .app .orders{display:grid;gap:15px}
+  .app .order{padding:14px;border:1px solid #e0eaf0;border-left:1px solid #e0eaf0;border-radius:21px;background:#fff;box-shadow:0 4px 14px rgba(31,83,115,.07)}
+  .app .orderhead{display:none}
+  .app .mobile-order-summary{display:block}
+  .app .mobile-order-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+  .app .mobile-order-heading h3{margin:0;color:#101a35;font:800 22px Manrope,sans-serif}
+  .app .mobile-order-heading .status{font-size:12px;padding:8px 12px}
+  .app .mobile-order-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;padding:0 2px 13px}
+  .app .mobile-order-facts>span{display:flex;align-items:center;gap:7px;min-width:0;color:#26344b;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+  .app .mobile-order-facts>span svg{flex:none;color:#164d75;stroke-width:2.4}
+  .app .mobile-order-facts>span b{font-weight:750;color:#111a30}
+  .app .mobile-order-facts .mobile-order-price{font:800 21px Manrope,sans-serif;color:#078a48}
+  .app .mobile-order-facts .mobile-order-reference{color:#637080}
+  .app .mobile-details-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;border:1px solid transparent;border-radius:17px;background:#d7ebff;color:#08458b;font:800 14px 'DM Sans',sans-serif;cursor:pointer}
+  .app .mobile-details-button.amber{background:#fff0c8;border-color:#ffe0a0;color:#553600}
+  .app .mobile-details-button.green{background:#d8f6e8;color:#126a43}
+  .app .mobile-details-button.blue{background:#d7ebff;color:#08458b}
+  .app .mobile-details-button.red{background:#ffe5e5;color:#963838}
+  .app .order-details-content{display:none;margin-top:13px;padding-top:12px;border-top:1px solid #e8eef2}
+  .app .order-details-content.mobile-expanded{display:block}
+  .app .order-details-content .detailgrid{grid-template-columns:repeat(2,minmax(0,1fr));font-size:12px}
+  .app .order-details-content .orderfoot{display:flex;flex-direction:column;align-items:stretch}
+  .app .order-details-content .order-controls{display:grid;grid-template-columns:minmax(0,1fr)}
+  .app .order-details-content .assignment-open,.app .order-details-content .order-controls select{min-height:45px}
+  .app .order-details-content .history-toggle{min-height:42px}
+  .app .mobile-bottom-nav{position:fixed;z-index:35;left:10px;right:10px;bottom:10px;display:flex;align-items:stretch;justify-content:space-around;min-height:76px;padding:7px 5px 5px;border:1px solid #dfe8ee;border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 5px 22px rgba(18,59,86,.15);backdrop-filter:blur(14px);padding-bottom:max(5px,env(safe-area-inset-bottom))}
+  .app .mobile-bottom-nav button{position:relative;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;border:0;border-radius:13px;background:transparent;color:#4b5565;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
+  .app .mobile-bottom-nav button svg{stroke-width:2.7}
+  .app .mobile-bottom-nav button.active{color:#087b78}
+  .app .mobile-bottom-nav button.active:after{content:"";position:absolute;left:8%;right:8%;bottom:-5px;height:4px;border-radius:4px;background:#0b9a8b}
+  .app .main footer{padding:18px 4px;font-size:10px}
+  .app .successnotice,.app .error{font-size:12px;line-height:1.45}
+}
+@media(max-width:420px){
+  .app .mobile-admin-topbar{min-height:82px;padding:10px 14px}
+  .app .mobile-admin-topbar .brandicon{width:58px;height:58px;border-width:3px}
+  .app .mobile-admin-topbar .brandicon svg{width:44px;height:44px}
+  .app .mobile-admin-topbar .brand strong{font-size:18px}
+  .app .mobile-admin-topbar .brand small{font-size:10px;margin-left:4px}
+  .app .mobile-menu-button{width:42px;height:42px}
+  .app .main{padding:17px 11px 15px}
+  .app .mobile-dashboard-heading{gap:10px;margin-bottom:17px}
+  .app .mobile-heading-icon{width:58px;height:56px;border-radius:18px}
+  .app .mobile-heading-icon svg{width:35px;height:35px}
+  .app .mobile-dashboard-heading h1{font-size:26px}
+  .app .mobile-dashboard-heading p{font-size:13px}
+  .app .stat{min-height:100px;padding:11px 9px;gap:8px;border-radius:17px}
+  .app .stat-icon{width:43px;height:43px;border-radius:13px}
+  .app .stat-icon svg{width:23px;height:23px}
+  .app .stat-copy>small{font-size:11px}
+  .app .stat-copy>strong{font-size:18px}
+  .app .dashboard-orders-panel>.panelhead{min-height:60px;padding:0 12px}
+  .app .dashboard-orders-panel>.panelhead h2{font-size:20px}
+  .app .dashboard-orders-panel>.panelhead .textbtn{font-size:11px;padding:8px 10px}
+  .app .order{padding:12px}
+  .app .mobile-order-heading h3{font-size:20px}
+  .app .mobile-order-facts{gap:9px 7px}
+  .app .mobile-order-facts>span{font-size:11px;gap:5px}
+  .app .mobile-order-facts .mobile-order-price{font-size:18px}
+  .app .mobile-details-button{min-height:44px;font-size:13px}
+}
