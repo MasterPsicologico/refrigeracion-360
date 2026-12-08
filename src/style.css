@@ -403,33 +403,7 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 }
 
 
-/* Make the landing page occupy the full available screen height */
-html,body,#root{min-height:100%;height:auto}
-body{margin:0}
-#root{min-height:100dvh}
-.landing-exact{
- min-height:100vh!important;
- min-height:100dvh!important;
- display:flex!important;
- flex-direction:column!important;
- align-items:stretch!important;
- justify-content:flex-start!important;
-}
-.landing-exact>.landing-nav{flex:0 0 auto}
-.landing-exact>main{
- flex:1 0 auto;
- min-height:0;
- display:flex!important;
- flex-direction:column!important;
- width:100%;
-}
-.landing-exact>main>.landing-hero,
-.landing-exact>main>.landing-trust,
-.landing-exact>main>.landing-how,
-.landing-exact>main>.landing-brandbar{flex:0 0 auto}
-.landing-exact>main>.landing-bottom{
- flex:1 0 210px;
- min-height:210px;
- display:grid;
- align-content:center;
-}
+/* Keep the approved hero composition unchanged; fill only the viewport background below it. */
+html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
+.landing-exact{min-height:100vh;min-height:100dvh;background:#063b63}
+@supports(height:100dvh){.landing-exact{min-height:100dvh}}
