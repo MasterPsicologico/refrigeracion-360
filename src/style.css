@@ -385,3 +385,19 @@
  .landing-request-modal .form-two{grid-template-columns:1fr}
  .landing-tracking-pill{left:12px;right:12px;bottom:12px;max-width:none}
 }
+
+
+/* Fix landing layout: stack the navigation and page content vertically */
+html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
+.landing-exact{display:block!important;width:100%;max-width:100%;min-width:0;margin:0;padding:0;overflow-x:clip}
+.landing-exact>.landing-nav{display:flex;width:100%;max-width:1440px;margin:0 auto!important}
+.landing-exact>main{display:block;width:100%;max-width:100%;min-width:0;margin:0 auto}
+.landing-exact>.landing-nav,.landing-exact>main>*{box-sizing:border-box}
+.landing-hero,.landing-trust,.landing-how,.landing-brandbar,.landing-bottom{max-width:1440px;margin-left:auto;margin-right:auto}
+@media(max-width:650px){
+ .landing-exact>.landing-nav{width:100%;padding-left:14px;padding-right:14px}
+ .landing-hero{width:100%;min-width:0}
+ .landing-trust,.landing-brandbar{max-width:calc(100% - 20px)}
+ .landing-how{width:100%}
+ .landing-bottom{width:100%}
+}
