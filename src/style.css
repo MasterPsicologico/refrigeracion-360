@@ -735,15 +735,17 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
   .app .stat{min-height:116px;display:flex;align-items:center;gap:12px;padding:15px 13px;border:1px solid #e0eaf0;border-radius:21px;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(31,83,115,.07)}
   .app .stat-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;background:#e4f2ff;color:#1683d7;flex:none}
   .app .stat-copy{display:grid;gap:3px;min-width:0}
-  .app .stat-copy>small{font-size:13px;line-height:1.2;color:#1b2435;font-weight:650}
-  .app .stat-copy>strong{font:800 clamp(20px,5.2vw,27px)/1.1 Manrope,sans-serif;color:#111a30;overflow-wrap:anywhere;margin:1px 0}
+  .app .stat-copy>small{font-size:0;line-height:1.2;color:#1b2435;font-weight:650}
+  .app .stat-copy>small:after{content:attr(data-mobile-label);font-size:13px}
+  .app .stat-copy>strong{font-size:0;line-height:1.1;color:#111a30;overflow-wrap:anywhere;margin:1px 0}
+  .app .stat-copy>strong:after{content:attr(data-mobile-value);font:800 clamp(20px,5.2vw,27px)/1.1 Manrope,sans-serif}
   .app .stat-copy .stat-trend{display:none}
-  .app .stat-completados{background:linear-gradient(140deg,#f0fff7,#fff);border-color:#dcefe5}
-  .app .stat-completados .stat-icon{background:#18bd58;color:white;border-radius:50%}
-  .app .stat-pendientes{background:linear-gradient(140deg,#fff,#fff5ef);border-color:#f1e7df}
-  .app .stat-pendientes .stat-icon{background:#ff9800;color:white;border-radius:50%}
-  .app .stat-ingresos{background:linear-gradient(140deg,#f8f2ff,#fff);border-color:#eadcfb}
-  .app .stat-ingresos .stat-icon{background:#963fd0;color:white;border-radius:50%}
+  .app .stat-servicios-activos{background:linear-gradient(140deg,#f0fff7,#fff);border-color:#dcefe5}
+  .app .stat-servicios-activos .stat-icon{background:#18bd58;color:white;border-radius:50%}
+  .app .stat-terminados{background:linear-gradient(140deg,#fff,#fff5ef);border-color:#f1e7df}
+  .app .stat-terminados .stat-icon{background:#ff9800;color:white;border-radius:50%}
+  .app .stat-ingresos-cerrados{background:linear-gradient(140deg,#f8f2ff,#fff);border-color:#eadcfb}
+  .app .stat-ingresos-cerrados .stat-icon{background:#963fd0;color:white;border-radius:50%}
   .app .dashboard-orders-panel{padding:0;border:0;background:transparent;box-shadow:none;margin:0}
   .app .dashboard-orders-panel>.panelhead{min-height:68px;margin:0 0 15px;padding:0 17px;border-radius:19px;background:linear-gradient(100deg,#087b78,#006d70);color:#fff;align-items:center}
   .app .dashboard-orders-panel>.panelhead h2{display:flex;align-items:center;gap:12px;color:#fff;font:800 23px Manrope,sans-serif;margin:0}
@@ -799,8 +801,8 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
   .app .stat{min-height:100px;padding:11px 9px;gap:8px;border-radius:17px}
   .app .stat-icon{width:43px;height:43px;border-radius:13px}
   .app .stat-icon svg{width:23px;height:23px}
-  .app .stat-copy>small{font-size:11px}
-  .app .stat-copy>strong{font-size:18px}
+  .app .stat-copy>small:after{font-size:11px}
+  .app .stat-copy>strong:after{font-size:18px}
   .app .dashboard-orders-panel>.panelhead{min-height:60px;padding:0 12px}
   .app .dashboard-orders-panel>.panelhead h2{font-size:20px}
   .app .dashboard-orders-panel>.panelhead .textbtn{font-size:11px;padding:8px 10px}
@@ -811,3 +813,8 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
   .app .mobile-order-facts .mobile-order-price{font-size:18px}
   .app .mobile-details-button{min-height:44px;font-size:13px}
 }
+
+/* Preserve the existing desktop KPI composition; reveal icon-led cards only on mobile. */
+.app .stat-icon{display:none}
+.app .stat-copy{display:contents}
+@media(max-width:800px){.app .stat-icon{display:grid}.app .stat-copy{display:grid}}
