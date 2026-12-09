@@ -1,44 +1,53 @@
-# Base multiempresa
+# Sistema multiempresa y asistente de WhatsApp
 
-## Objetivo
+## Qué está implementado en esta rama
 
-Permitir que una organización administre varios negocios desde el mismo panel y prepare un único número de WhatsApp para atenderlos con información y contexto separados.
+- Un panel central con una sección de Negocios.
+- Creación y edición básica de perfiles de negocio, descripción, saludo, respuesta de respaldo y palabras clave.
+- Catálogos de servicios independientes, con precio opcional.
+- Carga desde el navegador y extracción de texto de PDF (no escaneado), DOCX, XLSX, XLS, CSV, TXT y Markdown.
+- Almacenamiento del texto extraído vinculado al negocio seleccionado. Los documentos se pueden archivar.
+- Enrutador de conversaciones para un único número de WhatsApp: contexto persistente por conversación, coincidencia por nombre/sector/palabras clave, menú numerado cuando no hay coincidencia y selección por número.
+- Bandeja de WhatsApp en el panel para revisar conversaciones, asignar negocio, solicitar intervención humana y enviar respuestas manuales.
+- Motor de respuestas con contexto limitado al negocio, catálogo de servicios y documentos relevantes.
+- La IA solo se activa cuando se configuran sus credenciales. Si la información no basta, devuelve el mensaje de respaldo y marca la conversación para atención humana.
 
-## Modelo de datos inicial
+## Arquitectura
 
-- `business_profiles`: identidad, sector, saludo, mensaje de respaldo y palabras clave de enrutamiento de cada negocio.
-- `business_services`: catálogo independiente de servicios y precios por negocio.
-- `business_knowledge`: contenido textual de conocimiento asociado a un negocio.
-- `whatsapp_conversations.business_id`: contexto de negocio asignado a cada conversación.
+Una organización administradora puede gestionar múltiples perfiles en `business_profiles`. Cada perfil tiene sus propios `business_services` y `business_knowledge`. Las conversaciones del único número compartido guardan `business_id`, estado de clasificación y posibles negocios candidatos.
 
-La migración se ejecuta mediante `ensureSchema()` y crea un perfil inicial usando el nombre de la organización existente.
+La separación se aplica en las consultas de administración y en la recuperación de conocimiento: el asistente recibe únicamente servicios y documentos del negocio asignado a esa conversación.
 
-## Endpoints administrativos
+## Variables de entorno
 
-Todos requieren sesión y rol owner/admin. Los registros se limitan a `organization_id` del usuario autenticado.
+Además de las variables de Meta documentadas en `whatsapp-cloud-api.md`, la respuesta automática requiere:
 
-- `GET/POST /api/businesses`: listar y crear negocios.
-- `GET/PATCH /api/businesses/:id`: consultar y actualizar perfil.
-- `GET/POST /api/businesses/:id/services`: consultar y crear servicios.
-- `GET/POST /api/businesses/:id/knowledge`: consultar y guardar contenido textual de conocimiento.
+- `AI_API_KEY`: clave del proveedor de IA compatible con la API Chat Completions.
+- `AI_MODEL`: identificador exacto del modelo habilitado en ese proveedor.
+- `AI_API_BASE_URL`: opcional; URL base del proveedor compatible con OpenAI. Si se omite, usa `https://api.openai.com/v1`.
 
-El endpoint de conocimiento recibe texto ya extraído; todavía no procesa archivos PDF/DOCX/XLSX directamente. La carga de archivos, extracción de texto, almacenamiento seguro y búsqueda semántica son fases posteriores.
+La integración usa `/chat/completions` y solicita JSON estructurado. Hay que validar compatibilidad con el proveedor/modelo elegido antes de activar la respuesta automática.
 
-## Enrutamiento de WhatsApp
+## Límites conocidos
 
-La base de datos ya permite asociar una conversación con un negocio, pero la selección automática del negocio todavía no está activada. Antes de responder automáticamente, se debe implementar un router que:
+- La configuración actual del webhook usa un solo `WHATSAPP_PHONE_NUMBER_ID` y selecciona la primera organización registrada. Esta rama sirve para el despliegue inicial de un operador que administra varios negocios desde un único número; para vender la plataforma a múltiples organizaciones independientes habrá que añadir una tabla de canales/números por organización y resolver cada webhook mediante su Phone Number ID.
+- Los PDF escaneados como imágenes no se procesan con OCR todavía.
+- Los formatos antiguos DOC no están soportados; convertir a DOCX o PDF.
+- La extracción se ejecuta en el navegador; límite 12 MB por archivo, 80 páginas PDF y 200.000 caracteres extraídos.
+- La búsqueda documental es textual y por coincidencia de términos, no vectorial/semántica avanzada.
+- No se ejecutan reservas, cobros, compras ni cambios de órdenes automáticamente.
+- La bandeja muestra texto; multimedia se registra pero aún no se descarga ni visualiza.
+- La respuesta automática se ejecuta dentro del webhook y necesita probar latencia, reintentos y límites de tiempo antes de producción.
+- El proveedor de IA y Meta no están configurados en este repositorio; la presencia de código no significa que el servicio esté conectado.
 
-1. Respete el negocio confirmado en la conversación.
-2. Use enlaces/códigos de entrada o una selección explícita cuando exista.
-3. Clasifique el mensaje con la información de los negocios activos.
-4. Pida aclaración cuando haya ambigüedad.
-5. Nunca mezcle documentos, servicios, precios ni datos entre negocios.
+## Pruebas necesarias antes de producción
 
-## Pendiente
+1. Ejecutar `npm install` y `npm run build`.
+2. Probar migración sobre una base de datos de pruebas y validar que las tablas existentes no se alteran destructivamente.
+3. Probar aislamiento entre negocios: documento/precio de A nunca debe aparecer al responder desde B.
+4. Probar enrutamiento con saludo, nombre de negocio, palabras clave, menú, selección numérica, cambio de negocio y mensajes ambiguos.
+5. Probar firma inválida, duplicados, estados de entrega, ventana de 24 horas y errores del proveedor.
+6. Probar subida de PDF/DOCX/XLSX y archivos límite.
+7. Conectar un número de prueba de Meta y un modelo de IA antes de activar el número real.
 
-- Interfaz de administración de negocios, servicios y documentos.
-- Carga de archivos y extracción segura de PDF, DOCX, XLSX y texto.
-- Motor de búsqueda documental y respuestas con referencias internas.
-- Router multiempresa para un solo número de WhatsApp.
-- Motor de IA, límites de confianza, derivación humana y auditoría.
-- Pruebas automatizadas, build de Preview y pruebas con datos de prueba antes de integrar a producción.
+No fusionar a `main` hasta superar estas pruebas.
