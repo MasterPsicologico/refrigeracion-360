@@ -20,7 +20,7 @@ export default function BusinessCenter(){
  const [newBusiness,setNewBusiness]=useState({name:'',industry:'',description:'',routing_keywords:''});
  const [service,setService]=useState({name:'',category:'General',description:'',price:''});
  const [document,setDocument]=useState({title:'',category:'General',file:null});
- const [profile,setProfile]=useState({greeting:'',fallback_message:'',routing_keywords:''});
+ const [profile,setProfile]=useState({name:'',industry:'',description:'',greeting:'',fallback_message:'',routing_keywords:''});
  const active=businesses.find(item=>item.id===selected);
 
  async function refreshBusinesses(preferred){
@@ -30,7 +30,7 @@ export default function BusinessCenter(){
    const rows=data.businesses||[];setBusinesses(rows);
    const id=preferred||selected||rows[0]?.id||'';
    setSelected(id);
-   if(id){const current=rows.find(item=>item.id===id);if(current)setProfile({greeting:current.greeting||'',fallback_message:current.fallback_message||'',routing_keywords:(current.routing_keywords||[]).join(', ')})}
+   if(id){const current=rows.find(item=>item.id===id);if(current)setProfile({name:current.name||'',industry:current.industry||'',description:current.description||'',greeting:current.greeting||'',fallback_message:current.fallback_message||'',routing_keywords:(current.routing_keywords||[]).join(', ')})}
   }catch(e){setError(e.message)}finally{setLoading(false)}
  }
  async function refreshDetails(id=selected){
@@ -42,7 +42,7 @@ export default function BusinessCenter(){
     businessApi('/businesses/'+id)
    ]);
    setServices(s.services||[]);setDocuments(k.documents||[]);
-   setProfile({greeting:b.business.greeting||'',fallback_message:b.business.fallback_message||'',routing_keywords:(b.business.routing_keywords||[]).join(', ')});
+   setProfile({name:b.business.name||'',industry:b.business.industry||'',description:b.business.description||'',greeting:b.business.greeting||'',fallback_message:b.business.fallback_message||'',routing_keywords:(b.business.routing_keywords||[]).join(', ')});
   }catch(e){setError(e.message)}
  }
  useEffect(()=>{refreshBusinesses()},[]);
@@ -115,6 +115,9 @@ export default function BusinessCenter(){
      <div className="business-profile-heading"><div><span className="form-kicker">ESPACIO INDEPENDIENTE</span><h3>{active.name}</h3><p>{active.description||'Completa la descripción y las reglas de atención de este negocio.'}</p></div><span className="status green">Activo</span></div>
      <form className="business-subpanel" onSubmit={saveProfile}>
       <h4><Save size={16}/> Identidad y enrutamiento</h4>
+      <label>Nombre del negocio<input required maxLength="120" value={profile.name} onChange={e=>setProfile({...profile,name:e.target.value})}/></label>
+      <label>Sector o categoría<input maxLength="100" value={profile.industry} onChange={e=>setProfile({...profile,industry:e.target.value})}/></label>
+      <label>Descripción<textarea maxLength="3000" value={profile.description} onChange={e=>setProfile({...profile,description:e.target.value})}/></label>
       <label>Saludo del asistente<textarea maxLength="1000" value={profile.greeting} onChange={e=>setProfile({...profile,greeting:e.target.value})} placeholder="Hola, gracias por comunicarte. ¿En qué podemos ayudarte?"/></label>
       <label>Palabras y nombres que permiten reconocer este negocio<input value={profile.routing_keywords} onChange={e=>setProfile({...profile,routing_keywords:e.target.value})} placeholder="separadas por comas"/></label>
       <label>Respuesta cuando no se conoce la información<textarea maxLength="1000" value={profile.fallback_message} onChange={e=>setProfile({...profile,fallback_message:e.target.value})}/></label>
