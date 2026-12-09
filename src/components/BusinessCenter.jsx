@@ -71,7 +71,9 @@ export default function BusinessCenter(){
   }catch(e){setError(e.message)}finally{setSaving(false)}
  }
  async function addDocument(e){
-  e.preventDefault();if(!selected||!document.file)return;setSaving(true);setError('');setNotice('');
+  e.preventDefault();if(!selected||!document.file)return;
+  const fileInput=e.currentTarget.querySelector('input[type=file]');
+  setSaving(true);setError('');setNotice('');
   try{
    const extracted=await extractDocumentText(document.file);
    await businessApi('/businesses/'+selected+'/knowledge',{method:'POST',body:JSON.stringify({
@@ -79,7 +81,7 @@ export default function BusinessCenter(){
     source_name:document.file.name,content:extracted.text
    })});
    setDocument({title:'',category:'General',file:null});
-   const input=e.currentTarget.querySelector('input[type=file]');if(input)input.value='';
+   if(fileInput)fileInput.value='';
    await refreshDetails();setNotice('Documento procesado y guardado. Se extrajo texto de forma local antes de enviarlo al servidor.');
   }catch(e){setError(e.message)}finally{setSaving(false)}
  }
