@@ -176,6 +176,23 @@ export default async function handler(req, res) {
                   knowledge_source_ids: result.sources
                 }
               });
+            } else if (route.business && body) {
+              const [businessProfile] = await sql`
+                select fallback_message from business_profiles
+                where id=${route.business.id} and organization_id=${organization.id}
+              `;
+              await sql`
+                update whatsapp_conversations set handoff_required=true,
+                  status=case when status='closed' then 'open' else status end,
+                  updated_at=now()
+                where id=${conversation.id} and organization_id=${organization.id}
+              `;
+              await sendWhatsAppText({
+                conversationId: conversation.id, to: waId,
+                body: businessProfile?.fallback_message || 'Recibimos tu mensaje. Una persona del equipo continuará la atención.',
+                source: 'business_assistant_fallback',
+                metadata: { business_id: route.business.id, assistant_reason: 'ai_not_configured' }
+              });
             }
           }
         }
