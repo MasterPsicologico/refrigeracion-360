@@ -914,3 +914,45 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 .notification-preference{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0;padding:14px;border:1px solid #e2ecee;border-radius:14px;background:#f8fbfb}
 .notification-preference>div{display:flex;flex-direction:column;gap:4px}
 .notification-preference small{font-size:12px;color:#71808a}
+
+
+/* Multi-business administration */
+.business-center{overflow:hidden}
+.business-center>.panelhead h2{display:flex;align-items:center;gap:9px}
+.business-center-grid{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:22px;margin-top:18px}
+.business-list-column,.business-detail-column{min-width:0}
+.business-list-column h3{margin:0 0 12px;font-size:17px}
+.business-choice{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border:1px solid #e3eaee;border-radius:12px;background:#fff;color:#203746;margin-bottom:8px;cursor:pointer}
+.business-choice.selected{border-color:#0b9288;background:#effaf8;box-shadow:0 0 0 2px rgba(11,146,136,.08)}
+.business-choice>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.business-choice b{font-size:13px;overflow-wrap:anywhere}
+.business-choice small,.business-record small{font-size:11px;color:#71808a}
+.business-create-form,.business-subpanel{display:grid;gap:12px;padding:16px;margin-top:14px;border:1px solid #e4ecef;border-radius:14px;background:#fbfdfd}
+.business-create-form h4,.business-subpanel h4{display:flex;align-items:center;gap:8px;margin:0;font-size:15px}
+.business-create-form label,.business-subpanel label{display:grid;gap:6px;font-size:12px;font-weight:650;color:#314957}
+.business-create-form input,.business-create-form textarea,.business-subpanel input,.business-subpanel textarea,.business-subpanel select{width:100%;min-width:0;border:1px solid #d8e2e7;border-radius:9px;padding:10px 11px;background:#fff;color:#213744;font:inherit;font-weight:400}
+.business-create-form textarea,.business-subpanel textarea{min-height:76px;resize:vertical}
+.business-profile-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:4px 2px 12px}
+.business-profile-heading h3{margin:4px 0;font-size:22px}
+.business-profile-heading p,.business-subpanel>p{margin:0;color:#6b7b85;font-size:12px;line-height:1.55}
+.business-subpanel{background:#fff}
+.business-subpanel .formrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.business-file-drop{position:relative;display:flex!important;align-items:center;gap:10px;padding:15px;border:1px dashed #9bb9bd;border-radius:12px;background:#f5fbfa;cursor:pointer}
+.business-file-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.business-file-drop span{font-size:12px;overflow-wrap:anywhere}
+.business-record-list{display:grid;gap:8px}
+.business-record-list h5{margin:5px 0;font-size:13px}
+.business-record{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #e8eef0;border-radius:10px;background:#fbfdfd;min-width:0}
+.business-record>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.business-record>span b{font-size:12px;overflow-wrap:anywhere}
+.business-record>strong{font-size:12px;white-space:nowrap}
+.business-record .iconbtn{flex:0 0 auto}
+@media(max-width:800px){
+ .business-center-grid{grid-template-columns:1fr;gap:14px}
+ .business-list-column{display:grid;grid-template-columns:1fr;gap:7px}
+ .business-choice{margin:0}
+ .business-create-form{margin-top:8px}
+ .business-subpanel{padding:13px}
+ .business-subpanel .formrow{grid-template-columns:1fr}
+ .business-profile-heading h3{font-size:20px}
+}
