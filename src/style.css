@@ -914,3 +914,96 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 .notification-preference{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0;padding:14px;border:1px solid #e2ecee;border-radius:14px;background:#f8fbfb}
 .notification-preference>div{display:flex;flex-direction:column;gap:4px}
 .notification-preference small{font-size:12px;color:#71808a}
+
+
+/* Multi-business administration */
+.business-center{overflow:hidden}
+.business-center>.panelhead h2{display:flex;align-items:center;gap:9px}
+.business-center-grid{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:22px;margin-top:18px}
+.business-list-column,.business-detail-column{min-width:0}
+.business-list-column h3{margin:0 0 12px;font-size:17px}
+.business-choice{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border:1px solid #e3eaee;border-radius:12px;background:#fff;color:#203746;margin-bottom:8px;cursor:pointer}
+.business-choice.selected{border-color:#0b9288;background:#effaf8;box-shadow:0 0 0 2px rgba(11,146,136,.08)}
+.business-choice>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.business-choice b{font-size:13px;overflow-wrap:anywhere}
+.business-choice small,.business-record small{font-size:11px;color:#71808a}
+.business-create-form,.business-subpanel{display:grid;gap:12px;padding:16px;margin-top:14px;border:1px solid #e4ecef;border-radius:14px;background:#fbfdfd}
+.business-create-form h4,.business-subpanel h4{display:flex;align-items:center;gap:8px;margin:0;font-size:15px}
+.business-create-form label,.business-subpanel label{display:grid;gap:6px;font-size:12px;font-weight:650;color:#314957}
+.business-create-form input,.business-create-form textarea,.business-subpanel input,.business-subpanel textarea,.business-subpanel select{width:100%;min-width:0;border:1px solid #d8e2e7;border-radius:9px;padding:10px 11px;background:#fff;color:#213744;font:inherit;font-weight:400}
+.business-create-form textarea,.business-subpanel textarea{min-height:76px;resize:vertical}
+.business-profile-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:4px 2px 12px}
+.business-profile-heading h3{margin:4px 0;font-size:22px}
+.business-profile-heading p,.business-subpanel>p{margin:0;color:#6b7b85;font-size:12px;line-height:1.55}
+.business-subpanel{background:#fff}
+.business-subpanel .formrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.business-file-drop{position:relative;display:flex!important;align-items:center;gap:10px;padding:15px;border:1px dashed #9bb9bd;border-radius:12px;background:#f5fbfa;cursor:pointer}
+.business-file-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.business-file-drop span{font-size:12px;overflow-wrap:anywhere}
+.business-record-list{display:grid;gap:8px}
+.business-record-list h5{margin:5px 0;font-size:13px}
+.business-record{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #e8eef0;border-radius:10px;background:#fbfdfd;min-width:0}
+.business-record>span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.business-record>span b{font-size:12px;overflow-wrap:anywhere}
+.business-record>strong{font-size:12px;white-space:nowrap}
+.business-record .iconbtn{flex:0 0 auto}
+@media(max-width:800px){
+ .business-center-grid{grid-template-columns:1fr;gap:14px}
+ .business-list-column{display:grid;grid-template-columns:1fr;gap:7px}
+ .business-choice{margin:0}
+ .business-create-form{margin-top:8px}
+ .business-subpanel{padding:13px}
+ .business-subpanel .formrow{grid-template-columns:1fr}
+ .business-profile-heading h3{font-size:20px}
+}
+
+
+/* WhatsApp shared inbox */
+.whatsapp-inbox-grid{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:16px;margin-top:18px;min-height:560px}
+.whatsapp-conversation-list,.whatsapp-thread{min-width:0;border:1px solid #e3eaee;border-radius:14px;overflow:hidden;background:#fff}
+.whatsapp-conversation-list>h3{display:flex;justify-content:space-between;margin:0;padding:14px;border-bottom:1px solid #edf1f3;font-size:14px}
+.whatsapp-conversation-list>h3 span{color:#71808a}
+.whatsapp-conversation-choice{display:flex;align-items:center;gap:10px;width:100%;padding:12px;border:0;border-bottom:1px solid #edf1f3;background:#fff;text-align:left;cursor:pointer}
+.whatsapp-conversation-choice.selected{background:#effaf8}
+.whatsapp-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:#e8f4f2;color:#087f78}
+.whatsapp-conversation-copy{display:grid;gap:3px;flex:1;min-width:0}
+.whatsapp-conversation-copy b{font-size:13px}
+.whatsapp-conversation-copy small{font-size:11px;color:#71808a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.whatsapp-unread{font-size:11px;color:#087f78;font-weight:800}
+.whatsapp-thread{display:flex;flex-direction:column;min-height:560px}
+.whatsapp-thread-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-bottom:1px solid #edf1f3}
+.whatsapp-thread-head>div{display:grid;gap:4px}
+.whatsapp-thread-head b{font-size:14px}
+.whatsapp-thread-head small{font-size:11px;color:#71808a}
+.whatsapp-routing-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:12px;border-bottom:1px solid #edf1f3;background:#fbfdfd}
+.whatsapp-routing-controls label{display:grid;gap:5px;flex:1;min-width:170px;font-size:11px;font-weight:700}
+.whatsapp-routing-controls select{width:100%;padding:9px;border:1px solid #d8e2e7;border-radius:9px;background:#fff}
+.whatsapp-routing-controls button{display:flex;align-items:center;gap:6px;min-height:38px}
+.whatsapp-route-warning{display:flex;align-items:center;gap:8px;margin:10px 12px 0;padding:10px;border-radius:9px;background:#fff8e9;color:#805c16;font-size:11px}
+.whatsapp-message-list{display:flex;flex:1;flex-direction:column;gap:10px;max-height:440px;min-height:240px;overflow:auto;padding:16px;background:#f5f8f8}
+.whatsapp-message{max-width:85%;padding:10px 12px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.whatsapp-message.outbound{align-self:flex-end;background:#e6f7ee}
+.whatsapp-message p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.45}
+.whatsapp-message small{display:block;margin-top:6px;color:#71808a;font-size:10px}
+.whatsapp-compose{display:flex;align-items:end;gap:9px;padding:12px;border-top:1px solid #edf1f3}
+.whatsapp-compose textarea{flex:1;min-width:0;resize:vertical;padding:10px;border:1px solid #d8e2e7;border-radius:10px;font:inherit}
+.whatsapp-compose button{display:flex;align-items:center;gap:6px;min-height:42px}
+.whatsapp-window-note{padding:0 12px 12px;color:#71808a;font-size:10px}
+.whatsapp-empty-thread{display:grid;place-items:center;align-content:center;gap:10px;flex:1;padding:30px;text-align:center;color:#71808a}
+.whatsapp-empty-thread b{color:#314957}
+.whatsapp-empty-thread small{max-width:260px;line-height:1.5}
+@media(max-width:800px){
+ .whatsapp-inbox-grid{grid-template-columns:1fr;min-height:0}
+ .whatsapp-conversation-list{max-height:300px;overflow:auto}
+ .whatsapp-thread{min-height:520px}
+ .whatsapp-message-list{max-height:360px}
+ .whatsapp-compose{align-items:stretch}
+ .whatsapp-compose button{font-size:12px}
+}
+
+
+.order-business{display:inline-flex!important;width:max-content;max-width:100%;margin-top:4px;padding:3px 7px;border-radius:6px;background:#edf7f5;color:#087f78;font-size:10px!important;font-weight:700;overflow-wrap:anywhere}
+
+
+.business-service-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.business-record .textbtn{font-size:11px;padding:6px 8px;white-space:nowrap}

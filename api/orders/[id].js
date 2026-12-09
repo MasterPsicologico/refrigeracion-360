@@ -9,8 +9,9 @@ export default handler(async (req, res) => {
   const me = await requireUser(req);
   if (req.method === 'GET') {
     const [order] = await db()`
-      select o.*, u.full_name as assigned_to_name
+      select o.*, u.full_name as assigned_to_name, b.name as business_name
       from service_orders o left join users u on u.id = o.assigned_to
+      left join business_profiles b on b.id = o.business_id and b.organization_id = o.organization_id
       where o.id = ${req.query.id} and o.organization_id = ${me.organization_id}
     `;
     if (!order) return res.status(404).json({ error: 'Orden no encontrada.' });
@@ -118,8 +119,9 @@ export default handler(async (req, res) => {
   if (result.missing) return res.status(404).json({ error: 'Orden no encontrada.' });
   if (result.forbidden) return res.status(403).json({ error: 'Esta orden no está asignada a tu usuario.' });
   const [order] = await db()`
-    select o.*, u.full_name as assigned_to_name
+    select o.*, u.full_name as assigned_to_name, b.name as business_name
     from service_orders o left join users u on u.id = o.assigned_to
+    left join business_profiles b on b.id = o.business_id and b.organization_id = o.organization_id
     where o.id = ${req.query.id}
   `;
   return res.json({ order });
