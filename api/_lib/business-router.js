@@ -15,7 +15,7 @@ export async function resolveBusiness(sql, organizationId, message, currentBusin
 
   const wantsMenu = /^(menu|inicio|volver|cambiar negocio|otro negocio|0)$/.test(text);
   if (wantsMenu) return { business: null, reason: 'menu_requested', candidates: businesses };
-  if (/^\\d{1,2}$/.test(text)) {
+  if (/^\d{1,2}$/.test(text)) {
     const choice = businesses[Number(text) - 1];
     if (choice) return { business: choice, reason: 'menu_selection', candidates: [choice] };
   }
