@@ -162,10 +162,15 @@ export async function ensureSchema() {
           assigned_to uuid references users(id) on delete set null,
           handoff_required boolean not null default false,
           last_message_at timestamptz,
+          last_inbound_at timestamptz,
           created_at timestamptz not null default now(),
           updated_at timestamptz not null default now(),
           unique (organization_id, wa_id)
         )
+      `;
+
+      await tx`
+        alter table whatsapp_conversations add column if not exists last_inbound_at timestamptz
       `;
 
       await tx`
