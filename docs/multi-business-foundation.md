@@ -4,7 +4,7 @@
 
 - Un panel central con una sección de Negocios.
 - Creación y edición básica de perfiles de negocio, descripción, saludo, respuesta de respaldo y palabras clave.
-- Catálogos de servicios independientes, con precio opcional.
+- Catálogos de servicios independientes, con precio opcional y controles para editar o desactivar servicios.
 - Carga desde el navegador y extracción de texto de PDF (no escaneado), DOCX, XLSX, XLS, CSV, TXT y Markdown.
 - Almacenamiento del texto extraído vinculado al negocio seleccionado. Los documentos se pueden archivar.
 - Enrutador de conversaciones para un único número de WhatsApp: contexto persistente por conversación, coincidencia por nombre/sector/palabras clave, menú numerado cuando no hay coincidencia y selección por número.
