@@ -35,13 +35,15 @@ export async function extractDocumentText(file) {
   }
 
   if (['docx'].includes(extension)) {
-    const mammoth = await import('mammoth/mammoth.browser');
+    const imported = await import('mammoth/mammoth.browser');
+    const mammoth = imported.default || imported;
     const result = await mammoth.extractRawText({ arrayBuffer: buffer });
     return { text: trimText(result.value), format: 'docx' };
   }
 
   if (['xlsx','xls'].includes(extension)) {
-    const XLSX = await import('xlsx');
+    const imported = await import('xlsx');
+    const XLSX = imported.default || imported;
     const workbook = XLSX.read(buffer, { type: 'array' });
     const sheets = workbook.SheetNames.map(sheetName => {
       const sheet = workbook.Sheets[sheetName];
