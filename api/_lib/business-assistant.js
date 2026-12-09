@@ -17,7 +17,7 @@ function rankKnowledge(rows, question) {
   }).filter(row => row.score > 0).sort((a,b) => b.score-a.score).slice(0, 5);
 }
 
-export async function generateBusinessReply({ organizationId, businessId, question, customerName }) {
+export async function generateBusinessReply({ organizationId, businessId, conversationId, question, customerName }) {
   const sql = db();
   const [business] = await sql`
     select id, name, industry, description, greeting, fallback_message
@@ -38,6 +38,20 @@ export async function generateBusinessReply({ organizationId, businessId, questi
     where business_id=${businessId} and organization_id=${organizationId} and status='active'
     order by updated_at desc limit 50
   `;
+  const historyRows = conversationId ? await sql`
+    select m.direction, m.body, m.message_type
+    from whatsapp_messages m
+    join whatsapp_conversations c on c.id=m.conversation_id
+    where m.conversation_id=${conversationId}
+      and c.organization_id=${organizationId}
+      and c.business_id=${businessId}
+      and m.body is not null
+    order by m.created_at desc limit 10
+  ` : [];
+  const conversationHistory = historyRows.reverse().map(item => ({
+    role: item.direction === 'outbound' ? 'assistant' : 'user',
+    content: String(item.body).slice(0, 2500)
+  }));
   const knowledge = rankKnowledge(knowledgeRows, question);
   const hasGrounding = services.length > 0 || knowledge.length > 0;
   if (!hasGrounding) {
@@ -94,7 +108,8 @@ export async function generateBusinessReply({ organizationId, businessId, questi
             greeting: business.greeting || null,
             services: serviceContext,
             relevant_documents: knowledgeContext,
-            customer_question: String(question || '').slice(0, 4000)
+            recent_conversation: conversationHistory,
+            current_customer_question: String(question || '').slice(0, 4000)
           }) }
         ]
       })
