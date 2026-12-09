@@ -14,6 +14,18 @@ export default handler(async (req, res) => {
   `;
   if (!business) return res.status(404).json({ error: 'Negocio no encontrado.' });
 
+  if (req.method === 'DELETE') {
+    const documentId = typeof req.query?.document_id === 'string' ? req.query.document_id : '';
+    const [archived] = await sql`
+      update business_knowledge set status='archived', updated_at=now()
+      where id=${documentId} and business_id=${businessId}
+        and organization_id=${user.organization_id} and status <> 'archived'
+      returning id
+    `;
+    if (!archived) return res.status(404).json({ error: 'Documento no encontrado.' });
+    return res.status(200).json({ archived: true });
+  }
+
   if (req.method === 'GET') {
     const rows = await sql`
       select id, title, category, source_name, status, created_at, updated_at,
