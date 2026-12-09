@@ -33,6 +33,11 @@ export default handler(async (req, res) => {
 
   if (!only(req, res, 'PATCH')) return;
   await admin(user);
+  const [ownedConversation] = await sql`
+    select id from whatsapp_conversations
+    where id=${id} and organization_id=${user.organization_id}
+  `;
+  if (!ownedConversation) return res.status(404).json({ error: 'Conversación no encontrada.' });
   const body = req.body || {};
   const updates = {};
   if (Object.prototype.hasOwnProperty.call(body, 'status')) {
@@ -59,6 +64,10 @@ export default handler(async (req, res) => {
     await sql`
       update whatsapp_messages set is_read=true, read_by_admin_at=now()
       where conversation_id=${id} and direction='inbound' and is_read=false
+        and exists (
+          select 1 from whatsapp_conversations c
+          where c.id=whatsapp_messages.conversation_id and c.organization_id=${user.organization_id}
+        )
     `;
   }
   if (Object.keys(updates).length) {
