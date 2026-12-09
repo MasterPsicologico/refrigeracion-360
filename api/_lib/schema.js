@@ -182,12 +182,22 @@ export async function ensureSchema() {
           message_type text not null default 'text',
           body text,
           delivery_status text not null default 'received',
+          is_read boolean not null default false,
+          read_by_admin_at timestamptz,
           payload jsonb not null default '{}'::jsonb,
           created_at timestamptz not null default now(),
           sent_at timestamptz,
           delivered_at timestamptz,
           read_at timestamptz
         )
+      `;
+
+      await tx`
+        alter table whatsapp_messages add column if not exists is_read boolean not null default false
+      `;
+
+      await tx`
+        alter table whatsapp_messages add column if not exists read_by_admin_at timestamptz
       `;
 
       await tx`
