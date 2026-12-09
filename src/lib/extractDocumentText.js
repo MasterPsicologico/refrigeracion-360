@@ -1,3 +1,4 @@
+import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.mjs?url';
 const MAX_TEXT = 200000;
 const MAX_PDF_PAGES = 80;
 
@@ -21,7 +22,7 @@ export async function extractDocumentText(file) {
   const buffer = await file.arrayBuffer();
   if (extension === 'pdf') {
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.mjs', import.meta.url).toString();
+    pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
     const pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
     if (pdf.numPages > MAX_PDF_PAGES) throw new Error('El PDF supera el límite de 80 páginas. Divide el documento.');
     const pages = [];
