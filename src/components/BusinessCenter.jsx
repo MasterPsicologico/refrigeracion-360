@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {Building2,Plus,RefreshCw,FileText,BookOpen,Wrench,Upload,Trash2,Save,ChevronDown} from 'lucide-react';
-import {extractDocumentText} from './extractDocumentText.js';
+import {extractDocumentText} from '../lib/extractDocumentText.js';
 
 async function businessApi(path, options={}) {
   const response = await fetch('/api'+path, {
@@ -133,7 +133,7 @@ export default function BusinessCenter(){
       <p>Sube documentos para que el asistente pueda consultar sus contenidos al responder. El texto se extrae en este dispositivo y se guarda asociado únicamente a este negocio.</p>
       <label>Nombre del documento (opcional)<input value={document.title} onChange={e=>setDocument({...document,title:e.target.value})} placeholder="Ej. Tarifas y garantías 2026"/></label>
       <label>Categoría<select value={document.category} onChange={e=>setDocument({...document,category:e.target.value})}><option>General</option><option>Servicios</option><option>Precios</option><option>Requisitos</option><option>Garantías</option><option>Políticas</option><option>Procedimientos</option><option>Preguntas frecuentes</option></select></label>
-      <label className="business-file-drop"><Upload size={19}/><span>{document.file?document.file.name:'Seleccionar PDF, DOCX, XLSX, XLS, CSV, TXT o MD'}</span><input type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md" onChange={e=>setDocument({...document,file:e.target.files?.[0]||null})}/></label>
+      <label className="business-file-drop"><Upload size={19}/><span>{document.file?document.file.name:'Seleccionar PDF, DOCX, CSV, TXT o MD'}</span><input type="file" accept=".pdf,.docx,.csv,.txt,.md" onChange={e=>setDocument({...document,file:e.target.files?.[0]||null})}/></label>
       <small>Máximo 12 MB y 80 páginas por PDF. Los documentos escaneados como imagen necesitan OCR, que se incorporará en otra fase.</small>
       <button className="primary" disabled={saving||!document.file}>{saving?'Procesando documento…':'Procesar y guardar documento'}</button>
       <div className="business-record-list"><h5>Documentos registrados</h5>{documents.map(item=><div className="business-record" key={item.id}><FileText size={17}/><span><b>{item.title}</b><small>{item.category} · {item.source_name||'Texto manual'} · {item.content_length.toLocaleString('es-CO')} caracteres</small></span><button type="button" className="iconbtn" title="Archivar documento" disabled={saving} onClick={()=>archiveDocument(item.id)}><Trash2 size={16}/></button></div>)}{!documents.length&&<small>Aún no se han cargado documentos.</small>}</div>
