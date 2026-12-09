@@ -25,6 +25,14 @@ Configurar en el proyecto de Vercel (Development/Preview/Production según corre
 - `META_APP_SECRET`: secreto de la aplicación de Meta; se usa para validar `X-Hub-Signature-256`.
 - `WHATSAPP_VERIFY_TOKEN`: cadena aleatoria creada por el administrador para verificar el webhook. No es el token de acceso.
 
+Para activar respuestas automáticas con IA (opcional hasta completar las pruebas):
+
+- `AI_API_KEY`: clave del proveedor de IA compatible con Chat Completions.
+- `AI_MODEL`: nombre/identificador exacto del modelo.
+- `AI_API_BASE_URL`: opcional; URL base del proveedor compatible con OpenAI. Si se omite, se usa `https://api.openai.com/v1`.
+
+No configures estas variables hasta elegir el proveedor y verificar que el modelo admite respuestas JSON estructuradas. La bandeja y la clasificación pueden probarse por separado antes de habilitar respuestas automáticas.
+
 Mantener también las variables existentes de la aplicación, especialmente `DATABASE_URL` o `DATABASE_URL_POOLED` y `JWT_SECRET`.
 
 ## Webhook en Meta
@@ -50,9 +58,9 @@ El envío de texto libre se bloquea si no existe un mensaje entrante del cliente
 
 - Configurar las variables secretas en Vercel.
 - Completar la configuración de Meta y probar el webhook con el número de prueba.
-- Añadir la bandeja de conversaciones al panel administrativo.
+- Probar la bandeja de conversaciones y la asignación de negocio desde el panel administrativo.
 - Añadir plantillas aprobadas y manejo de multimedia.
-- Conectar el proveedor de IA y definir reglas de atención, confirmación y transferencia a una persona.
+- Configurar y probar el proveedor de IA; el webhook ya tiene una integración inicial protegida por contexto del negocio y derivación humana.
 - Ejecutar pruebas de extremo a extremo antes de activar respuestas automáticas.
 
 La IA no debe inventar precios, prometer diagnósticos ni cambiar estados de órdenes sin autorización. Las respuestas y pedidos deberán apoyarse en los datos reales de PostgreSQL.
