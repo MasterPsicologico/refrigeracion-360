@@ -279,6 +279,14 @@ export async function ensureSchema() {
         create index if not exists whatsapp_conversations_business_recent
         on whatsapp_conversations(business_id, last_message_at desc)
       `;
+      await tx`
+        alter table whatsapp_conversations
+        add column if not exists business_route_status text not null default 'unresolved'
+      `;
+      await tx`
+        alter table whatsapp_conversations
+        add column if not exists business_route_candidates jsonb not null default '[]'::jsonb
+      `;
       // Seed one initial business for existing Refrigeración 360 installations.
       await tx`
         insert into business_profiles (organization_id, name, slug, industry, description)
