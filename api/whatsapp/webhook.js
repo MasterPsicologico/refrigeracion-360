@@ -157,6 +157,7 @@ export default async function handler(req, res) {
               const result = await generateBusinessReply({
                 organizationId: organization.id,
                 businessId: route.business.id,
+                conversationId: conversation.id,
                 question: body,
                 customerName
               });
