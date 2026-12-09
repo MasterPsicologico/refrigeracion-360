@@ -1,0 +1,62 @@
+import { db } from '../../_lib/db.js';
+import { ensureSchema } from '../../_lib/schema.js';
+import { handler, requireUser, admin, only } from '../../_lib/auth.js';
+
+export default handler(async (req, res) => {
+  await ensureSchema();
+  const user = await requireUser(req);
+  const sql = db();
+  const id = req.query?.id;
+
+  if (req.method === 'GET') {
+    await admin(user);
+    const [conversation] = await sql`
+      select id, wa_id, customer_name, phone_e164, status, assigned_to,
+        handoff_required, last_message_at, last_inbound_at
+      from whatsapp_conversations
+      where id=${id} and organization_id=${user.organization_id}
+    `;
+    if (!conversation) return res.status(404).json({ error: 'Conversación no encontrada.' });
+    const messages = await sql`
+      select id, external_message_id, direction, message_type, body,
+        delivery_status, is_read, created_at, sent_at, delivered_at, read_at
+      from whatsapp_messages
+      where conversation_id=${conversation.id}
+      order by created_at desc
+      limit 100
+    `;
+    return res.status(200).json({ conversation, messages: messages.reverse() });
+  }
+
+  if (!only(req, res, 'PATCH')) return;
+  await admin(user);
+  const body = req.body || {};
+  const updates = {};
+  if (Object.prototype.hasOwnProperty.call(body, 'status')) {
+    if (!['open','pending','closed'].includes(body.status)) return res.status(400).json({ error: 'Estado de conversación inválido.' });
+    updates.status = body.status;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'handoff_required')) {
+    if (typeof body.handoff_required !== 'boolean') return res.status(400).json({ error: 'handoff_required debe ser booleano.' });
+    updates.handoff_required = body.handoff_required;
+  }
+  if (body.mark_read === true) {
+    await sql`
+      update whatsapp_messages set is_read=true, read_by_admin_at=now()
+      where conversation_id=${id} and direction='inbound' and is_read=false
+    `;
+  }
+  if (Object.keys(updates).length) {
+    const [current] = await sql`
+      update whatsapp_conversations
+      set status=coalesce(${updates.status ?? null}, status),
+          handoff_required=coalesce(${updates.handoff_required ?? null}, handoff_required),
+          updated_at=now()
+      where id=${id} and organization_id=${user.organization_id}
+      returning id, status, handoff_required
+    `;
+    if (!current) return res.status(404).json({ error: 'Conversación no encontrada.' });
+    return res.status(200).json({ conversation: current });
+  }
+  return res.status(200).json({ updated: true });
+});
