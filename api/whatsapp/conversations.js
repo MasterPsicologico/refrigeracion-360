@@ -12,10 +12,13 @@ export default handler(async (req, res) => {
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 50));
   const rows = await db()`
     select c.id, c.wa_id, c.customer_name, c.phone_e164, c.status,
-      c.assigned_to, c.handoff_required, c.last_message_at, c.last_inbound_at,
+      c.assigned_to, c.handoff_required, c.business_id, b.name as business_name,
+      c.business_route_status, c.business_route_candidates,
+      c.last_message_at, c.last_inbound_at,
       (select m.body from whatsapp_messages m where m.conversation_id=c.id order by m.created_at desc limit 1) as last_message,
       (select count(*)::int from whatsapp_messages m where m.conversation_id=c.id and m.direction='inbound' and m.is_read=false) as unread_count
     from whatsapp_conversations c
+    left join business_profiles b on b.id=c.business_id and b.organization_id=c.organization_id
     where c.organization_id = ${user.organization_id}
       and (${search} = '' or c.phone_e164 ilike '%' || ${search} || '%' or coalesce(c.customer_name,'') ilike '%' || ${search} || '%')
     order by c.last_message_at desc nulls last
