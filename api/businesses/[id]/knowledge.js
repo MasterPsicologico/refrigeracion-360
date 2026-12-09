@@ -31,7 +31,7 @@ export default handler(async (req, res) => {
       select id, title, category, source_name, status, created_at, updated_at,
         length(content)::int as content_length
       from business_knowledge
-      where business_id=${businessId} and organization_id=${user.organization_id}
+      where business_id=${businessId} and organization_id=${user.organization_id} and status <> 'archived'
       order by updated_at desc
     `;
     return res.status(200).json({ documents: rows });
