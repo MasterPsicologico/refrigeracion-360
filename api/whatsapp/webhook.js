@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { resolveBusiness } from '../_lib/business-router.js';
+import { generateBusinessReply } from '../_lib/business-assistant.js';
+import { sendWhatsAppText } from '../_lib/whatsapp-send.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -139,6 +141,42 @@ export default async function handler(req, res) {
           `;
           if (inserted) {
             await sql`update whatsapp_conversations set last_message_at=now(), last_inbound_at=now(), updated_at=now() where id=${conversation.id}`;
+
+            // The same WhatsApp line can serve multiple businesses. Ask the customer
+            // to choose when routing is unclear; never guess between businesses.
+            if (!route.business && route.candidates.length > 1 &&
+                ['menu_requested','no_match','ambiguous','ambiguous_switch'].includes(route.reason)) {
+              const menu = '¡Hola! Para dirigirte al equipo correcto, elige el negocio con el que deseas hablar:\\n' +
+                route.candidates.map((item, index) => (index + 1) + '. ' + item.name).join('\\n') +
+                '\\n\\nResponde con el número o escribe el nombre del negocio.';
+              await sendWhatsAppText({
+                conversationId: conversation.id, to: waId, body: menu,
+                source: 'business_router', metadata: { routing_status: route.reason }
+              });
+            } else if (route.business && body && process.env.AI_API_KEY && process.env.AI_MODEL) {
+              const result = await generateBusinessReply({
+                organizationId: organization.id,
+                businessId: route.business.id,
+                question: body,
+                customerName
+              });
+              if (result.needsHuman) {
+                await sql`
+                  update whatsapp_conversations
+                  set handoff_required=true, status=case when status='closed' then 'open' else status end, updated_at=now()
+                  where id=${conversation.id} and organization_id=${organization.id}
+                `;
+              }
+              await sendWhatsAppText({
+                conversationId: conversation.id, to: waId, body: result.reply,
+                source: 'business_assistant',
+                metadata: {
+                  business_id: route.business.id,
+                  assistant_reason: result.reason,
+                  knowledge_source_ids: result.sources
+                }
+              });
+            }
           }
         }
       }
