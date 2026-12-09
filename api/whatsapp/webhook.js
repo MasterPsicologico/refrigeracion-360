@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
+import { resolveBusiness } from '../_lib/business-router.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -96,21 +97,43 @@ export default async function handler(req, res) {
           const body = messageText(message).slice(0, 10000);
           const type = String(message.type || 'unknown').slice(0, 40);
 
+          const [previousConversation] = await sql`
+            select id, business_id
+            from whatsapp_conversations
+            where organization_id=${organization.id} and wa_id=${waId}
+          `;
+          const route = await resolveBusiness(sql, organization.id, body, previousConversation?.business_id || null);
+          const routeCandidates = route.candidates.map(item => item.id);
           const [conversation] = await sql`
             insert into whatsapp_conversations
-              (organization_id, wa_id, customer_name, phone_e164, last_message_at, last_inbound_at, updated_at)
+              (organization_id, wa_id, customer_name, phone_e164, business_id,
+               business_route_status, business_route_candidates,
+               last_message_at, last_inbound_at, updated_at)
             values
-              (${organization.id}, ${waId}, ${customerName}, ${phone}, now(), now(), now())
+              (${organization.id}, ${waId}, ${customerName}, ${phone}, ${route.business?.id || null},
+               ${route.reason}, ${sql.json(routeCandidates)},
+               now(), now(), now())
             on conflict (organization_id, wa_id) do update set
-              customer_name = coalesce(excluded.customer_name, whatsapp_conversations.customer_name)
+              customer_name = coalesce(excluded.customer_name, whatsapp_conversations.customer_name),
+              business_id = excluded.business_id,
+              business_route_status = excluded.business_route_status,
+              business_route_candidates = excluded.business_route_candidates
             returning id
           `;
 
+          const storedPayload = {
+            ...message,
+            _business_routing: {
+              status: route.reason,
+              business_id: route.business?.id || null,
+              candidates: routeCandidates
+            }
+          };
           const [inserted] = await sql`
             insert into whatsapp_messages
               (conversation_id, external_message_id, direction, message_type, body, delivery_status, is_read, payload)
             values
-              (${conversation.id}, ${message.id}, 'inbound', ${type}, ${body || null}, 'received', false, ${sql.json(message)})
+              (${conversation.id}, ${message.id}, 'inbound', ${type}, ${body || null}, 'received', false, ${sql.json(storedPayload)})
             on conflict (external_message_id) do nothing
             returning id
           `;
