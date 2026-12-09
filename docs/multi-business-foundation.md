@@ -32,6 +32,7 @@ La integración usa `/chat/completions` y solicita JSON estructurado. Hay que va
 
 - La configuración actual del webhook usa un solo `WHATSAPP_PHONE_NUMBER_ID` y selecciona la primera organización registrada. Esta rama sirve para el despliegue inicial de un operador que administra varios negocios desde un único número; para vender la plataforma a múltiples organizaciones independientes habrá que añadir una tabla de canales/números por organización y resolver cada webhook mediante su Phone Number ID.
 - Los PDF escaneados como imágenes no se procesan con OCR todavía.
+- Excel no se procesa directamente en esta fase; exporta hojas XLS/XLSX a CSV antes de cargarlas.
 - Los formatos antiguos DOC no están soportados; convertir a DOCX o PDF.
 - La extracción se ejecuta en el navegador; límite 12 MB por archivo, 80 páginas PDF y 200.000 caracteres extraídos.
 - La búsqueda documental es textual y por coincidencia de términos, no vectorial/semántica avanzada.
@@ -47,7 +48,7 @@ La integración usa `/chat/completions` y solicita JSON estructurado. Hay que va
 3. Probar aislamiento entre negocios: documento/precio de A nunca debe aparecer al responder desde B.
 4. Probar enrutamiento con saludo, nombre de negocio, palabras clave, menú, selección numérica, cambio de negocio y mensajes ambiguos.
 5. Probar firma inválida, duplicados, estados de entrega, ventana de 24 horas y errores del proveedor.
-6. Probar subida de PDF/DOCX/XLSX y archivos límite.
+6. Probar subida de PDF/DOCX y archivos límite.
 7. Conectar un número de prueba de Meta y un modelo de IA antes de activar el número real.
 
 No fusionar a `main` hasta superar estas pruebas.
