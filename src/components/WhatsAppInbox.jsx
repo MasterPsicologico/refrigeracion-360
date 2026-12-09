@@ -19,7 +19,11 @@ export default function WhatsAppInbox(){
   try{const data=await inboxApi('/whatsapp/conversations/'+encodeURIComponent(id));setDetail(data.conversation);setMessages(data.messages||[])}catch(e){setError(e.message)}
  }
  useEffect(()=>{refreshList();const timer=setInterval(refreshList,8000);return()=>clearInterval(timer)},[]);
- useEffect(()=>{if(selected){refreshDetail(selected);const timer=setInterval(()=>refreshDetail(selected),5000);return()=>clearInterval(timer)}},[selected]);
+ useEffect(()=>{if(selected){
+  setDetail(null);setMessages([]);
+  inboxApi('/whatsapp/conversations/'+encodeURIComponent(selected),{method:'PATCH',body:JSON.stringify({mark_read:true})}).then(refreshList).catch(()=>{});
+  refreshDetail(selected);const timer=setInterval(()=>refreshDetail(selected),5000);return()=>clearInterval(timer)
+ }},[selected]);
  async function patchConversation(payload){
   if(!selected)return;
   try{await inboxApi('/whatsapp/conversations/'+encodeURIComponent(selected),{method:'PATCH',body:JSON.stringify(payload)});await refreshList();await refreshDetail();setError('')}catch(e){setError(e.message)}
