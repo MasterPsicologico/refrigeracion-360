@@ -62,6 +62,9 @@ export default async function handler(req, res) {
       return res.status(200).json({ received: true, ignored: true });
     }
 
+    const configuredPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+    if (!configuredPhoneId) return res.status(503).json({ error: 'WhatsApp todavía no está configurado en Vercel.' });
+
     await ensureSchema();
     const sql = db();
     const [organization] = await sql`select id from organizations order by created_at asc limit 1`;
@@ -71,8 +74,7 @@ export default async function handler(req, res) {
       for (const change of entry.changes || []) {
         if (change.field !== 'messages') continue;
         const value = change.value || {};
-        const configuredPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-        if (configuredPhoneId && value.metadata?.phone_number_id !== configuredPhoneId) continue;
+        if (value.metadata?.phone_number_id !== configuredPhoneId) continue;
 
         for (const status of value.statuses || []) {
           const stamp = status.timestamp ? new Date(Number(status.timestamp) * 1000) : new Date();
@@ -96,12 +98,13 @@ export default async function handler(req, res) {
 
           const [conversation] = await sql`
             insert into whatsapp_conversations
-              (organization_id, wa_id, customer_name, phone_e164, last_message_at, updated_at)
+              (organization_id, wa_id, customer_name, phone_e164, last_message_at, last_inbound_at, updated_at)
             values
-              (${organization.id}, ${waId}, ${customerName}, ${phone}, now(), now())
+              (${organization.id}, ${waId}, ${customerName}, ${phone}, now(), now(), now())
             on conflict (organization_id, wa_id) do update set
               customer_name = coalesce(excluded.customer_name, whatsapp_conversations.customer_name),
               last_message_at = now(),
+              last_inbound_at = now(),
               updated_at = now()
             returning id
           `;
