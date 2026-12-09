@@ -297,6 +297,23 @@ export async function ensureSchema() {
           select 1 from business_profiles b where b.organization_id = o.id
         )
       `;
+      await tx`
+        alter table service_orders
+        add column if not exists business_id uuid references business_profiles(id) on delete set null
+      `;
+      await tx`
+        update service_orders o
+        set business_id = (
+          select b.id from business_profiles b
+          where b.organization_id = o.organization_id and b.is_active=true
+          order by b.created_at asc limit 1
+        )
+        where o.business_id is null
+      `;
+      await tx`
+        create index if not exists service_orders_business_recent
+        on service_orders(business_id, created_at desc)
+      `;
     });
   })().catch((error) => {
     schemaReady = null;
