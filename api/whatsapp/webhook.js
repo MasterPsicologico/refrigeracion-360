@@ -144,7 +144,7 @@ export default async function handler(req, res) {
 
             // The same WhatsApp line can serve multiple businesses. Ask the customer
             // to choose when routing is unclear; never guess between businesses.
-            if (!route.business && route.candidates.length > 1 &&
+            if (!route.business && route.candidates.length > 0 &&
                 ['menu_requested','no_match','ambiguous','ambiguous_switch'].includes(route.reason)) {
               const menu = '¡Hola! Para dirigirte al equipo correcto, elige el negocio con el que deseas hablar:\\n' +
                 route.candidates.map((item, index) => (index + 1) + '. ' + item.name).join('\n') +
