@@ -19,12 +19,17 @@ export default handler(async (req, res) => {
   }
   const [organization] = await db()`select id from organizations order by created_at asc limit 1`;
   if (!organization) return res.status(503).json({ error: 'El sistema aún no está configurado. Inténtalo más tarde.' });
+  const [business] = await db()`
+    select id from business_profiles
+    where organization_id=${organization.id} and is_active=true
+    order by created_at asc limit 1
+  `;
   const token = randomBytes(32).toString('base64url');
   const [order] = await db()`
     insert into service_orders
-      (organization_id, customer_name, phone, address, equipment, service_type, description, quoted_amount, status, tracking_token_hash)
+      (organization_id, business_id, customer_name, phone, address, equipment, service_type, description, quoted_amount, status, tracking_token_hash)
     values
-      (${organization.id}, ${name}, ${contact}, ${place}, ${device}, ${kind}, ${problem}, 0, 'Pendiente', ${hash(token)})
+      (${organization.id}, ${business?.id || null}, ${name}, ${contact}, ${place}, ${device}, ${kind}, ${problem}, 0, 'Pendiente', ${hash(token)})
     returning id, status, created_at
   `;
   await db()`insert into order_history(order_id, changed_by, status, event_type, details) values(${order.id}, null, 'Pendiente', 'created', ${db().json({source:'public'})})`;
