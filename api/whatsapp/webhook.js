@@ -147,7 +147,7 @@ export default async function handler(req, res) {
             if (!route.business && route.candidates.length > 1 &&
                 ['menu_requested','no_match','ambiguous','ambiguous_switch'].includes(route.reason)) {
               const menu = '¡Hola! Para dirigirte al equipo correcto, elige el negocio con el que deseas hablar:\\n' +
-                route.candidates.map((item, index) => (index + 1) + '. ' + item.name).join('\\n') +
+                route.candidates.map((item, index) => (index + 1) + '. ' + item.name).join('\n') +
                 '\\n\\nResponde con el número o escribe el nombre del negocio.';
               await sendWhatsAppText({
                 conversationId: conversation.id, to: waId, body: menu,
