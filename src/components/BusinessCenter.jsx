@@ -66,9 +66,18 @@ export default function BusinessCenter(){
  async function createService(e){
   e.preventDefault();if(!selected)return;setSaving(true);setError('');setNotice('');
   try{
-   await businessApi('/businesses/'+selected+'/services',{method:'POST',body:JSON.stringify({...service,price:service.price===''?null:Number(service.price)})});
-   setService({name:'',category:'General',description:'',price:''});await refreshDetails();setNotice('Servicio agregado al catálogo.');
+   const editing=Boolean(service.id);
+   await businessApi('/businesses/'+selected+'/services'+(editing?'?service_id='+encodeURIComponent(service.id):''),{
+    method:editing?'PATCH':'POST',
+    body:JSON.stringify({...service,price:service.price===''?null:Number(service.price)})
+   });
+   setService({name:'',category:'General',description:'',price:''});await refreshDetails();setNotice(editing?'Servicio actualizado.':'Servicio agregado al catálogo.');
   }catch(e){setError(e.message)}finally{setSaving(false)}
+ }
+ async function archiveService(id){
+  if(!window.confirm('¿Desactivar este servicio?'))return;
+  setSaving(true);setError('');setNotice('');
+  try{await businessApi('/businesses/'+selected+'/services?service_id='+encodeURIComponent(id),{method:'DELETE'});await refreshDetails();setNotice('Servicio desactivado.')}catch(e){setError(e.message)}finally{setSaving(false)}
  }
  async function addDocument(e){
   e.preventDefault();if(!selected||!document.file)return;
@@ -128,8 +137,8 @@ export default function BusinessCenter(){
       <div className="formrow"><label>Servicio<input required value={service.name} onChange={e=>setService({...service,name:e.target.value})} placeholder="Nombre del servicio"/></label><label>Categoría<input value={service.category} onChange={e=>setService({...service,category:e.target.value})}/></label></div>
       <label>Descripción<textarea value={service.description} onChange={e=>setService({...service,description:e.target.value})}/></label>
       <label>Precio (COP)<input type="number" min="0" step="100" value={service.price} onChange={e=>setService({...service,price:e.target.value})} placeholder="Dejar vacío si depende de diagnóstico"/></label>
-      <button className="secondary" disabled={saving}>Agregar servicio</button>
-      <div className="business-record-list">{services.map(item=><div className="business-record" key={item.id}><Wrench size={16}/><span><b>{item.name}</b><small>{item.category} · {item.description}</small></span><strong>{item.price===null?'Consultar':new Intl.NumberFormat('es-CO',{style:'currency',currency:item.currency||'COP',maximumFractionDigits:0}).format(Number(item.price))}</strong></div>)}{!services.length&&<small>Aún no hay servicios registrados.</small>}</div>
+      <div className="business-service-actions"><button className="secondary" disabled={saving}>{service.id?"Guardar cambios":"Agregar servicio"}</button>{service.id&&<button type="button" className="textbtn" onClick={()=>setService({name:"",category:"General",description:"",price:""})}>Cancelar edición</button>}</div>
+      <div className="business-record-list">{services.map(item=><div className="business-record" key={item.id}><Wrench size={16}/><span><b>{item.name}</b><small>{item.category} · {item.description}</small></span><strong>{item.price===null?'Consultar':new Intl.NumberFormat('es-CO',{style:'currency',currency:item.currency||'COP',maximumFractionDigits:0}).format(Number(item.price))}</strong><button type="button" className="textbtn" onClick={()=>setService({id:item.id,name:item.name,category:item.category,description:item.description,price:item.price===null?'':String(item.price)})}>Editar</button><button type="button" className="iconbtn" title="Desactivar servicio" onClick={()=>archiveService(item.id)}><Trash2 size={15}/></button></div>)}{!services.length&&<small>Aún no hay servicios registrados.</small>}</div>
      </form>
      <form className="business-subpanel" onSubmit={addDocument}>
       <h4><BookOpen size={16}/> Documentación y conocimiento</h4>
