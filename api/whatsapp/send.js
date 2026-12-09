@@ -33,8 +33,11 @@ export default handler(async (req, res) => {
       (${user.organization_id}, ${to}, ${'+' + to}, now(), now())
     on conflict (organization_id, wa_id) do update set
       last_message_at = now(), updated_at = now()
-    returning id
+    returning id, last_inbound_at
   `;
+  if (!conversation.last_inbound_at || Date.now() - new Date(conversation.last_inbound_at).getTime() > 24 * 60 * 60 * 1000) {
+    return res.status(409).json({ error: 'La ventana de atención de 24 horas está cerrada. Para contactar al cliente debes utilizar una plantilla aprobada por Meta; este envío de texto libre se ha bloqueado.' });
+  }
   const [saved] = await sql`
     insert into whatsapp_messages
       (conversation_id, direction, message_type, body, delivery_status, payload)
