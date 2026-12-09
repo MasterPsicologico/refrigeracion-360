@@ -41,17 +41,9 @@ export async function extractDocumentText(file) {
     return { text: trimText(result.value), format: 'docx' };
   }
 
-  if (['xlsx','xls'].includes(extension)) {
-    const imported = await import('xlsx');
-    const XLSX = imported.default || imported;
-    const workbook = XLSX.read(buffer, { type: 'array' });
-    const sheets = workbook.SheetNames.map(sheetName => {
-      const sheet = workbook.Sheets[sheetName];
-      return 'HOJA: ' + sheetName + '\n' + XLSX.utils.sheet_to_csv(sheet);
-    });
-    return { text: trimText(sheets.join('\n\n')), format: extension };
+  if (['xlsx','xls','doc'].includes(extension)) {
+    throw new Error('Este formato todavía no está habilitado. Exporta la hoja de cálculo como CSV o el documento como DOCX o PDF.');
   }
 
-  if (extension === 'doc') throw new Error('El formato .doc antiguo no está soportado. Guarda el archivo como .docx o PDF.');
-  throw new Error('Formato no compatible. Usa PDF, DOCX, XLSX, XLS, CSV, TXT o MD.');
+  throw new Error('Formato no compatible. Usa PDF, DOCX, CSV, TXT o MD.');
 }
