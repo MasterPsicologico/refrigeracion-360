@@ -15,8 +15,7 @@ export function db() {
       ssl: 'require',
       max: 5,
       idle_timeout: 20,
-      connect_timeout: 10,
-      prepare: false
+      connect_timeout: 10
     });
   }
 
