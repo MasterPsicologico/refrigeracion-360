@@ -102,20 +102,21 @@ export default async function handler(req, res) {
             values
               (${organization.id}, ${waId}, ${customerName}, ${phone}, now(), now(), now())
             on conflict (organization_id, wa_id) do update set
-              customer_name = coalesce(excluded.customer_name, whatsapp_conversations.customer_name),
-              last_message_at = now(),
-              last_inbound_at = now(),
-              updated_at = now()
+              customer_name = coalesce(excluded.customer_name, whatsapp_conversations.customer_name)
             returning id
           `;
 
-          await sql`
+          const [inserted] = await sql`
             insert into whatsapp_messages
-              (conversation_id, external_message_id, direction, message_type, body, delivery_status, payload)
+              (conversation_id, external_message_id, direction, message_type, body, delivery_status, is_read, payload)
             values
-              (${conversation.id}, ${message.id}, 'inbound', ${type}, ${body || null}, 'received', ${sql.json(message)})
+              (${conversation.id}, ${message.id}, 'inbound', ${type}, ${body || null}, 'received', false, ${sql.json(message)})
             on conflict (external_message_id) do nothing
+            returning id
           `;
+          if (inserted) {
+            await sql`update whatsapp_conversations set last_message_at=now(), last_inbound_at=now(), updated_at=now() where id=${conversation.id}`;
+          }
         }
       }
     }
