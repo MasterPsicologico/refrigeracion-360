@@ -29,6 +29,7 @@ export async function resolveBusiness(sql, organizationId, message, currentBusin
       const explicit = businesses.filter(item => item.id !== current.id && (
         text.includes(normalize(item.name)) ||
         text.includes(normalize(item.slug).replace(/-/g, ' ')) ||
+        text.includes(normalize(item.industry)) ||
         (item.routing_keywords || []).some(keyword => keyword && text.includes(normalize(keyword)))
       ));
       if (explicit.length === 1) return { business: explicit[0], reason: 'explicit_switch', candidates: explicit };
