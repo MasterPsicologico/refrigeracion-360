@@ -209,6 +209,86 @@ export async function ensureSchema() {
         create index if not exists whatsapp_messages_conversation_recent
         on whatsapp_messages(conversation_id, created_at desc)
       `;
+
+      // Multi-business workspace: each organization can operate several businesses
+      // while sharing one WhatsApp number and one central administration panel.
+      await tx`
+        create table if not exists business_profiles (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          name text not null,
+          slug text not null,
+          industry text not null default 'general',
+          description text not null default '',
+          greeting text not null default '',
+          fallback_message text not null default 'No tengo información suficiente para responder con seguridad. Voy a derivar tu consulta a una persona del equipo.',
+          routing_keywords text[] not null default '{}',
+          is_active boolean not null default true,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now(),
+          unique (organization_id, slug)
+        )
+      `;
+      await tx`
+        create index if not exists business_profiles_org_active
+        on business_profiles(organization_id, is_active, name)
+      `;
+      await tx`
+        create table if not exists business_services (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          business_id uuid not null references business_profiles(id) on delete cascade,
+          name text not null,
+          category text not null default 'General',
+          description text not null default '',
+          price numeric(14,2),
+          currency text not null default 'COP',
+          active boolean not null default true,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create index if not exists business_services_business_active
+        on business_services(business_id, active, category)
+      `;
+      await tx`
+        create table if not exists business_knowledge (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          business_id uuid not null references business_profiles(id) on delete cascade,
+          title text not null,
+          category text not null default 'General',
+          content text not null,
+          source_name text,
+          status text not null default 'active' check (status in ('active','draft','archived')),
+          created_by uuid references users(id) on delete set null,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create index if not exists business_knowledge_lookup
+        on business_knowledge(business_id, status, category)
+      `;
+      await tx`
+        alter table whatsapp_conversations
+        add column if not exists business_id uuid references business_profiles(id) on delete set null
+      `;
+      await tx`
+        create index if not exists whatsapp_conversations_business_recent
+        on whatsapp_conversations(business_id, last_message_at desc)
+      `;
+      // Seed one initial business for existing Refrigeración 360 installations.
+      await tx`
+        insert into business_profiles (organization_id, name, slug, industry, description)
+        select o.id, o.name, 'refrigeracion-360', 'Refrigeración y climatización',
+          'Atención de servicios de refrigeración, mantenimiento, reparación e instalación.'
+        from organizations o
+        where not exists (
+          select 1 from business_profiles b where b.organization_id = o.id
+        )
+      `;
     });
   })().catch((error) => {
     schemaReady = null;
