@@ -72,7 +72,7 @@ export default handler(async (req, res) => {
         const requirementRules = [
           {match:/lavadora|lavado|secadora/i,code:'washer_diagnostics'},
           {match:/nevera|refrigerador|congelador/i,code:'refrigeration_diagnostics'},
-          {match:/aire|ac\\b|climatiz/i,code:'ac_diagnostics'},
+          {match:/aire|ac\b|climatiz/i,code:'ac_diagnostics'},
           {match:/cuarto frío|cuarto frio|vitrina|comercial|industrial|máquina de hielo/i,code:'commercial_refrigeration'}
         ];
         const requirement = requirementRules.find(rule=>rule.match.test(serviceText));

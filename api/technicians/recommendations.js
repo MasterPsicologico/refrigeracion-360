@@ -4,7 +4,7 @@ import { handler, requireUser, admin } from '../_lib/auth.js';
 const rules=[
  {match:/lavadora|lavado|secadora/i,codes:['washer_diagnostics'],bonus:['washer_mechanical','washer_electronics']},
  {match:/nevera|refrigerador|congelador/i,codes:['refrigeration_diagnostics'],bonus:['no_frost_systems','compressor_replacement','refrigerant_handling']},
- {match:/aire|ac|climatiz/i,codes:['ac_diagnostics'],bonus:['ac_installation','ac_maintenance','inverter_electronics','electrical_safety']},
+ {match:/aire|ac\b|climatiz/i,codes:['ac_diagnostics'],bonus:['ac_installation','ac_maintenance','inverter_electronics','electrical_safety']},
  {match:/cuarto frío|cuarto frio|vitrina|comercial|industrial|máquina de hielo/i,codes:['commercial_refrigeration'],bonus:['cold_rooms','ice_machines','refrigerant_handling','brazing_and_leak_repair']}
 ];
 export default handler(async(req,res)=>{
