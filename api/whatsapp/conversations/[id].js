@@ -11,10 +11,13 @@ export default handler(async (req, res) => {
   if (req.method === 'GET') {
     await admin(user);
     const [conversation] = await sql`
-      select id, wa_id, customer_name, phone_e164, status, assigned_to,
-        handoff_required, last_message_at, last_inbound_at, customer_id, related_order_id
-      from whatsapp_conversations
-      where id=${id} and organization_id=${user.organization_id}
+      select c.id, c.wa_id, c.customer_name, c.phone_e164, c.status, c.assigned_to,
+        c.handoff_required, c.last_message_at, c.last_inbound_at, c.customer_id, c.related_order_id,
+        cu.full_name as linked_customer_name, cu.email as customer_email, cu.address as customer_address,
+        cu.notes as customer_notes
+      from whatsapp_conversations c
+      left join customers cu on cu.id=c.customer_id and cu.organization_id=c.organization_id
+      where c.id=${id} and c.organization_id=${user.organization_id}
     `;
     if (!conversation) return res.status(404).json({ error: 'Conversación no encontrada.' });
     const messages = await sql`
@@ -30,6 +33,11 @@ export default handler(async (req, res) => {
 
   if (!only(req, res, 'PATCH')) return;
   await admin(user);
+  const [ownedConversation] = await sql`
+    select id from whatsapp_conversations
+    where id=${id} and organization_id=${user.organization_id}
+  `;
+  if (!ownedConversation) return res.status(404).json({ error: 'Conversación no encontrada.' });
   const body = req.body || {};
   const updates = {};
   if (Object.prototype.hasOwnProperty.call(body, 'status')) {
