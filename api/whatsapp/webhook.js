@@ -62,24 +62,34 @@ export default async function handler(req, res) {
       return res.status(200).json({ received: true, ignored: true });
     }
 
-    const configuredPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-    if (!configuredPhoneId) return res.status(503).json({ error: 'WhatsApp todavía no está configurado en Vercel.' });
-
     await ensureSchema();
     const sql = db();
-    const [account] = await sql`select organization_id from whatsapp_business_accounts where phone_number_id=${configuredPhoneId} and active=true`;
-    if (!account) return res.status(503).json({ error: 'Este número de WhatsApp no está asociado a una empresa. Registra su phone_number_id y WABA en whatsapp_business_accounts antes de recibir mensajes.' });
 
     for (const entry of event.entry || []) {
       for (const change of entry.changes || []) {
         if (change.field !== 'messages') continue;
         const value = change.value || {};
-        if (value.metadata?.phone_number_id !== configuredPhoneId) continue;
+        const phoneNumberId = String(value.metadata?.phone_number_id || '');
+        const wabaId = String(entry.id || '');
+        if (!phoneNumberId || !wabaId) continue;
+
+        // Resolve every event from Meta's own metadata; never guess an organization.
+        const [account] = await sql`
+          select organization_id
+          from whatsapp_business_accounts
+          where phone_number_id=${phoneNumberId}
+            and waba_id=${wabaId}
+            and active=true
+        `;
+        if (!account) {
+          console.warn('WhatsApp webhook ignored: no active organization mapping for phone_number_id/WABA', phoneNumberId, wabaId);
+          continue;
+        }
 
         for (const status of value.statuses || []) {
           const stamp = status.timestamp ? new Date(Number(status.timestamp) * 1000) : new Date();
           if (status.status === 'delivered') {
-            await sql`update whatsapp_messages set delivery_status='delivered', delivered_at=${stamp} where external_message_id=${status.id}`;
+            await sql`update whatsapp_messages set delivery_status='delivered', delivered_at=${stamp} where external_message_id=${status.id} and exists (select 1 from whatsapp_conversations c where c.id=whatsapp_messages.conversation_id and c.organization_id=${account.organization_id})`;
           } else if (status.status === 'read') {
             await sql`update whatsapp_messages set delivery_status='read', read_at=${stamp}, delivered_at=coalesce(delivered_at,${stamp}) where external_message_id=${status.id}`;
           } else if (status.status === 'sent' || status.status === 'failed') {
