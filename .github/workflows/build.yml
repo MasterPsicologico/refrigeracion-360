@@ -37,5 +37,7 @@ jobs:
           node --check api/technicians/recommendations.js
           node --check api/orders/[id].js
           node --check api/public/technicians/[id].js
+          node --check api/public/review.js
+          node --check api/public/track.js
       - name: Build frontend
         run: npm run build

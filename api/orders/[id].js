@@ -81,11 +81,12 @@ export default handler(async (req, res) => {
             select count(*)::int as total
             from technician_skills ts
             join technician_skill_catalog sc on sc.id=ts.skill_id
+            join technician_profiles tp on tp.user_id=ts.user_id and tp.organization_id=ts.organization_id
             where ts.organization_id=${me.organization_id} and ts.user_id=${assignedTo}
-              and sc.code=${requirement.code} and ts.verification_status='verified'
+              and sc.code=${requirement.code} and ts.verification_status='verified' and tp.onboarding_status='approved'
           `;
           if (!verified || verified.total===0) {
-            throw Object.assign(new Error('Este aliado todavía no tiene verificada la competencia obligatoria para este servicio: '+requirement.code+'. Verifica su perfil antes de asignarlo.'),{status:409});
+            throw Object.assign(new Error('Este aliado no tiene el perfil aprobado o no tiene verificada la competencia obligatoria para este servicio: '+requirement.code+'. Verifica su perfil antes de asignarlo.'),{status:409});
           }
         }
     }

@@ -30,6 +30,7 @@ export default handler(async(req,res)=>{
  const candidates=rows.map(t=>{
   const verified=new Set((t.skills||[]).filter(s=>s.status==='verified').map(s=>s.code));
   const missing=required.filter(c=>!verified.has(c));
+  if(t.onboarding_status!=='approved')missing.push('perfil profesional no aprobado');
   const matched=bonus.filter(c=>verified.has(c)).length;
   const coverageText=[t.city,t.department].filter(Boolean).join(' ');
   const locationMatch=!coverageText||order.address.toLowerCase().includes(t.city?.toLowerCase()||'\u0000')||order.address.toLowerCase().includes(t.department?.toLowerCase()||'\u0000');
