@@ -1,48 +1,26 @@
-import authLogin from "../server/api/auth/login.js";
-import authLogout from "../server/api/auth/logout.js";
-import authMe from "../server/api/auth/me.js";
-import authRegister from "../server/api/auth/register-owner.js";
-import health from "../server/api/health.js";
-import orderById from "../server/api/orders/[id].js";
-import orderAttachments from "../server/api/orders/[id]/attachments.js";
-import orders from "../server/api/orders/index.js";
-import publicAttachments from "../server/api/public/attachments.js";
-import publicRequest from "../server/api/public/request.js";
-import publicReview from "../server/api/public/review.js";
-import publicTechnician from "../server/api/public/technicians/[id].js";
-import publicTrack from "../server/api/public/track.js";
-import technicians from "../server/api/technicians/index.js";
-import technicianRecommendations from "../server/api/technicians/recommendations.js";
-import users from "../server/api/users/index.js";
-import waConversations from "../server/api/whatsapp/conversations.js";
-import waConversation from "../server/api/whatsapp/conversations/[id].js";
-import waConversationOrder from "../server/api/whatsapp/conversations/[id]/order.js";
-import waInteractive from "../server/api/whatsapp/interactive-send.js";
-import waSend from "../server/api/whatsapp/send.js";
-import waTemplate from "../server/api/whatsapp/template-send.js";
-import waWebhook from "../server/api/whatsapp/webhook.js";
-
 export const config = { api: { bodyParser: false } };
 
+// Load each endpoint only when requested. A failure while importing an unrelated
+// module must never prevent the authentication endpoint from starting.
 const routes = [
-  ["/api/auth/login", authLogin],
-  ["/api/auth/logout", authLogout],
-  ["/api/auth/me", authMe],
-  ["/api/auth/register-owner", authRegister],
-  ["/api/health", health],
-  ["/api/orders", orders],
-  ["/api/public/attachments", publicAttachments],
-  ["/api/public/request", publicRequest],
-  ["/api/public/review", publicReview],
-  ["/api/public/track", publicTrack],
-  ["/api/technicians", technicians],
-  ["/api/technicians/recommendations", technicianRecommendations],
-  ["/api/users", users],
-  ["/api/whatsapp/conversations", waConversations],
-  ["/api/whatsapp/interactive-send", waInteractive],
-  ["/api/whatsapp/send", waSend],
-  ["/api/whatsapp/template-send", waTemplate],
-  ["/api/whatsapp/webhook", waWebhook]
+  ["/api/auth/login", () => import("../server/api/auth/login.js")],
+  ["/api/auth/logout", () => import("../server/api/auth/logout.js")],
+  ["/api/auth/me", () => import("../server/api/auth/me.js")],
+  ["/api/auth/register-owner", () => import("../server/api/auth/register-owner.js")],
+  ["/api/health", () => import("../server/api/health.js")],
+  ["/api/orders", () => import("../server/api/orders/index.js")],
+  ["/api/public/attachments", () => import("../server/api/public/attachments.js")],
+  ["/api/public/request", () => import("../server/api/public/request.js")],
+  ["/api/public/review", () => import("../server/api/public/review.js")],
+  ["/api/public/track", () => import("../server/api/public/track.js")],
+  ["/api/technicians", () => import("../server/api/technicians/index.js")],
+  ["/api/technicians/recommendations", () => import("../server/api/technicians/recommendations.js")],
+  ["/api/users", () => import("../server/api/users/index.js")],
+  ["/api/whatsapp/conversations", () => import("../server/api/whatsapp/conversations.js")],
+  ["/api/whatsapp/interactive-send", () => import("../server/api/whatsapp/interactive-send.js")],
+  ["/api/whatsapp/send", () => import("../server/api/whatsapp/send.js")],
+  ["/api/whatsapp/template-send", () => import("../server/api/whatsapp/template-send.js")],
+  ["/api/whatsapp/webhook", () => import("../server/api/whatsapp/webhook.js")]
 ];
 
 async function readJsonBody(req) {
@@ -75,32 +53,36 @@ export default async function apiRouter(req, res) {
     req.query = { ...Object.fromEntries(url.searchParams.entries()), ...(req.query || {}) };
     delete req.query.path;
 
-    let route = routes.find(([path]) => path === pathname)?.[1];
+    let loader = routes.find(([path]) => path === pathname)?.[1];
     let match;
-
-    if (!route && (match = pathname.match(/^\/api\/orders\/([^/]+)\/attachments$/))) {
+    if (!loader && (match = pathname.match(/^\/api\/orders\/([^/]+)\/attachments$/))) {
       req.query.id = decodeURIComponent(match[1]);
-      route = orderAttachments;
-    } else if (!route && (match = pathname.match(/^\/api\/orders\/([^/]+)$/))) {
+      loader = () => import("../server/api/orders/[id]/attachments.js");
+    } else if (!loader && (match = pathname.match(/^\/api\/orders\/([^/]+)$/))) {
       req.query.id = decodeURIComponent(match[1]);
-      route = orderById;
-    } else if (!route && (match = pathname.match(/^\/api\/public\/technicians\/([^/]+)$/))) {
+      loader = () => import("../server/api/orders/[id].js");
+    } else if (!loader && (match = pathname.match(/^\/api\/public\/technicians\/([^/]+)$/))) {
       req.query.id = decodeURIComponent(match[1]);
-      route = publicTechnician;
-    } else if (!route && (match = pathname.match(/^\/api\/whatsapp\/conversations\/([^/]+)\/order$/))) {
+      loader = () => import("../server/api/public/technicians/[id].js");
+    } else if (!loader && (match = pathname.match(/^\/api\/whatsapp\/conversations\/([^/]+)\/order$/))) {
       req.query.id = decodeURIComponent(match[1]);
-      route = waConversationOrder;
-    } else if (!route && (match = pathname.match(/^\/api\/whatsapp\/conversations\/([^/]+)$/))) {
+      loader = () => import("../server/api/whatsapp/conversations/[id]/order.js");
+    } else if (!loader && (match = pathname.match(/^\/api\/whatsapp\/conversations\/([^/]+)$/))) {
       req.query.id = decodeURIComponent(match[1]);
-      route = waConversation;
+      loader = () => import("../server/api/whatsapp/conversations/[id].js");
     }
 
-    if (!route) return res.status(404).json({ error: "Ruta API no encontrada." });
-    if (route !== waWebhook) await readJsonBody(req);
-    return await route(req, res);
+    if (!loader) return res.status(404).json({ error: "Ruta API no encontrada." });
+    if (pathname !== "/api/whatsapp/webhook") await readJsonBody(req);
+    const endpoint = await loader();
+    if (typeof endpoint.default !== "function") throw new Error("El módulo de la ruta no exporta un controlador válido.");
+    return await endpoint.default(req, res);
   } catch (error) {
     console.error("Refrigeración 360 API router:", error);
     if (res.headersSent) return;
-    return res.status(error.status || 500).json({ error: error.message || "Error interno del servidor." });
+    return res.status(error.status || 500).json({
+      error: error.message || "Error interno del servidor.",
+      code: error.code || error.cause?.code || undefined
+    });
   }
 }
