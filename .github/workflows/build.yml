@@ -23,5 +23,14 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Check WhatsApp API syntax
+        run: |
+          node --check api/whatsapp/webhook.js
+          node --check api/whatsapp/conversations.js
+          node --check "api/whatsapp/conversations/[id].js"
+          node --check "api/whatsapp/conversations/[id]/order.js"
+          node --check api/whatsapp/send.js
+          node --check api/whatsapp/template-send.js
+          node --check api/whatsapp/interactive-send.js
       - name: Build frontend
         run: npm run build
