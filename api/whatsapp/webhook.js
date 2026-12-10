@@ -67,8 +67,8 @@ export default async function handler(req, res) {
 
     await ensureSchema();
     const sql = db();
-    const [organization] = await sql`select id from organizations order by created_at asc limit 1`;
-    if (!organization) return res.status(503).json({ error: 'Refrigeración 360 todavía no tiene una empresa configurada.' });
+    const [account] = await sql`select organization_id from whatsapp_business_accounts where phone_number_id=${configuredPhoneId} and active=true`;
+    if (!account) return res.status(503).json({ error: 'Este número de WhatsApp no está asociado a una empresa. Registra su phone_number_id y WABA en whatsapp_business_accounts antes de recibir mensajes.' });
 
     for (const entry of event.entry || []) {
       for (const change of entry.changes || []) {
