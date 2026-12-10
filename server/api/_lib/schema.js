@@ -1,0 +1,386 @@
+import { db } from "./db.js";
+
+let schemaReady;
+
+export async function ensureSchema() {
+  if (schemaReady) return schemaReady;
+
+  schemaReady = (async () => {
+    const sql = db();
+    await sql.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(36020261123)`;
+
+      await tx`
+        create table if not exists organizations (
+          id uuid primary key default gen_random_uuid(),
+          name text not null,
+          created_at timestamptz not null default now()
+        )
+      `;
+
+      await tx`
+        create table if not exists users (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          username text not null unique,
+          password_hash text not null,
+          full_name text not null,
+          role text not null check (role in ('owner','admin','technician','customer')),
+          active boolean not null default true,
+          created_at timestamptz not null default now()
+        )
+      `;
+
+      await tx`
+        create unique index if not exists one_owner_per_organization
+        on users(organization_id) where role = 'owner'
+      `;
+
+      await tx`
+        alter table users add column if not exists date_of_birth date
+      `;
+      await tx`
+        alter table users add column if not exists employment_start_date date
+      `;
+      await tx`
+        alter table users add column if not exists deleted_at timestamptz
+      `;
+      await tx`
+        create table if not exists user_activity (
+          id bigserial primary key,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          user_id uuid not null references users(id) on delete cascade,
+          actor_id uuid references users(id) on delete set null,
+          event_type text not null,
+          details jsonb not null default '{}'::jsonb,
+          created_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create index if not exists user_activity_user_created
+        on user_activity(user_id, created_at desc)
+      `;
+
+      await tx`
+        create table if not exists service_orders (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          customer_name text not null,
+          phone text not null,
+          address text not null,
+          equipment text not null,
+          service_type text not null default 'Reparación',
+          description text not null,
+          scheduled_at timestamptz,
+          quoted_amount numeric(14,2) not null default 0,
+          status text not null default 'Pendiente',
+          created_by uuid references users(id),
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now()
+        )
+      `;
+
+      await tx`
+        create table if not exists order_history (
+          id bigserial primary key,
+          order_id uuid not null references service_orders(id) on delete cascade,
+          changed_by uuid references users(id),
+          status text not null,
+          event_type text not null default 'status',
+          details jsonb not null default '{}'::jsonb,
+          created_at timestamptz not null default now()
+        )
+      `;
+
+      await tx`
+        alter table service_orders
+        add column if not exists tracking_token_hash text
+      `;
+
+      await tx`
+        alter table service_orders
+        add column if not exists service_type text not null default 'Reparación'
+      `;
+
+      await tx`
+        alter table service_orders
+        add column if not exists assigned_to uuid references users(id) on delete set null
+      `;
+
+      await tx`
+        alter table service_orders
+        add column if not exists assigned_at timestamptz
+      `;
+
+      await tx`
+        alter table order_history
+        add column if not exists event_type text not null default 'status'
+      `;
+
+      await tx`
+        alter table order_history
+        add column if not exists details jsonb not null default '{}'::jsonb
+      `;
+
+      await tx`
+        create table if not exists order_attachments (
+          id uuid primary key default gen_random_uuid(),
+          order_id uuid not null references service_orders(id) on delete cascade,
+          uploaded_by uuid references users(id) on delete set null,
+          source text not null default 'staff' check (source in ('customer','staff')),
+          file_name text not null,
+          content_type text not null check (content_type in ('image/jpeg','image/png','image/webp')),
+          file_size integer not null,
+          file_data bytea not null,
+          created_at timestamptz not null default now()
+        )
+      `;
+
+      await tx`
+        create index if not exists attachments_order_created
+        on order_attachments(order_id, created_at desc)
+      `;
+
+      await tx`
+        create index if not exists orders_assigned_to
+        on service_orders(assigned_to, status)
+      `;
+
+      await tx`
+        create index if not exists orders_org_created
+        on service_orders(organization_id, created_at desc)
+      `;
+
+      await tx`
+        create table if not exists whatsapp_conversations (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          wa_id text not null,
+          customer_name text,
+          phone_e164 text not null,
+          status text not null default 'open' check (status in ('open','pending','closed')),
+          assigned_to uuid references users(id) on delete set null,
+          handoff_required boolean not null default false,
+          last_message_at timestamptz,
+          last_inbound_at timestamptz,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now(),
+          unique (organization_id, wa_id)
+        )
+      `;
+
+      await tx`
+        alter table whatsapp_conversations add column if not exists last_inbound_at timestamptz
+      `;
+
+      await tx`
+        create table if not exists whatsapp_messages (
+          id uuid primary key default gen_random_uuid(),
+          conversation_id uuid not null references whatsapp_conversations(id) on delete cascade,
+          external_message_id text unique,
+          direction text not null check (direction in ('inbound','outbound')),
+          message_type text not null default 'text',
+          body text,
+          delivery_status text not null default 'received',
+          is_read boolean not null default false,
+          read_by_admin_at timestamptz,
+          payload jsonb not null default '{}'::jsonb,
+          created_at timestamptz not null default now(),
+          sent_at timestamptz,
+          delivered_at timestamptz,
+          read_at timestamptz
+        )
+      `;
+
+      await tx`
+        alter table whatsapp_messages add column if not exists is_read boolean not null default false
+      `;
+
+      await tx`
+        alter table whatsapp_messages add column if not exists read_by_admin_at timestamptz
+      `;
+
+      await tx`
+        create index if not exists whatsapp_conversations_org_recent
+        on whatsapp_conversations(organization_id, last_message_at desc)
+      `;
+
+      await tx`
+        create index if not exists whatsapp_messages_conversation_recent
+        on whatsapp_messages(conversation_id, created_at desc)
+      `;
+
+      await tx`
+        create table if not exists customers (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          full_name text not null,
+          phone_e164 text not null,
+          email text,
+          address text,
+          notes text,
+          source text not null default 'manual',
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now(),
+          unique (organization_id, phone_e164)
+        )
+      `;
+
+      await tx`
+        create index if not exists customers_org_name
+        on customers(organization_id, full_name)
+      `;
+
+      await tx`
+        create table if not exists whatsapp_business_accounts (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          waba_id text not null,
+          phone_number_id text not null unique,
+          display_phone_number text,
+          verified_name text,
+          active boolean not null default true,
+          created_at timestamptz not null default now(),
+          unique (organization_id, waba_id, phone_number_id)
+        )
+      `;
+
+      await tx`
+        alter table service_orders
+        add column if not exists customer_id uuid references customers(id) on delete set null
+      `;
+
+      await tx`
+        alter table whatsapp_conversations
+        add column if not exists customer_id uuid references customers(id) on delete set null
+      `;
+      await tx`
+        alter table whatsapp_conversations
+        add column if not exists related_order_id uuid references service_orders(id) on delete set null
+      `;
+      await tx`
+        alter table whatsapp_conversations
+        add column if not exists last_assigned_at timestamptz
+      `;
+      await tx`
+        create index if not exists whatsapp_conversations_customer
+        on whatsapp_conversations(customer_id)
+      `;
+
+      await tx`
+        create table if not exists technician_profiles (
+          user_id uuid primary key references users(id) on delete cascade,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          relationship_type text not null default 'ally' check (relationship_type in ('ally','employee')),
+          public_bio text,
+          city text,
+          department text,
+          service_radius_km integer not null default 25 check (service_radius_km between 1 and 500),
+          onboarding_status text not null default 'incomplete' check (onboarding_status in ('incomplete','pending_review','approved','suspended')),
+          profile_visible boolean not null default false,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create table if not exists technician_skill_catalog (
+          id uuid primary key default gen_random_uuid(),
+          code text not null unique,
+          category text not null,
+          name text not null,
+          description text not null default '',
+          min_level text not null default 'basic' check (min_level in ('basic','intermediate','advanced','expert')),
+          active boolean not null default true,
+          created_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create table if not exists technician_skills (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          user_id uuid not null references users(id) on delete cascade,
+          skill_id uuid not null references technician_skill_catalog(id),
+          declared_level text not null default 'basic' check (declared_level in ('basic','intermediate','advanced','expert')),
+          years_experience numeric(4,1) not null default 0 check (years_experience between 0 and 60),
+          verification_status text not null default 'declared' check (verification_status in ('declared','pending','verified','rejected')),
+          evidence_url text,
+          verification_notes text,
+          verified_by uuid references users(id) on delete set null,
+          verified_at timestamptz,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now(),
+          unique (organization_id,user_id,skill_id)
+        )
+      `;
+      await tx`
+        create table if not exists technician_certifications (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          user_id uuid not null references users(id) on delete cascade,
+          name text not null,
+          issuer text,
+          issued_on date,
+          expires_on date,
+          evidence_url text,
+          verification_status text not null default 'declared' check (verification_status in ('declared','pending','verified','rejected')),
+          verified_by uuid references users(id) on delete set null,
+          verified_at timestamptz,
+          created_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create table if not exists technician_service_reviews (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          order_id uuid not null unique references service_orders(id) on delete cascade,
+          technician_id uuid not null references users(id) on delete cascade,
+          rating integer not null check (rating between 1 and 5),
+          quality integer check (quality between 1 and 5),
+          punctuality integer check (punctuality between 1 and 5),
+          communication integer check (communication between 1 and 5),
+          comment text,
+          created_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create index if not exists technician_skills_user_status
+        on technician_skills(organization_id,user_id,verification_status)
+      `;
+      await tx`
+        create index if not exists technician_profiles_org_location
+        on technician_profiles(organization_id,department,city)
+      `;
+      await tx`
+        create index if not exists technician_reviews_user
+        on technician_service_reviews(organization_id,technician_id,created_at desc)
+      `;
+      await tx`
+        insert into technician_skill_catalog(code,category,name,description,min_level) values
+        ('washer_diagnostics','Lavadoras','Diagnóstico de lavadoras','Identificación de fallas mecánicas y eléctricas.','basic'),
+        ('washer_mechanical','Lavadoras','Mecánica y transmisión de lavadoras','Motores, rodamientos, suspensión y transmisión.','intermediate'),
+        ('washer_electronics','Lavadoras','Tarjetas electrónicas de lavadoras','Diagnóstico y reparación de tarjetas, sensores y controles.','advanced'),
+        ('refrigeration_diagnostics','Neveras y congeladores','Diagnóstico de refrigeración doméstica','Diagnóstico de ciclos, temperaturas y componentes.','basic'),
+        ('compressor_replacement','Neveras y congeladores','Cambio de compresores','Selección, instalación y puesta en marcha de compresores.','advanced'),
+        ('no_frost_systems','Neveras y congeladores','Sistemas No Frost','Diagnóstico de deshielo, ventilación y sensores.','intermediate'),
+        ('refrigerant_handling','Refrigeración','Manejo de refrigerantes','Recuperación, vacío, carga y buenas prácticas aplicables.','advanced'),
+        ('brazing_and_leak_repair','Refrigeración','Soldadura y reparación de fugas','Uniones, pruebas y reparación de fugas.','advanced'),
+        ('ac_diagnostics','Aires acondicionados','Diagnóstico de aire acondicionado','Diagnóstico eléctrico y frigorífico de equipos de climatización.','basic'),
+        ('ac_installation','Aires acondicionados','Instalación de aire acondicionado','Montaje, puesta en marcha y pruebas.','intermediate'),
+        ('ac_maintenance','Aires acondicionados','Mantenimiento de aire acondicionado','Limpieza, revisión y mantenimiento preventivo.','basic'),
+        ('inverter_electronics','Aires acondicionados','Electrónica inverter','Diagnóstico de variadores, tarjetas y comunicación.','advanced'),
+        ('electrical_safety','Electricidad','Seguridad y diagnóstico eléctrico','Medición, protecciones, circuitos y procedimientos seguros.','intermediate'),
+        ('commercial_refrigeration','Refrigeración comercial','Refrigeración comercial','Vitrinas, exhibidores y congeladores comerciales.','advanced'),
+        ('cold_rooms','Refrigeración comercial','Cuartos fríos','Instalación, mantenimiento y diagnóstico de cuartos fríos.','expert'),
+        ('ice_machines','Refrigeración comercial','Máquinas de hielo','Diagnóstico y mantenimiento de máquinas de hielo.','advanced'),
+        ('preventive_maintenance','Mantenimiento','Mantenimiento preventivo','Rutinas de inspección, limpieza y prevención.','basic'),
+        ('diagnostic_electronics','Electrónica','Diagnóstico electrónico','Lectura de circuitos, componentes y tarjetas electrónicas.','advanced')
+        on conflict(code) do nothing
+      `;
+    });
+  })().catch((error) => {
+    schemaReady = null;
+    throw error;
+  });
+
+  return schemaReady;
+}

@@ -67,6 +67,28 @@ export default handler(async (req, res) => {
         if (!technician) throw Object.assign(new Error('El técnico seleccionado no existe o no está activo.'), { status: 400 });
       }
       assignedAt = assignedTo ? (assignedTo === current.assigned_to ? current.assigned_at : new Date()) : null;
+
+        const serviceText = [current.equipment,current.service_type,current.description].join(' ');
+        const requirementRules = [
+          {match:/lavadora|lavado|secadora/i,code:'washer_diagnostics'},
+          {match:/nevera|refrigerador|congelador/i,code:'refrigeration_diagnostics'},
+          {match:/aire|ac\b|climatiz/i,code:'ac_diagnostics'},
+          {match:/cuarto frío|cuarto frio|vitrina|comercial|industrial|máquina de hielo/i,code:'commercial_refrigeration'}
+        ];
+        const requirement = requirementRules.find(rule=>rule.match.test(serviceText));
+        if (requirement) {
+          const [verified] = await tx`
+            select count(*)::int as total
+            from technician_skills ts
+            join technician_skill_catalog sc on sc.id=ts.skill_id
+            join technician_profiles tp on tp.user_id=ts.user_id and tp.organization_id=ts.organization_id
+            where ts.organization_id=${me.organization_id} and ts.user_id=${assignedTo}
+              and sc.code=${requirement.code} and ts.verification_status='verified' and tp.onboarding_status='approved'
+          `;
+          if (!verified || verified.total===0) {
+            throw Object.assign(new Error('Este aliado no tiene el perfil aprobado o no tiene verificada la competencia obligatoria para este servicio: '+requirement.code+'. Verifica su perfil antes de asignarlo.'),{status:409});
+          }
+        }
     }
 
     let nextStatus = hasStatus ? body.status : current.status;

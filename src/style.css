@@ -914,3 +914,49 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 .notification-preference{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0;padding:14px;border:1px solid #e2ecee;border-radius:14px;background:#f8fbfb}
 .notification-preference>div{display:flex;flex-direction:column;gap:4px}
 .notification-preference small{font-size:12px;color:#71808a}
+
+
+/* Centro de aprendizaje y manuales por rol */
+.help-center{display:grid;gap:16px}
+.help-hero{display:flex;gap:16px;align-items:center;padding:22px;border-radius:18px;background:linear-gradient(120deg,#102f39,#176c68);color:#fff}
+.help-hero-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:16px;background:#ffffff1c;flex-shrink:0}
+.help-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.4px;color:#a8e5d8}
+.help-hero h2{font:800 21px Manrope;margin:5px 0}
+.help-hero p{font-size:13px;line-height:1.6;color:#d5e9e8;margin:0;max-width:760px}
+.help-toolbar{display:flex;gap:10px}
+.help-search{display:flex;align-items:center;gap:9px;flex:1;background:#fff;border:1px solid #dfe8e9;border-radius:11px;padding:0 12px;color:#718087}
+.help-search input{width:100%;border:0;outline:0;padding:12px 0;font:inherit}
+.help-toolbar select{border:1px solid #dfe8e9;background:#fff;border-radius:11px;padding:0 12px;color:#42515c;font:inherit;max-width:220px}
+.help-layout{display:grid;grid-template-columns:285px minmax(0,1fr);gap:16px;align-items:start}
+.help-index,.help-article,.help-principles{background:#fff;border:1px solid #e3e9ec;border-radius:15px;padding:17px;box-shadow:0 3px 12px rgba(15,35,45,.025)}
+.help-index{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+.help-index h3,.help-principles h3{display:flex;align-items:center;gap:8px;font:700 15px Manrope;margin:0 0 12px;color:#183b42}
+.help-index>button{width:100%;display:block;text-align:left;border:0;border-radius:9px;background:transparent;padding:10px;margin:2px 0;color:#35444c;cursor:pointer;font:600 12px/1.4 'DM Sans',sans-serif}
+.help-index>button small{display:block;color:#7c8991;font-size:10px;margin-top:4px}
+.help-index>button:hover,.help-index>button.selected{background:#eaf5f3;color:#0f766e}
+.help-article{padding:24px;min-width:0}
+.help-article-top{display:flex;gap:8px;flex-wrap:wrap}
+.help-article-top span{background:#edf5f4;color:#26746c;border-radius:30px;padding:5px 9px;font-size:10px;font-weight:800}
+.help-article h2{font:800 23px Manrope;line-height:1.25;margin:14px 0 8px;color:#17343b}
+.help-summary{color:#64717b;font-size:14px;line-height:1.65;margin:0 0 18px}
+.help-callout{display:flex;gap:10px;background:#eef8f4;border:1px solid #d5eee3;color:#24664e;padding:13px;border-radius:11px;font-size:12px;line-height:1.55}
+.help-callout svg{flex-shrink:0}
+.help-article h3{font:700 15px Manrope;margin:22px 0 12px;color:#203b43}
+.help-steps{list-style:none;padding:0;margin:0;display:grid;gap:11px}
+.help-steps li{display:flex;gap:11px;align-items:flex-start}
+.help-steps li>span{width:25px;height:25px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:#e6f3f0;color:#0f766e;font-size:11px;font-weight:800}
+.help-steps p{margin:2px 0 0;color:#4c5a63;font-size:13px;line-height:1.65}
+.help-benefits{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.help-benefits li{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:#4c5a63}
+.help-benefits svg{color:#0f8a69;flex-shrink:0}
+.help-status{display:flex;gap:10px;margin-top:22px;padding:13px;border-radius:11px;background:#fff8e8;border:1px solid #f2e4bd;color:#805f1f;font-size:12px;line-height:1.55}
+.help-status svg{flex-shrink:0}
+.help-status p{margin:4px 0 0}
+.help-article-actions{display:flex;justify-content:flex-end;margin-top:18px}
+.help-principles{padding:18px}
+.help-principles h3{margin-bottom:10px}
+.help-principles ul{margin:0;padding-left:19px;display:grid;gap:7px;color:#56636c;font-size:12px;line-height:1.6}
+.help-disclaimer,.help-empty{font-size:12px;color:#77838d;line-height:1.6}
+.help-disclaimer{margin:0 2px}
+@media(max-width:900px){.help-layout{grid-template-columns:1fr}.help-index{position:static;max-height:330px}.help-index>button{display:inline-block;width:calc(50% - 8px);vertical-align:top}.help-hero{align-items:flex-start}}
+@media(max-width:560px){.help-hero{padding:16px}.help-hero h2{font-size:17px}.help-hero-icon{width:45px;height:45px}.help-toolbar{flex-direction:column}.help-toolbar select{max-width:none;padding:11px}.help-index>button{width:100%}.help-article{padding:17px}.help-article h2{font-size:20px}}
