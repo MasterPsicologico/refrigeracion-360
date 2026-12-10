@@ -11,7 +11,7 @@ export default handler(async (req, res) => {
   if (req.method === 'GET') {
     await admin(user);
     const [conversation] = await sql`
-      select c.id, c.wa_id, c.customer_name, c.phone_e164, c.status, c.assigned_to,
+      select c.id, c.wa_id, coalesce(cu.full_name,c.customer_name) as customer_name, c.phone_e164, c.status, c.assigned_to,
         c.handoff_required, c.last_message_at, c.last_inbound_at, c.customer_id, c.related_order_id,
         cu.full_name as linked_customer_name, cu.email as customer_email, cu.address as customer_address,
         cu.notes as customer_notes
