@@ -11,7 +11,7 @@ export default handler(async(req,res)=>{
   const body=req.body||{};
   const hasName=Object.prototype.hasOwnProperty.call(body,'full_name');
   const hasBirth=Object.prototype.hasOwnProperty.call(body,'date_of_birth');
-  const validDate=value=>value===null||value===''||(typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z')));
+  const validDate=value=>value===null||value===''||(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00Z')));
   if(!hasName&&!hasBirth) return res.status(400).json({error:'No hay cambios para guardar.'});
   if(hasName&&(typeof body.full_name!=='string'||!body.full_name.trim()||body.full_name.trim().length>120)) return res.status(400).json({error:'El nombre debe tener entre 1 y 120 caracteres.'});
   if(hasBirth&&!validDate(body.date_of_birth)) return res.status(400).json({error:'La fecha de nacimiento no es válida.'});
