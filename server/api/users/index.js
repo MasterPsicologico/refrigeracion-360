@@ -13,10 +13,14 @@ export default handler(async (req, res) => {
   if (req.method === 'GET') {
     await admin(me);
     const userId = typeof req.query.user_id === 'string' ? req.query.user_id : '';
+    if (req.query.activity === '1') {
+      const activity = await sql`select a.id,a.event_type,a.details,a.created_at,u.full_name as user_name,u.username as user_username,u.role as user_role,actor.full_name as actor_name from user_activity a join users u on u.id=a.user_id left join users actor on actor.id=a.actor_id where a.organization_id=${me.organization_id} order by a.created_at desc limit 40`;
+      return res.json({activity});
+    }
     if (!userId) {
       const rows = await sql`
         select u.id,u.username,u.full_name,u.role,u.active,u.created_at,
-          u.date_of_birth,u.employment_start_date,u.deleted_at,
+          u.date_of_birth,u.employment_start_date,u.deleted_at,u.profile_image_updated_at,
           (select count(*)::int from service_orders o where o.assigned_to=u.id and o.status not in ('Terminado','Pagado','Cancelado')) as active_orders,
           (select count(*)::int from service_orders o where o.assigned_to=u.id and o.status in ('Terminado','Pagado')) as completed_orders
         from users u
@@ -28,7 +32,7 @@ export default handler(async (req, res) => {
 
     const [member] = await sql`
       select u.id,u.username,u.full_name,u.role,u.active,u.created_at,
-        u.date_of_birth,u.employment_start_date,u.deleted_at
+        u.date_of_birth,u.employment_start_date,u.deleted_at,u.profile_image_updated_at
       from users u
       where u.id=${userId} and u.organization_id=${me.organization_id}
     `;
