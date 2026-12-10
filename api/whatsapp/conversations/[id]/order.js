@@ -29,6 +29,7 @@ export default handler(async (req, res) => {
   }
 
   const sql = db();
+  if (assignedTo && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assignedTo)) return res.status(400).json({ error: 'El identificador del técnico no es válido.' });
   if (assignedTo) {
     const [worker] = await sql`select id from users where id=${assignedTo} and organization_id=${user.organization_id} and active=true and role='technician'`;
     if (!worker) return res.status(400).json({ error: 'El técnico seleccionado no pertenece a esta empresa o está inactivo.' });
