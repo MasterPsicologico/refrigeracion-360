@@ -13,6 +13,8 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Validate API JavaScript syntax
+        run: |
+          node --check api/index.js
+          find server/api -name '*.js' -print0 | xargs -0 -n1 node --check
       - run: npm run build
-      - name: Validate serverless API JavaScript syntax
-        run: find api -name '*.js' -print0 | xargs -0 -n1 node --check
