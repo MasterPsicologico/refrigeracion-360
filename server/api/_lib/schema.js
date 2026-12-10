@@ -45,6 +45,9 @@ export async function ensureSchema() {
       await tx`
         alter table users add column if not exists deleted_at timestamptz
       `;
+      await tx`alter table users add column if not exists profile_image_data bytea`;
+      await tx`alter table users add column if not exists profile_image_type text`;
+      await tx`alter table users add column if not exists profile_image_updated_at timestamptz`;
       await tx`
         create table if not exists user_activity (
           id bigserial primary key,
