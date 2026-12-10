@@ -16,6 +16,7 @@ export default handler(async (req, res) => {
   const address = typeof body.address === 'string' ? body.address.trim().slice(0,300) : '';
   const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
   const quotedAmount = Number(body.quoted_amount || 0);
+  const assignedTo = typeof body.assigned_to === 'string' && body.assigned_to ? body.assigned_to : null;
 
   if (!equipment || !description || !address) {
     return res.status(400).json({ error: 'Equipo, descripción de la falla y dirección son obligatorios.' });
@@ -28,6 +29,10 @@ export default handler(async (req, res) => {
   }
 
   const sql = db();
+  if (assignedTo) {
+    const [worker] = await sql`select id from users where id=${assignedTo} and organization_id=${user.organization_id} and active=true and role='technician'`;
+    if (!worker) return res.status(400).json({ error: 'El técnico seleccionado no pertenece a esta empresa o está inactivo.' });
+  }
   const [conversation] = await sql`
     select c.id, c.organization_id, c.customer_id, c.customer_name, c.phone_e164, c.related_order_id,
       cu.full_name, cu.address as customer_address
@@ -41,6 +46,13 @@ export default handler(async (req, res) => {
   const customerName = conversation.full_name || conversation.customer_name || conversation.phone_e164;
   const customerAddress = address || conversation.customer_address || '';
   const [order] = await sql.begin(async tx => {
+    const [lockedConversation] = await tx`
+      select related_order_id from whatsapp_conversations
+      where id=${conversation.id} and organization_id=${user.organization_id}
+      for update
+    `;
+    if (!lockedConversation) throw Object.assign(new Error('Conversación no encontrada.'), { status: 404 });
+    if (lockedConversation.related_order_id) throw Object.assign(new Error('Esta conversación ya tiene una orden vinculada.'), { status: 409 });
     const [customer] = await tx`
       insert into customers (organization_id, full_name, phone_e164, address, source, updated_at)
       values (${user.organization_id}, ${customerName}, ${conversation.phone_e164}, ${customerAddress}, 'whatsapp', now())
@@ -53,11 +65,11 @@ export default handler(async (req, res) => {
     const [created] = await tx`
       insert into service_orders
         (organization_id, customer_id, customer_name, phone, address, equipment, service_type,
-         description, scheduled_at, quoted_amount, created_by)
+         description, scheduled_at, quoted_amount, created_by, assigned_to, assigned_at)
       values
         (${user.organization_id}, ${customer.id}, ${customerName},
          ${conversation.phone_e164}, ${customerAddress}, ${equipment}, ${serviceType},
-         ${description}, ${scheduledAt}, ${quotedAmount}, ${user.id})
+         ${description}, ${scheduledAt}, ${quotedAmount}, ${user.id}, ${assignedTo}, case when ${assignedTo}::uuid is null then null else now() end)
       returning *
     `;
     await tx`
@@ -65,6 +77,13 @@ export default handler(async (req, res) => {
       values(${created.id}, ${user.id}, ${created.status}, 'created',
         ${tx.json({ source: 'whatsapp_inbox', conversation_id: conversation.id })})
     `;
+    if (assignedTo) {
+      await tx`
+        insert into order_history(order_id, changed_by, status, event_type, details)
+        values(${created.id}, ${user.id}, ${created.status}, 'assignment',
+          ${tx.json({ from: null, to: assignedTo, source: 'whatsapp_inbox' })})
+      `;
+    }
     await tx`
       update whatsapp_conversations
       set related_order_id=${created.id}, customer_id=${customer.id}, updated_at=now()
