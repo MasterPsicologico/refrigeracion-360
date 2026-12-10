@@ -74,6 +74,7 @@ export default handler(async (req, res) => {
           payload=${sql.json({ source: 'admin', meta_message_id: messageId })}
       where id=${saved.id}
     `;
+    await sql`update whatsapp_conversations set last_message_at=now(),updated_at=now() where id=${conversation.id}`;
     return res.status(200).json({ sent: true, message_id: messageId, conversation_id: conversation.id });
   } catch (error) {
     await sql`update whatsapp_messages set delivery_status='failed' where id=${saved.id}`;
