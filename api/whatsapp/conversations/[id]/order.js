@@ -29,23 +29,33 @@ export default handler(async (req, res) => {
 
   const sql = db();
   const [conversation] = await sql`
-    select c.id, c.organization_id, c.customer_id, c.customer_name, c.phone_e164,
+    select c.id, c.organization_id, c.customer_id, c.customer_name, c.phone_e164, c.related_order_id,
       cu.full_name, cu.address as customer_address
     from whatsapp_conversations c
     left join customers cu on cu.id=c.customer_id and cu.organization_id=c.organization_id
     where c.id=${id} and c.organization_id=${user.organization_id}
   `;
   if (!conversation) return res.status(404).json({ error: 'Conversación no encontrada.' });
+  if (conversation.related_order_id) return res.status(409).json({ error: 'Esta conversación ya tiene una orden vinculada. Consulta la orden existente antes de crear otra.' });
 
   const customerName = conversation.full_name || conversation.customer_name || conversation.phone_e164;
   const customerAddress = address || conversation.customer_address || '';
   const [order] = await sql.begin(async tx => {
+    const [customer] = await tx`
+      insert into customers (organization_id, full_name, phone_e164, address, source, updated_at)
+      values (${user.organization_id}, ${customerName}, ${conversation.phone_e164}, ${customerAddress}, 'whatsapp', now())
+      on conflict (organization_id, phone_e164) do update
+        set full_name=excluded.full_name,
+            address=coalesce(excluded.address, customers.address),
+            updated_at=now()
+      returning id
+    `;
     const [created] = await tx`
       insert into service_orders
         (organization_id, customer_id, customer_name, phone, address, equipment, service_type,
          description, scheduled_at, quoted_amount, created_by)
       values
-        (${user.organization_id}, ${conversation.customer_id}, ${customerName},
+        (${user.organization_id}, ${customer.id}, ${customerName},
          ${conversation.phone_e164}, ${customerAddress}, ${equipment}, ${serviceType},
          ${description}, ${scheduledAt}, ${quotedAmount}, ${user.id})
       returning *
@@ -57,7 +67,7 @@ export default handler(async (req, res) => {
     `;
     await tx`
       update whatsapp_conversations
-      set related_order_id=${created.id}, updated_at=now()
+      set related_order_id=${created.id}, customer_id=${customer.id}, updated_at=now()
       where id=${conversation.id} and organization_id=${user.organization_id}
     `;
     return [created];
