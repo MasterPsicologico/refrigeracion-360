@@ -17,7 +17,9 @@ export default function TechnicianNetwork({user}){
  const verify=async(skill,status)=>{setBusy(true);try{await api('/technicians',{method:'PATCH',body:JSON.stringify({action:'verify_skill',user_id:profile.user.id,skill_id:skill.id,status})});setNotice(status==='verified'?'Competencia verificada.':'Estado de verificación actualizado.');await refresh()}catch(e){setError(e.message)}finally{setBusy(false)}};
  const findCandidates=async()=>{if(!selectedOrder)return;setBusy(true);try{setRecommendations(await api('/technicians/recommendations?order_id='+selectedOrder))}catch(e){setError(e.message)}finally{setBusy(false)}};
  const assign=async(id)=>{setBusy(true);try{await api('/orders/'+selectedOrder,{method:'PATCH',body:JSON.stringify({assigned_to:id})});setNotice('Aliado asignado a la orden.');setRecommendations(null);await refresh()}catch(e){setError(e.message)}finally{setBusy(false)}};
- const activeProfile=profile&&( !admin || selectedUser);\n const performance=profile?.performance||{};\n const verifiedSkills=(profile?.skills||[]).filter(s=>s.verification_status==='verified');
+ const activeProfile=profile&&( !admin || selectedUser);
+ const performance=profile?.performance||{};
+ const verifiedSkills=(profile?.skills||[]).filter(s=>s.verification_status==='verified');
  const pct=Math.round(([!!profile?.profile?.city,!!profile?.profile?.department,!!profile?.profile?.public_bio?.trim(),(profile?.skills||[]).length>0,(profile?.certifications||[]).length>0].filter(Boolean).length/5)*100);
  const shell={padding:16,border:'1px solid #159edb',borderRadius:22,background:'radial-gradient(ellipse at 10% 0%,#0b4b7d 0,transparent 38%),radial-gradient(ellipse at 95% 20%,#07568a 0,transparent 30%),linear-gradient(145deg,#06152e,#09264a 55%,#06172f)',boxShadow:'0 14px 38px #03152c55,inset 0 0 32px #078edc24',color:'#f5fbff'};
  const panel={border:'1px solid #258fc5',borderRadius:17,padding:15,background:'linear-gradient(145deg,#0a2b51,#071b38)',boxShadow:'inset 0 0 20px #27b5f018'};
