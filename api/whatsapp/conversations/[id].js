@@ -56,7 +56,7 @@ export default handler(async (req, res) => {
     const customer = body.customer || {};
     const name = typeof customer.full_name === 'string' ? customer.full_name.trim().slice(0,120) : '';
     const phone = typeof customer.phone_e164 === 'string' ? customer.phone_e164.replace(/[^+0-9]/g,'').slice(0,16) : '';
-    if (!name || !/^\\+?[0-9]{8,15}$/.test(phone)) return res.status(400).json({error:'Nombre y teléfono válido son obligatorios para asociar el cliente.'});
+    if (!name || !/^\+?[0-9]{8,15}$/.test(phone)) return res.status(400).json({error:'Nombre y teléfono válido son obligatorios para asociar el cliente.'});
     const [savedCustomer] = await sql`insert into customers (organization_id,full_name,phone_e164,address,updated_at) values (${user.organization_id},${name},${phone},${typeof customer.address==='string'?customer.address.trim().slice(0,300):null},now()) on conflict (organization_id,phone_e164) do update set full_name=excluded.full_name,address=coalesce(excluded.address,customers.address),updated_at=now() returning id`;
     updates.customer_id = savedCustomer.id;
   }
