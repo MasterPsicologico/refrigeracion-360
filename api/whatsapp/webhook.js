@@ -93,16 +93,24 @@ export default async function handler(req, res) {
           const contact = (value.contacts || []).find(item => item.wa_id === waId);
           const customerName = contact?.profile?.name || null;
           const phone = '+' + waId;
+          const [customer] = await sql`
+            insert into customers (organization_id, full_name, phone_e164, source, updated_at)
+            values (${account.organization_id}, ${customerName || phone}, ${phone}, 'whatsapp', now())
+            on conflict (organization_id, phone_e164) do update
+              set full_name=case when customers.full_name=customers.phone_e164 and excluded.full_name<>excluded.phone_e164 then excluded.full_name else customers.full_name end,
+                  updated_at=now()
+            returning id
+          `;
           const body = messageText(message).slice(0, 10000);
           const type = String(message.type || 'unknown').slice(0, 40);
 
           const [conversation] = await sql`
             insert into whatsapp_conversations
-              (organization_id, wa_id, customer_name, phone_e164, last_message_at, last_inbound_at, updated_at)
+              (organization_id, wa_id, customer_name, phone_e164, customer_id, last_message_at, last_inbound_at, updated_at)
             values
               (${account.organization_id}, ${waId}, ${customerName}, ${phone}, now(), now(), now())
             on conflict (organization_id, wa_id) do update set
-              customer_name = coalesce(excluded.customer_name, whatsapp_conversations.customer_name)
+              customer_name = coalesce(excluded.customer_name, whatsapp_conversations.customer_name),\n              customer_id = coalesce(whatsapp_conversations.customer_id, excluded.customer_id)
             returning id
           `;
 
