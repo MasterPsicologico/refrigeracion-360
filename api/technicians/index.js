@@ -83,6 +83,12 @@ export default handler(async(req,res)=>{
  if(req.method==='PATCH'){
   await admin(me);
   const body=req.body||{};
+  if(body.action==='profile_status'){
+   if(!body.user_id||!['approved','pending_review','suspended'].includes(body.status))return res.status(400).json({error:'Estado de perfil inválido.'});
+   const [row]=await sql`update technician_profiles set onboarding_status=${body.status},profile_visible=${body.status==='approved'&&body.profile_visible===true},updated_at=now() where user_id=${body.user_id} and organization_id=${me.organization_id} returning user_id`;
+   if(!row)return res.status(404).json({error:'Perfil profesional no encontrado.'});
+   return res.json({ok:true});
+  }
   if(body.action==='verify_skill'){
    if(!['verified','rejected','pending'].includes(body.status)||!body.skill_id||!body.user_id)return res.status(400).json({error:'Datos de verificación inválidos.'});
    const [row]=await sql`
