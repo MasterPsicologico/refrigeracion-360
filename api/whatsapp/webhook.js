@@ -100,7 +100,7 @@ export default async function handler(req, res) {
             insert into whatsapp_conversations
               (organization_id, wa_id, customer_name, phone_e164, last_message_at, last_inbound_at, updated_at)
             values
-              (${organization.id}, ${waId}, ${customerName}, ${phone}, now(), now(), now())
+              (${account.organization_id}, ${waId}, ${customerName}, ${phone}, now(), now(), now())
             on conflict (organization_id, wa_id) do update set
               customer_name = coalesce(excluded.customer_name, whatsapp_conversations.customer_name)
             returning id
