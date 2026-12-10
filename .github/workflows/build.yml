@@ -1,0 +1,36 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+      - feature/whatsapp-inbox-crm
+      - feature/whatsapp-cloud-api
+  pull_request:
+    branches:
+      - main
+      - feature/whatsapp-cloud-api
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check WhatsApp API syntax
+        run: |
+          node --check api/whatsapp/webhook.js
+          node --check api/whatsapp/conversations.js
+          node --check "api/whatsapp/conversations/[id].js"
+          node --check "api/whatsapp/conversations/[id]/order.js"
+          node --check api/whatsapp/send.js
+          node --check api/whatsapp/template-send.js
+          node --check api/whatsapp/interactive-send.js
+      - name: Build frontend
+        run: npm run build
