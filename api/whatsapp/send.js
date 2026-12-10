@@ -21,6 +21,8 @@ export default handler(async (req, res) => {
   const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
   if (!body || body.length > 4096) return res.status(400).json({ error: 'El mensaje debe tener entre 1 y 4096 caracteres.' });
   const sql = db();
+  const [mappedAccount] = await sql`select id from whatsapp_business_accounts where organization_id=${user.organization_id} and phone_number_id=${phoneNumberId} and active=true`;
+  if (!mappedAccount) return res.status(403).json({ error: 'El número de WhatsApp configurado no está asociado a esta empresa. Se bloqueó el envío para evitar mezclar conversaciones entre organizaciones.' });
   let conversation;
   if (typeof req.body?.conversation_id === 'string') {
     [conversation] = await sql`select id, wa_id, last_inbound_at from whatsapp_conversations where id=${req.body.conversation_id} and organization_id=${user.organization_id}`;
