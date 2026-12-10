@@ -23,6 +23,6 @@ export default handler(async(req,res)=>{
   `;
   await sql`insert into user_activity(organization_id,user_id,actor_id,event_type,details)
     values(${user.organization_id},${user.id},${user.id},'profile_updated',${sql.json({fields:[...(hasName?['full_name']:[]),...(hasBirth?['date_of_birth']:[])]})})`;
-  const [updated]=await sql`select id,username,full_name,role,organization_id,active,created_at,date_of_birth,employment_start_date from users where id=${user.id}`;
+  const [updated]=await sql`select id,username,full_name,role,organization_id,active,created_at,date_of_birth,employment_start_date,profile_image_updated_at from users where id=${user.id}`;
   return res.json({user:updated,message:'Perfil actualizado correctamente.'});
 });
