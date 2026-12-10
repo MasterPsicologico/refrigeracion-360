@@ -246,6 +246,11 @@ export async function ensureSchema() {
       `;
 
       await tx`
+        alter table service_orders
+        add column if not exists customer_id uuid references customers(id) on delete set null
+      `;
+
+      await tx`
         alter table whatsapp_conversations
         add column if not exists customer_id uuid references customers(id) on delete set null
       `;
