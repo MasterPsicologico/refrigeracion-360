@@ -39,11 +39,16 @@ export default handler(async(req,res)=>{
  if(!c.last_inbound_at||Date.now()-new Date(c.last_inbound_at).getTime()>86400000)return res.status(409).json({error:'Los mensajes interactivos de sesión requieren una ventana de atención abierta. Fuera de ella utiliza una plantilla aprobada.'});
  const type=interactive.type;const payload={messaging_product:'whatsapp',to:c.wa_id,type:'interactive',interactive};
  const [saved]=await sql`insert into whatsapp_messages(conversation_id,direction,message_type,body,delivery_status,payload) values(${c.id},'outbound','interactive',${interactive.body?.text||'Mensaje interactivo'},'sending',${sql.json({source:'admin_interactive',user_id:user.id,interactive})}) returning id`;
- const response=await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ try {
+  const response=await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(payload)});
  const result=await response.json().catch(()=>({}));
  if(!response.ok){const reason=result.error?.message||'Meta rechazó el mensaje interactivo.';await sql`update whatsapp_messages set delivery_status='failed',payload=${sql.json({source:'admin_interactive',error:reason})} where id=${saved.id}`;return res.status(502).json({error:reason});}
  const messageId=result.messages?.[0]?.id||null;
  await sql`update whatsapp_messages set external_message_id=${messageId},delivery_status='sent',sent_at=now(),payload=${sql.json({source:'admin_interactive',meta_message_id:messageId,interactive})} where id=${saved.id}`;
  await sql`update whatsapp_conversations set last_message_at=now(),updated_at=now() where id=${c.id}`;
- return res.status(200).json({sent:true,message_id:messageId});
+  return res.status(200).json({sent:true,message_id:messageId});
+ } catch(error) {
+  await sql`update whatsapp_messages set delivery_status='failed' where id=${saved.id}`;
+  throw error;
+ }
 });
