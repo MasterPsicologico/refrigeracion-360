@@ -12,7 +12,7 @@ export default handler(async (req, res) => {
     await admin(user);
     const [conversation] = await sql`
       select id, wa_id, customer_name, phone_e164, status, assigned_to,
-        handoff_required, last_message_at, last_inbound_at, assigned_to, customer_id, related_order_id
+        handoff_required, last_message_at, last_inbound_at, customer_id, related_order_id
       from whatsapp_conversations
       where id=${id} and organization_id=${user.organization_id}
     `;
