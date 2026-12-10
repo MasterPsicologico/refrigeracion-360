@@ -18,23 +18,20 @@ export default handler(async (req, res) => {
     return res.status(503).json({ error: 'WHATSAPP_API_VERSION no tiene un formato válido.' });
   }
 
-  const rawTo = typeof req.body?.to === 'string' ? req.body.to : '';
-  const to = rawTo.replace(/[^\d]/g, '');
   const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
-  if (!/^\d{8,15}$/.test(to) || !body || body.length > 4096) {
-    return res.status(400).json({ error: 'Indica un teléfono internacional válido y un mensaje de 1 a 4096 caracteres.' });
-  }
-
+  if (!body || body.length > 4096) return res.status(400).json({ error: 'El mensaje debe tener entre 1 y 4096 caracteres.' });
   const sql = db();
-  const [conversation] = await sql`
-    insert into whatsapp_conversations
-      (organization_id, wa_id, phone_e164, last_message_at, updated_at)
-    values
-      (${user.organization_id}, ${to}, ${'+' + to}, now(), now())
-    on conflict (organization_id, wa_id) do update set
-      last_message_at = now(), updated_at = now()
-    returning id, last_inbound_at
-  `;
+  let conversation;
+  if (typeof req.body?.conversation_id === 'string') {
+    [conversation] = await sql`select id, wa_id, last_inbound_at from whatsapp_conversations where id=${req.body.conversation_id} and organization_id=${user.organization_id}`;
+  } else {
+    const rawTo = typeof req.body?.to === 'string' ? req.body.to : '';
+    const toInput = rawTo.replace(/[^\d]/g, '');
+    if (!/^\d{8,15}$/.test(toInput)) return res.status(400).json({ error: 'Indica un teléfono internacional válido.' });
+    [conversation] = await sql`select id, wa_id, last_inbound_at from whatsapp_conversations where wa_id=${toInput} and organization_id=${user.organization_id}`;
+  }
+  if (!conversation) return res.status(404).json({ error: 'Conversación no encontrada para esta empresa.' });
+  const to = conversation.wa_id;
   if (!conversation.last_inbound_at || Date.now() - new Date(conversation.last_inbound_at).getTime() > 24 * 60 * 60 * 1000) {
     return res.status(409).json({ error: 'La ventana de atención de 24 horas está cerrada. Para contactar al cliente debes utilizar una plantilla aprobada por Meta; este envío de texto libre se ha bloqueado.' });
   }
