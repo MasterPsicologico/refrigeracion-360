@@ -266,6 +266,116 @@ export async function ensureSchema() {
         create index if not exists whatsapp_conversations_customer
         on whatsapp_conversations(customer_id)
       `;
+
+      await tx`
+        create table if not exists technician_profiles (
+          user_id uuid primary key references users(id) on delete cascade,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          relationship_type text not null default 'ally' check (relationship_type in ('ally','employee')),
+          public_bio text,
+          city text,
+          department text,
+          service_radius_km integer not null default 25 check (service_radius_km between 1 and 500),
+          onboarding_status text not null default 'incomplete' check (onboarding_status in ('incomplete','pending_review','approved','suspended')),
+          profile_visible boolean not null default false,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create table if not exists technician_skill_catalog (
+          id uuid primary key default gen_random_uuid(),
+          code text not null unique,
+          category text not null,
+          name text not null,
+          description text not null default '',
+          min_level text not null default 'basic' check (min_level in ('basic','intermediate','advanced','expert')),
+          active boolean not null default true,
+          created_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create table if not exists technician_skills (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          user_id uuid not null references users(id) on delete cascade,
+          skill_id uuid not null references technician_skill_catalog(id),
+          declared_level text not null default 'basic' check (declared_level in ('basic','intermediate','advanced','expert')),
+          years_experience numeric(4,1) not null default 0 check (years_experience between 0 and 60),
+          verification_status text not null default 'declared' check (verification_status in ('declared','pending','verified','rejected')),
+          evidence_url text,
+          verification_notes text,
+          verified_by uuid references users(id) on delete set null,
+          verified_at timestamptz,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now(),
+          unique (organization_id,user_id,skill_id)
+        )
+      `;
+      await tx`
+        create table if not exists technician_certifications (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          user_id uuid not null references users(id) on delete cascade,
+          name text not null,
+          issuer text,
+          issued_on date,
+          expires_on date,
+          evidence_url text,
+          verification_status text not null default 'declared' check (verification_status in ('declared','pending','verified','rejected')),
+          verified_by uuid references users(id) on delete set null,
+          verified_at timestamptz,
+          created_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create table if not exists technician_service_reviews (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          order_id uuid not null unique references service_orders(id) on delete cascade,
+          technician_id uuid not null references users(id) on delete cascade,
+          rating integer not null check (rating between 1 and 5),
+          quality integer check (quality between 1 and 5),
+          punctuality integer check (punctuality between 1 and 5),
+          communication integer check (communication between 1 and 5),
+          comment text,
+          created_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create index if not exists technician_skills_user_status
+        on technician_skills(organization_id,user_id,verification_status)
+      `;
+      await tx`
+        create index if not exists technician_profiles_org_location
+        on technician_profiles(organization_id,department,city)
+      `;
+      await tx`
+        create index if not exists technician_reviews_user
+        on technician_service_reviews(organization_id,technician_id,created_at desc)
+      `;
+      await tx`
+        insert into technician_skill_catalog(code,category,name,description,min_level) values
+        ('washer_diagnostics','Lavadoras','Diagnóstico de lavadoras','Identificación de fallas mecánicas y eléctricas.','basic'),
+        ('washer_mechanical','Lavadoras','Mecánica y transmisión de lavadoras','Motores, rodamientos, suspensión y transmisión.','intermediate'),
+        ('washer_electronics','Lavadoras','Tarjetas electrónicas de lavadoras','Diagnóstico y reparación de tarjetas, sensores y controles.','advanced'),
+        ('refrigeration_diagnostics','Neveras y congeladores','Diagnóstico de refrigeración doméstica','Diagnóstico de ciclos, temperaturas y componentes.','basic'),
+        ('compressor_replacement','Neveras y congeladores','Cambio de compresores','Selección, instalación y puesta en marcha de compresores.','advanced'),
+        ('no_frost_systems','Neveras y congeladores','Sistemas No Frost','Diagnóstico de deshielo, ventilación y sensores.','intermediate'),
+        ('refrigerant_handling','Refrigeración','Manejo de refrigerantes','Recuperación, vacío, carga y buenas prácticas aplicables.','advanced'),
+        ('brazing_and_leak_repair','Refrigeración','Soldadura y reparación de fugas','Uniones, pruebas y reparación de fugas.','advanced'),
+        ('ac_diagnostics','Aires acondicionados','Diagnóstico de aire acondicionado','Diagnóstico eléctrico y frigorífico de equipos de climatización.','basic'),
+        ('ac_installation','Aires acondicionados','Instalación de aire acondicionado','Montaje, puesta en marcha y pruebas.','intermediate'),
+        ('ac_maintenance','Aires acondicionados','Mantenimiento de aire acondicionado','Limpieza, revisión y mantenimiento preventivo.','basic'),
+        ('inverter_electronics','Aires acondicionados','Electrónica inverter','Diagnóstico de variadores, tarjetas y comunicación.','advanced'),
+        ('electrical_safety','Electricidad','Seguridad y diagnóstico eléctrico','Medición, protecciones, circuitos y procedimientos seguros.','intermediate'),
+        ('commercial_refrigeration','Refrigeración comercial','Refrigeración comercial','Vitrinas, exhibidores y congeladores comerciales.','advanced'),
+        ('cold_rooms','Refrigeración comercial','Cuartos fríos','Instalación, mantenimiento y diagnóstico de cuartos fríos.','expert'),
+        ('ice_machines','Refrigeración comercial','Máquinas de hielo','Diagnóstico y mantenimiento de máquinas de hielo.','advanced'),
+        ('preventive_maintenance','Mantenimiento','Mantenimiento preventivo','Rutinas de inspección, limpieza y prevención.','basic'),
+        ('diagnostic_electronics','Electrónica','Diagnóstico electrónico','Lectura de circuitos, componentes y tarjetas electrónicas.','advanced')
+        on conflict(code) do nothing
+      `;
     });
   })().catch((error) => {
     schemaReady = null;
