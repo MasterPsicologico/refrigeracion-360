@@ -71,7 +71,7 @@ export default function App(){
 }
 
 function MyProfile({user,orders,alertsEnabled,onEnableAlerts,onLogout,onUserUpdate,onNavigate}){
- const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),[name,setName]=useState(user.full_name||''),[birth,setBirth]=useState(user.date_of_birth||''),[localError,setLocalError]=useState('');
+ const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),[photoBusy,setPhotoBusy]=useState(false),[name,setName]=useState(user.full_name||''),[birth,setBirth]=useState(user.date_of_birth||''),[localError,setLocalError]=useState('');
  const admin=['owner','admin'].includes(user.role),technician=user.role==='technician';
  const completed=orders.filter(o=>['Terminado','Pagado'].includes(o.status));
  const active=orders.filter(o=>!['Terminado','Pagado','Cancelado'].includes(o.status));
@@ -94,13 +94,14 @@ function MyProfile({user,orders,alertsEnabled,onEnableAlerts,onLogout,onUserUpda
   {label:'Actividad registrada',value:0,icon:Activity,tone:'purple'}
  ];
  const roleLabel={owner:'Propietario',admin:'Administrador',technician:'Técnico',customer:'Cliente'}[user.role]||'Usuario';
+ async function uploadOwnPhoto(file){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setLocalError('Usa una imagen JPG, PNG o WebP.');return}if(file.size>8*1024*1024){setLocalError('La imagen original no puede superar 8 MB.');return}setPhotoBusy(true);setLocalError('');try{const data_url=await imageToDataUrl(file);await api('/users/avatar',{method:'POST',body:JSON.stringify({data_url})});const fresh=await api('/auth/me');onUserUpdate(fresh.user)}catch(err){setLocalError(err.message)}finally{setPhotoBusy(false)}}
  async function save(e){e.preventDefault();setSaving(true);setLocalError('');try{const data=await api('/auth/me',{method:'PATCH',body:JSON.stringify({full_name:name,date_of_birth:birth})});onUserUpdate(data.user);setEditing(false)}catch(err){setLocalError(err.message)}finally{setSaving(false)}}
  const joined=user.created_at?new Date(user.created_at).toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'}):'No disponible';
  return <div className="profile-screen">
   <section className="profile-hero">
    <div className="profile-hero-art" aria-hidden="true"><span className="profile-snowflake">❄</span><span className="profile-ac-unit"><i/></span></div>
    <div className="profile-hero-top"><div className="profile-brand-mark"><Snowflake/><span><b>Refrigeración 360°</b><small>Tu talento, nuestro motor</small></span></div><div className="profile-hero-actions"><span className="profile-live"><i/> Cuenta activa</span><button type="button" className="profile-icon-button" onClick={onEnableAlerts} aria-label="Configurar notificaciones"><Bell/></button></div></div>
-   <div className="profile-identity"><div className="profile-avatar">{(user.full_name||'U').trim().charAt(0).toUpperCase()}</div><div className="profile-identity-copy"><span className="profile-eyebrow">CUENTA PERSONAL</span><h2>{user.full_name}</h2><p>{roleLabel} · @{user.username}</p><span className="profile-verified"><ShieldCheck size={15}/> Perfil de usuario</span></div></div>
+   <div className="profile-identity"><label className="profile-avatar-upload"><div className="profile-avatar">{user.profile_image_updated_at?<img src={'/api/users/avatar?v='+encodeURIComponent(user.profile_image_updated_at)} alt="Fotografía de perfil"/>:(user.full_name||'U').trim().charAt(0).toUpperCase()}</div><span><Camera size={14}/>{photoBusy?'Subiendo…':'Cambiar foto'}</span><input type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={e=>uploadOwnPhoto(e.target.files?.[0])}/></label><div className="profile-identity-copy"><span className="profile-eyebrow">CUENTA PERSONAL</span><h2>{user.full_name}</h2><p>{roleLabel} · @{user.username}</p><span className="profile-verified"><ShieldCheck size={15}/> Perfil de usuario</span></div></div>
    <div className="profile-completion"><div><b>Estado de tu cuenta</b><small>Sesión autenticada y acceso habilitado</small></div><span className="profile-completion-track"><i style={{width:'100%'}}/></span><strong>Activa</strong></div>
   </section>
   <section className="profile-stat-grid">{stats.map(({label,value,icon:Icon,tone})=><article className={'profile-stat '+tone} key={label}><span><Icon size={23}/></span><div><strong>{value}</strong><small>{label}</small></div></article>)}</section>
