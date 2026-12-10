@@ -209,6 +209,58 @@ export async function ensureSchema() {
         create index if not exists whatsapp_messages_conversation_recent
         on whatsapp_messages(conversation_id, created_at desc)
       `;
+
+      await tx`
+        create table if not exists customers (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          full_name text not null,
+          phone_e164 text not null,
+          email text,
+          address text,
+          notes text,
+          source text not null default 'manual',
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now(),
+          unique (organization_id, phone_e164)
+        )
+      `;
+
+      await tx`
+        create index if not exists customers_org_name
+        on customers(organization_id, full_name)
+      `;
+
+      await tx`
+        create table if not exists whatsapp_business_accounts (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          waba_id text not null,
+          phone_number_id text not null unique,
+          display_phone_number text,
+          verified_name text,
+          active boolean not null default true,
+          created_at timestamptz not null default now(),
+          unique (organization_id, waba_id, phone_number_id)
+        )
+      `;
+
+      await tx`
+        alter table whatsapp_conversations
+        add column if not exists customer_id uuid references customers(id) on delete set null
+      `;
+      await tx`
+        alter table whatsapp_conversations
+        add column if not exists related_order_id uuid references service_orders(id) on delete set null
+      `;
+      await tx`
+        alter table whatsapp_conversations
+        add column if not exists last_assigned_at timestamptz
+      `;
+      await tx`
+        create index if not exists whatsapp_conversations_customer
+        on whatsapp_conversations(customer_id)
+      `;
     });
   })().catch((error) => {
     schemaReady = null;
