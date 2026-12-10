@@ -64,7 +64,12 @@ async function readJsonBody(req) {
 export default async function apiRouter(req, res) {
   try {
     const url = new URL(req.url, "http://localhost");
-    const pathname = url.pathname.replace(/\\/+$/, "") || "/";
+    const rawPath = url.pathname || "/";
+    // Vercel may expose the catch-all path with or without the /api prefix.
+    const apiPath = rawPath === "/api" || rawPath.startsWith("/api/")
+      ? rawPath
+      : "/api" + (rawPath.startsWith("/") ? rawPath : "/" + rawPath);
+    const pathname = apiPath.replace(/\/+$/, "") || "/api";
     req.query = { ...Object.fromEntries(url.searchParams.entries()), ...(req.query || {}) };
 
     let route = routes.find(([path]) => path === pathname)?.[1];
