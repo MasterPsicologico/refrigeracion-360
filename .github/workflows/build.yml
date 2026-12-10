@@ -32,5 +32,10 @@ jobs:
           node --check api/whatsapp/send.js
           node --check api/whatsapp/template-send.js
           node --check api/whatsapp/interactive-send.js
+          node --check api/_lib/schema.js
+          node --check api/technicians/index.js
+          node --check api/technicians/recommendations.js
+          node --check api/orders/[id].js
+          node --check api/public/technicians/[id].js
       - name: Build frontend
         run: npm run build
