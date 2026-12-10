@@ -8,7 +8,7 @@ Esta rama incorpora la primera experiencia operativa de WhatsApp dentro de Refri
 - Estados de conversación: abierta, pendiente y cerrada.
 - Asignación a usuarios activos de la misma organización y marca de transferencia a atención humana.
 - Ficha de cliente: crea o actualiza por teléfono dentro de la organización y guarda nombre/dirección.
-- Creación de orden desde WhatsApp: crea la orden, guarda el evento de historial y enlaza la orden con la conversación y el cliente mediante `related_order_id` y `customer_id`.
+- Creación de orden desde WhatsApp: crea la orden, permite asignar un técnico activo de la misma organización, guarda los eventos de historial y enlaza la orden con la conversación y el cliente mediante `related_order_id` y `customer_id`. Se bloquea la creación duplicada de una segunda orden vinculada a la misma conversación.
 - Mensajes de texto con bloqueo fuera de la ventana de 24 horas.
 - Endpoint de plantillas aprobadas con validación inicial de nombre, idioma y componentes.
 - Endpoint de mensajes interactivos button/list con validación de límites y ventana de atención.
