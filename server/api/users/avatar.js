@@ -8,7 +8,7 @@ export default handler(async(req,res)=>{
  const me=await requireUser(req),sql=db();
  const userId=typeof req.query.user_id==='string'?req.query.user_id:me.id;
  if(userId!==me.id) await admin(me);
- const [target]=await sql`select id,organization_id from users where id=${userId} and organization_id=${me.organization_id} and active=true`;
+ const [target]=await sql`select id,organization_id from users where id=${userId} and organization_id=${me.organization_id}`;
  if(!target)return res.status(404).json({error:'Usuario no encontrado o inactivo.'});
  if(req.method==='GET'){
   const [row]=await sql`select profile_image_data,profile_image_type from users where id=${userId}`;
