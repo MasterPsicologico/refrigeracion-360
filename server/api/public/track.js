@@ -16,6 +16,7 @@ export default handler(async (req, res) => {
       (select p.status from service_payment_records p where p.order_id=o.id limit 1) as payment_status
     from service_orders o left join users u on u.id = o.assigned_to
     left join technician_payment_profiles pp on pp.user_id=o.assigned_to and pp.organization_id=o.organization_id and pp.active=true
+    left join technician_profiles tp on tp.user_id=o.assigned_to and tp.organization_id=o.organization_id and tp.relationship_type='ally' and tp.onboarding_status='approved' and tp.profile_visible=true
     where o.tracking_token_hash = ${hash(token)} limit 1
   `;
   if (!order) return res.status(404).json({ error: 'No encontramos una solicitud con ese enlace de seguimiento.' });
@@ -23,5 +24,5 @@ export default handler(async (req, res) => {
     select case when event_type = 'created' then 'Solicitud recibida' when event_type = 'assignment' then 'Técnico asignado: ' || coalesce(details->>'technician_name','pendiente de confirmar') when event_type = 'status' then 'Estado: ' || status when event_type = 'evidence' then 'Evidencia fotográfica adjunta' else event_type end as status, created_at from order_history where order_id = ${order.id} order by created_at asc
   `;
   const attachments = await db()`select id,file_name,content_type,file_size,source,created_at from order_attachments where order_id = ${order.id} order by created_at desc`;
-  res.json({ request: { ...order, can_review: ['Terminado','Pagado'].includes(order.status) && Boolean(order.assigned_to) && !order.review_submitted, code: 'R360-' + order.id.slice(0, 8).toUpperCase(), payment_qr: order.status === 'Terminado' && order.payment_status !== 'verified' && order.payment_qr_base64 ? `data:${order.payment_qr_type};base64,${order.payment_qr_base64}` : null }, history, attachments });
+  res.json({ request: { ...order, can_review: ['Terminado','Pagado'].includes(order.status) && Boolean(order.assigned_to) && !order.review_submitted, code: 'R360-' + order.id.slice(0, 8).toUpperCase(), payment_qr: order.status === 'Terminado' && order.payment_status !== 'verified' && order.payment_qr_base64 && order.payment_holder_name ? `data:${order.payment_qr_type};base64,${order.payment_qr_base64}` : null }, history, attachments });
 });
