@@ -379,6 +379,53 @@ export async function ensureSchema() {
         ('diagnostic_electronics','Electrónica','Diagnóstico electrónico','Lectura de circuitos, componentes y tarjetas electrónicas.','advanced')
         on conflict(code) do nothing
       `;
+
+      await tx`
+        create table if not exists technician_payment_profiles (
+          user_id uuid primary key references users(id) on delete cascade,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          holder_name text not null, nequi_phone text not null,
+          qr_image_data bytea not null, qr_image_type text not null check(qr_image_type in ('image/png','image/jpeg','image/webp')),
+          active boolean not null default true, created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create table if not exists service_payment_records (
+          id uuid primary key default gen_random_uuid(), organization_id uuid not null references organizations(id) on delete cascade,
+          order_id uuid not null unique references service_orders(id) on delete restrict,
+          technician_id uuid not null references users(id) on delete restrict,
+          labor_amount numeric(14,2) not null check(labor_amount>=0), parts_amount numeric(14,2) not null default 0 check(parts_amount>=0),
+          total_amount numeric(14,2) not null check(total_amount>0), reference text,
+          status text not null default 'reported' check(status in ('reported','verified','rejected','refunded')),
+          reported_by uuid references users(id) on delete set null, verified_by uuid references users(id) on delete set null,
+          verification_note text, created_at timestamptz not null default now(), verified_at timestamptz, updated_at timestamptz not null default now(),
+          check(total_amount=labor_amount+parts_amount)
+        )
+      `;
+      await tx`
+        create table if not exists platform_commission_entries (
+          id uuid primary key default gen_random_uuid(), organization_id uuid not null references organizations(id) on delete cascade,
+          order_id uuid not null unique references service_orders(id) on delete restrict,
+          payment_id uuid not null unique references service_payment_records(id) on delete restrict,
+          technician_id uuid not null references users(id) on delete restrict,
+          basis_amount numeric(14,2) not null check(basis_amount>=0), rate_bps integer not null default 500 check(rate_bps between 0 and 10000),
+          commission_amount numeric(14,2) not null check(commission_amount>=0),
+          status text not null default 'pending' check(status in ('pending','settled','reversed')),
+          settlement_id uuid, created_at timestamptz not null default now(), settled_at timestamptz
+        )
+      `;
+      await tx`
+        create table if not exists technician_commission_settlements (
+          id uuid primary key default gen_random_uuid(), organization_id uuid not null references organizations(id) on delete cascade,
+          technician_id uuid not null references users(id) on delete restrict, period_start date not null, period_end date not null,
+          amount numeric(14,2) not null check(amount>0), payment_reference text not null,
+          recorded_by uuid references users(id) on delete set null, paid_at timestamptz not null default now(), created_at timestamptz not null default now(),
+          check(period_end>=period_start)
+        )
+      `;
+      await tx`create index if not exists service_payments_org_status on service_payment_records(organization_id,status,created_at desc)`;
+      await tx`create index if not exists commissions_technician_status on platform_commission_entries(organization_id,technician_id,status,created_at desc)`;
+      await tx`create index if not exists settlements_technician_period on technician_commission_settlements(organization_id,technician_id,period_end desc)`;
     });
   })().catch((error) => {
     schemaReady = null;
