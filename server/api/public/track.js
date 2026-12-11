@@ -15,9 +15,15 @@ export default handler(async (req, res) => {
     where o.tracking_token_hash = ${hash(token)} limit 1
   `;
   if (!order) return res.status(404).json({ error: 'No encontramos una solicitud con ese enlace de seguimiento.' });
+  const [paymentProfile] = order.assigned_to ? await db()`
+    select account_holder, nequi_phone, (qr_image_data is not null) as has_qr
+    from technician_payment_profiles
+    where organization_id = (select organization_id from service_orders where id = ${order.id})
+      and user_id = ${order.assigned_to}
+  ` : [null];
   const history = await db()`
     select case when event_type = 'created' then 'Solicitud recibida' when event_type = 'assignment' then 'Técnico asignado: ' || coalesce(details->>'technician_name','pendiente de confirmar') when event_type = 'status' then 'Estado: ' || status when event_type = 'evidence' then 'Evidencia fotográfica adjunta' else event_type end as status, created_at from order_history where order_id = ${order.id} order by created_at asc
   `;
   const attachments = await db()`select id,file_name,content_type,file_size,source,created_at from order_attachments where order_id = ${order.id} order by created_at desc`;
-  res.json({ request: { ...order, can_review: ['Terminado','Pagado'].includes(order.status) && Boolean(order.assigned_to) && !order.review_submitted, code: 'R360-' + order.id.slice(0, 8).toUpperCase() }, history, attachments });
+  res.json({ payment: paymentProfile ? { provider:'Nequi', account_holder:paymentProfile.account_holder, nequi_phone:paymentProfile.nequi_phone, qr_image_url:paymentProfile.has_qr ? '/api/public/payment-qr?token='+encodeURIComponent(token) : null } : null, request: { ...order, can_review: ['Terminado','Pagado'].includes(order.status) && Boolean(order.assigned_to) && !order.review_submitted, code: 'R360-' + order.id.slice(0, 8).toUpperCase() }, history, attachments });
 });

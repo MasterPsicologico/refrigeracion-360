@@ -358,6 +358,74 @@ export async function ensureSchema() {
         on technician_service_reviews(organization_id,technician_id,created_at desc)
       `;
       await tx`
+        create table if not exists technician_payment_profiles (
+          user_id uuid primary key references users(id) on delete cascade,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          payment_provider text not null default 'nequi',
+          account_holder text not null,
+          nequi_phone text not null,
+          qr_image_data bytea,
+          qr_image_type text check (qr_image_type in ('image/jpeg','image/png','image/webp')),
+          updated_at timestamptz not null default now(),
+          unique (organization_id,user_id)
+        )
+      `;
+      await tx`
+        create table if not exists service_order_payments (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          order_id uuid not null unique references service_orders(id) on delete restrict,
+          technician_id uuid not null references users(id) on delete restrict,
+          payment_method text not null default 'nequi_qr' check (payment_method='nequi_qr'),
+          labor_amount numeric(14,2) not null check (labor_amount > 0),
+          materials_amount numeric(14,2) not null default 0 check (materials_amount >= 0),
+          total_amount numeric(14,2) not null check (total_amount > 0),
+          status text not null default 'reported' check (status in ('reported','verified','rejected')),
+          reported_by uuid not null references users(id),
+          verified_by uuid references users(id),
+          payment_reference text,
+          evidence_note text,
+          reported_at timestamptz not null default now(),
+          verified_at timestamptz,
+          check (total_amount = labor_amount + materials_amount)
+        )
+      `;
+      await tx`
+        create table if not exists technician_commissions (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          payment_id uuid not null unique references service_order_payments(id) on delete restrict,
+          order_id uuid not null references service_orders(id) on delete restrict,
+          technician_id uuid not null references users(id) on delete restrict,
+          labor_amount numeric(14,2) not null check (labor_amount > 0),
+          rate_bps integer not null default 500 check (rate_bps between 0 and 10000),
+          commission_amount numeric(14,2) not null check (commission_amount >= 0),
+          status text not null default 'pending' check (status in ('pending','settled')),
+          settlement_id uuid,
+          created_at timestamptz not null default now(),
+          settled_at timestamptz
+        )
+      `;
+      await tx`
+        create table if not exists technician_commission_settlements (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          technician_id uuid not null references users(id) on delete restrict,
+          period_start date not null,
+          period_end date not null,
+          amount numeric(14,2) not null check (amount > 0),
+          payment_reference text,
+          notes text,
+          settled_by uuid not null references users(id),
+          settled_at timestamptz not null default now(),
+          check (period_end >= period_start)
+        )
+      `;
+      await tx`create index if not exists order_payments_org_status on service_order_payments(organization_id,status,reported_at desc)`;
+      await tx`create index if not exists commissions_technician_status on technician_commissions(organization_id,technician_id,status,created_at)`;
+      await tx`create index if not exists commission_settlements_technician_date on technician_commission_settlements(organization_id,technician_id,settled_at desc)`;
+
+      await tx`
         insert into technician_skill_catalog(code,category,name,description,min_level) values
         ('washer_diagnostics','Lavadoras','Diagnóstico de lavadoras','Identificación de fallas mecánicas y eléctricas.','basic'),
         ('washer_mechanical','Lavadoras','Mecánica y transmisión de lavadoras','Motores, rodamientos, suspensión y transmisión.','intermediate'),
