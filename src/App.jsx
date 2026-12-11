@@ -3,6 +3,7 @@ import WhatsAppInbox from './components/WhatsAppInbox.jsx';
 import TechnicianNetwork from './components/TechnicianNetwork.jsx';
 import HelpCenter from './components/HelpCenter.jsx';
 import PaymentsCenter from './components/PaymentsCenter.jsx';
+import './components/PaymentsPublic.css';
 import {LayoutDashboard,ClipboardList,Users,Wrench,Plus,LogOut,RefreshCw,Search,Check,Clock,MapPin,Phone,Menu,X,Settings,Snowflake,ShieldCheck,Timer,Handshake,Headset,Home,ArrowRight,Smartphone,Refrigerator,WashingMachine,AirVent,Star,Zap,ChevronRight,BookOpen,UserRound,Bell,CalendarDays,Pencil,LockKeyhole,Activity,Heart,ArrowUpRight,BriefcaseBusiness,CheckCircle2,ChevronDown,History,FileText,Camera} from 'lucide-react';
 async function imageToDataUrl(file){
  return new Promise((resolve,reject)=>{
