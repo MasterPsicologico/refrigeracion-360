@@ -30,8 +30,18 @@ export default handler(async (req, res) => {
       const orders = me.role === 'technician' ? await sql`select id,customer_name,equipment,status,quoted_amount,created_at from service_orders where organization_id=${me.organization_id} and assigned_to=${me.id} and status in ('Terminado','Pagado') order by created_at desc limit 100` : [];
       const payments = await sql`select p.*,o.customer_name,o.equipment from service_payment_records p join service_orders o on o.id=p.order_id where p.organization_id=${me.organization_id} and p.technician_id=${targetId} order by p.created_at desc limit 100`;
       const [summary] = await sql`select coalesce(sum(commission_amount) filter(where status='pending'),0)::numeric(14,2) as pending_commission,coalesce(sum(commission_amount) filter(where status='settled'),0)::numeric(14,2) as settled_commission,count(*) filter(where status='pending')::int as pending_count from platform_commission_entries where organization_id=${me.organization_id} and technician_id=${targetId}`;
+      const technicians = await sql`
+        select u.id,u.full_name,coalesce(p.holder_name,'') as holder_name,coalesce(p.nequi_phone,'') as nequi_phone,
+          p.active as qr_active,coalesce(sum(c.commission_amount) filter(where c.status='pending'),0)::numeric(14,2) as pending_commission,
+          coalesce(sum(c.commission_amount) filter(where c.status='settled'),0)::numeric(14,2) as settled_commission,
+          count(c.id) filter(where c.status='pending')::int as pending_count
+        from users u left join technician_payment_profiles p on p.user_id=u.id and p.organization_id=u.organization_id
+        left join platform_commission_entries c on c.technician_id=u.id and c.organization_id=u.organization_id
+        where u.organization_id=${me.organization_id} and u.role='technician' and u.active=true
+        group by u.id,p.holder_name,p.nequi_phone,p.active order by u.full_name
+      `;
       const settlements = await sql`select id,period_start,period_end,amount,payment_reference,paid_at from technician_commission_settlements where organization_id=${me.organization_id} and technician_id=${targetId} order by paid_at desc limit 30`;
-      return res.json({ technician, profile, orders, payments, summary, settlements });
+      return res.json({ technician, technicians: me.role === 'technician' ? [] : technicians, profile, orders, payments, summary, settlements });
     }
     const technicians = await sql`
       select u.id,u.full_name,coalesce(p.holder_name,'') as holder_name,coalesce(p.nequi_phone,'') as nequi_phone,
