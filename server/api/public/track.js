@@ -10,7 +10,7 @@ export default handler(async (req, res) => {
   const token = typeof req.query.token === 'string' ? req.query.token : '';
   if (token.length < 30 || token.length > 100) return res.status(400).json({ error: 'Código de seguimiento inválido.' });
   const [order] = await db()`
-    select o.id, o.customer_name, o.equipment, o.service_type, o.description, o.status, o.created_at, o.updated_at, o.assigned_to, u.full_name as assigned_to_name, exists(select 1 from technician_service_reviews r where r.order_id=o.id) as review_submitted
+    select o.id, o.customer_name, o.equipment, o.service_type, o.description, o.status, o.quoted_amount, o.created_at, o.updated_at, o.assigned_to, u.full_name as assigned_to_name, exists(select 1 from technician_service_reviews r where r.order_id=o.id) as review_submitted
     from service_orders o left join users u on u.id = o.assigned_to
     where o.tracking_token_hash = ${hash(token)} limit 1
   `;

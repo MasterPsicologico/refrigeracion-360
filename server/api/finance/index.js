@@ -82,10 +82,11 @@ export default handler(async(req,res)=>{
    const tech=String(body.technician_id||''),reference=String(body.payment_reference||'').trim().slice(0,100);
    if(!tech)return res.status(400).json({error:'Selecciona un técnico.'});
    const result=await sql.begin(async tx=>{
-    const pending=await tx`select id,commission_amount from technician_commissions where organization_id=${me.organization_id} and technician_id=${tech} and status='pending' order by created_at for update`;
+    const pending=await tx`select id,commission_amount,created_at from technician_commissions where organization_id=${me.organization_id} and technician_id=${tech} and status='pending' order by created_at for update`;
     const amount=money(pending.reduce((s,x)=>s+Number(x.commission_amount),0));
     if(!pending.length||amount<=0)return {empty:true};
-    const [settlement]=await tx`insert into technician_commission_settlements(organization_id,technician_id,period_start,period_end,amount,payment_reference,settled_by) values(${me.organization_id},${tech},date_trunc('week',now())::date,(date_trunc('week',now())+interval '6 days')::date,${amount},${reference||null},${me.id}) returning *`;
+    const dates=pending.map(x=>new Date(x.created_at).toISOString().slice(0,10)).sort();
+    const [settlement]=await tx`insert into technician_commission_settlements(organization_id,technician_id,period_start,period_end,amount,payment_reference,settled_by) values(${me.organization_id},${tech},${dates[0]},${dates[dates.length-1]},${amount},${reference||null},${me.id}) returning *`;
     const ids=pending.map(x=>x.id);
     await tx`update technician_commissions set status='settled',settlement_id=${settlement.id},settled_at=now() where id=any(${ids})`;
     return {settlement,commission_count:pending.length};
