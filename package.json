@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "audit:routes": "node scripts/ci-audit.mjs",
+    "build:verified": "npm run audit:routes && npm run build"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
