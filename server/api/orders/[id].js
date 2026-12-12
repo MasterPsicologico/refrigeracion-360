@@ -68,6 +68,17 @@ export default handler(async (req, res) => {
             and role = 'technician' and active = true
         `;
         if (!technician) throw Object.assign(new Error('El técnico seleccionado no existe o no está activo.'), { status: 400 });
+        if(assignedTo!==current.assigned_to){
+          const [profile]=await tx`select onboarding_status,availability_status,max_active_orders,city from technician_profiles where organization_id=${me.organization_id} and user_id=${assignedTo}`;
+          if(!profile||profile.onboarding_status!=='approved')throw Object.assign(new Error('El aliado debe tener su perfil profesional aprobado antes de recibir órdenes.'),{status:409});
+          if((profile.availability_status||'available')!=='available')throw Object.assign(new Error('El aliado no está disponible para recibir nuevas órdenes.'),{status:409});
+          const [load]=await tx`select count(*)::int as active_orders from service_orders where organization_id=${me.organization_id} and assigned_to=${assignedTo} and status not in ('Terminado','Pagado','Cancelado')`;
+          if(Number(load.active_orders)>=Number(profile.max_active_orders||3))throw Object.assign(new Error('El aliado alcanzó su capacidad máxima de órdenes activas.'),{status:409});
+          if(current.city){
+            const [zone]=await tx`select exists(select 1 from technician_coverage_zones where organization_id=${me.organization_id} and user_id=${assignedTo} and active=true and lower(unaccent(city))=lower(unaccent(${current.city}))) or lower(unaccent(coalesce(${profile.city},'')))=lower(unaccent(${current.city})) as covered`;
+            if(!zone.covered)throw Object.assign(new Error('El aliado no registra cobertura para '+current.city+'. Agrega esa ciudad a sus zonas de cobertura antes de asignarlo.'),{status:409});
+          }
+        }
       }
       assignedAt = assignedTo ? (assignedTo === current.assigned_to ? current.assigned_at : new Date()) : null;
 
