@@ -6,7 +6,7 @@ export default handler(async (req, res) => {
   if (!only(req, res, 'POST')) return;
   await ensureSchema();
   const user = await requireUser(req);
-  await admin(user);
+  await requirePermission(user,'orders.create');
 
   const id = req.query?.id;
   const body = req.body || {};
