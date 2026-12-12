@@ -1,6 +1,6 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
-import { handler, requireUser, admin } from '../_lib/auth.js';
+import { handler, requireUser, admin, requirePermission } from '../_lib/auth.js';
 const rules=[
  {match:/lavadora|lavado|secadora/i,codes:['washer_diagnostics'],bonus:['washer_mechanical','washer_electronics']},
  {match:/nevera|refrigerador|congelador/i,codes:['refrigeration_diagnostics'],bonus:['no_frost_systems','compressor_replacement','refrigerant_handling']},
@@ -8,7 +8,7 @@ const rules=[
  {match:/cuarto frío|cuarto frio|vitrina|comercial|industrial|máquina de hielo/i,codes:['commercial_refrigeration'],bonus:['cold_rooms','ice_machines','refrigerant_handling','brazing_and_leak_repair']}
 ];
 export default handler(async(req,res)=>{
- await ensureSchema();const me=await requireUser(req);await admin(me);
+ await ensureSchema();const me=await requireUser(req);await requirePermission(me,'orders.assign');
  const orderId=typeof req.query.order_id==='string'?req.query.order_id:'';
  if(!orderId)return res.status(400).json({error:'Falta order_id.'});
  const sql=db();
