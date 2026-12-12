@@ -9,25 +9,29 @@ import './components/TeamExperience.css';
 import {LayoutDashboard,ClipboardList,Users,Wrench,Plus,LogOut,RefreshCw,Search,Check,Clock,MapPin,Phone,Menu,X,Settings,Snowflake,ShieldCheck,Timer,Handshake,Headset,Home,ArrowRight,Smartphone,Refrigerator,WashingMachine,AirVent,Star,Zap,ChevronRight,BookOpen,UserRound,Bell,CalendarDays,Pencil,LockKeyhole,Activity,Heart,ArrowUpRight,BriefcaseBusiness,CheckCircle2,ChevronDown,History,FileText,Camera,Wallet,UserPlus,Eye,EyeOff,AlertCircle,LoaderCircle} from 'lucide-react';
 async function imageToDataUrl(file){
  return new Promise((resolve,reject)=>{
-  const url=URL.createObjectURL(file),img=new Image();
+  const objectUrl=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{
-   URL.revokeObjectURL(url);
+   URL.revokeObjectURL(objectUrl);
    try{
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
     if(!ctx)throw new Error('El navegador no pudo preparar la fotografía.');
-    let scale=Math.min(1,1200/Math.max(img.width,img.height)),data='';
-    for(let attempt=0;attempt<7;attempt++){
-     canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
-     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-     data=canvas.toDataURL('image/jpeg',Math.max(.48,.76-attempt*.05));
-     if(data.length<=2450000)break;
-     scale*=.82;
+    let edge=Math.min(512,Math.max(img.naturalWidth,img.naturalHeight)),quality=.82,data='';
+    for(let attempt=0;attempt<8;attempt++){
+     const scale=Math.min(1,edge/Math.max(img.naturalWidth,img.naturalHeight));
+     canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+     canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+     ctx.clearRect(0,0,canvas.width,canvas.height);
+     ctx.drawImage(img,0,0,canvas.width,canvas.height);
+     data=canvas.toDataURL('image/jpeg',quality);
+     if(data.length<=480000)break;
+     if(quality>.68)quality-=.06;else edge=Math.max(320,Math.round(edge*.88));
     }
-    if(!data||data.length>2450000)throw new Error('No se pudo reducir la imagen lo suficiente. Prueba con otra fotografía.');
+    if(!data||data.length>600000)throw new Error('No fue posible comprimir la foto al tamaño permitido. Intenta con otra imagen.');
     resolve(data);
    }catch(error){reject(error)}
   };
-  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo leer la imagen. Comprueba que el archivo no esté dañado.'))};img.src=url;
+  img.onerror=()=>{URL.revokeObjectURL(objectUrl);reject(new Error('No se pudo abrir la imagen. Selecciona una foto JPG, PNG o WebP válida.'))};
+  img.src=objectUrl;
  });
 }
 const dateOnly=value=>{if(!value)return '';if(value instanceof Date&&!Number.isNaN(value.getTime()))return value.toISOString().slice(0,10);if(typeof value==='string'){const match=value.match(/^(\d{4}-\d{2}-\d{2})/);return match?match[1]:''}return ''};
@@ -52,7 +56,7 @@ export default function App(){
  async function enableAlerts(){try{let permission='unsupported';if('Notification'in window){permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();if(permission!=='granted'){setAlertsEnabled(false);try{localStorage.setItem('r360_alerts_enabled','false')}catch{}setNotice(permission==='denied'?'Las notificaciones están bloqueadas en el navegador. Puedes habilitarlas desde los ajustes del sitio.':'No se concedió permiso para las notificaciones.');return}}const Ctx=window.AudioContext||window.webkitAudioContext;if(Ctx){if(!audioContextRef.current)audioContextRef.current=new Ctx();await audioContextRef.current.resume()}setAlertsEnabled(true);try{localStorage.setItem('r360_alerts_enabled','true')}catch{}setNotice('Preferencia de avisos guardada en este dispositivo.')}catch{setNotice('No fue posible activar las notificaciones en este navegador.')}}
  async function createOrder(e){e.preventDefault();setBusy(true);setError('');try{await api('/orders',{method:'POST',body:JSON.stringify(form)});setShowOrder(false);setForm({customer_name:'',phone:'',address:'',equipment:'Nevera',service_type:'Reparación',description:'',scheduled_at:'',quoted_amount:''});setNotice('Orden guardada en la base de datos compartida');await load()}catch(e){setError(e.message)}finally{setBusy(false)}}
  async function createUser(e){e.preventDefault();if(busy)return;setBusy(true);setError('');try{const result=await api('/users',{method:'POST',body:JSON.stringify({...person,username:person.username.trim().toLowerCase(),full_name:person.full_name.trim()})});setShowUser(false);setPerson({username:'',password:'',full_name:'',role:'technician',date_of_birth:'',employment_start_date:''});setShowTempPassword(false);setNotice('Cuenta creada correctamente para '+(result.user?.full_name||person.full_name.trim())+'. Ya puedes encontrarla en Mi equipo.');await load()}catch(e){setError(e.message||'No fue posible crear la cuenta. Revisa los datos e inténtalo nuevamente.')}finally{setBusy(false)}}
- async function handleMemberAvatar(file,userId){if(!file)return;if(!navigator.onLine){setError('No hay conexión a Internet. Conéctate e intenta subir la fotografía nuevamente.');return}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Usa una imagen JPG, PNG o WebP.');return}if(file.size>8*1024*1024){setError('La imagen original no puede superar 8 MB.');return}setAvatarBusy(userId);setError('');try{const data_url=await imageToDataUrl(file);const saved=await api('/users/avatar'+(userId?'?user_id='+encodeURIComponent(userId):''),{method:'POST',body:JSON.stringify({data_url})});if(userId){setMembers(current=>current.map(m=>m.id===userId?{...m,profile_image_updated_at:saved.profile_image_updated_at}:m));if(selectedMemberId===userId){const d=await api('/users?user_id='+encodeURIComponent(userId));setMemberDetail(d)}}else{const d=await api('/auth/me');setUser(d.user)}setNotice('Fotografía actualizada correctamente.')}catch(e){setError(e.message)}finally{setAvatarBusy('')}}
+ async function handleMemberAvatar(file,userId){if(!file)return;if(!navigator.onLine){setError('No hay conexión a Internet. Conéctate e intenta subir la fotografía nuevamente.');return}if(file.size>12*1024*1024){setError('La imagen original no puede superar 12 MB.');return}setAvatarBusy(userId);setError('');try{const data_url=await imageToDataUrl(file);const saved=await api('/users/avatar'+(userId?'?user_id='+encodeURIComponent(userId):''),{method:'POST',body:JSON.stringify({data_url})});if(userId){setMembers(current=>current.map(m=>m.id===userId?{...m,profile_image_updated_at:saved.profile_image_updated_at}:m));if(selectedMemberId===userId){const d=await api('/users?user_id='+encodeURIComponent(userId));setMemberDetail(d)}}else{const d=await api('/auth/me');setUser(d.user)}setNotice('Fotografía actualizada correctamente.')}catch(e){setError(e.message)}finally{setAvatarBusy('')}}
  async function loadTeamHistory(){try{const d=await api('/users?activity=1');setTeamHistory(d.activity||[]);setTeamHistoryOpen(true)}catch(e){setError(e.message)}}
  async function openMember(m){setSelectedMemberId(m.id);setMemberEditing(false);setNewMemberPassword('');setMemberDetailBusy(true);try{const d=await api('/users?user_id='+encodeURIComponent(m.id));setMemberDetail(d);setMemberForm({full_name:d.user.full_name||'',date_of_birth:dateOnly(d.user.date_of_birth),employment_start_date:dateOnly(d.user.employment_start_date)})}catch(e){setError(e.message);setSelectedMemberId('')}finally{setMemberDetailBusy(false)}}
  async function saveMemberProfile(e){e.preventDefault();if(!memberDetail)return;setMemberSaving(true);setError('');try{const d=await api('/users?user_id='+encodeURIComponent(memberDetail.user.id),{method:'PATCH',body:JSON.stringify(memberForm)});setMemberDetail({...memberDetail,user:d.user});setMemberEditing(false);setNotice('Datos del trabajador actualizados y sincronizados.');await load()}catch(e){setError(e.message)}finally{setMemberSaving(false)}}
@@ -135,7 +139,7 @@ function MyProfile({user,orders,alertsEnabled,onEnableAlerts,onLogout,onUserUpda
   {label:'Actividad registrada',value:0,icon:Activity,tone:'purple'}
  ];
  const roleLabel={owner:'Propietario',admin:'Administrador',technician:'Técnico',customer:'Cliente'}[user.role]||'Usuario';
- async function uploadOwnPhoto(file){if(!file)return;if(!navigator.onLine){setLocalError('No hay conexión a Internet. Conéctate e intenta subir la fotografía nuevamente.');return}if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setLocalError('Usa una imagen JPG, PNG o WebP.');return}if(file.size>8*1024*1024){setLocalError('La imagen original no puede superar 8 MB.');return}setPhotoBusy(true);setLocalError('');try{const data_url=await imageToDataUrl(file);await api('/users/avatar',{method:'POST',body:JSON.stringify({data_url})});const fresh=await api('/auth/me');onUserUpdate(fresh.user);setLocalError('Fotografía actualizada correctamente.')}catch(err){setLocalError(err.message)}finally{setPhotoBusy(false)}}
+ async function uploadOwnPhoto(file){if(!file)return;if(!navigator.onLine){setLocalError('No hay conexión a Internet. Conéctate e intenta subir la fotografía nuevamente.');return}if(file.size>12*1024*1024){setLocalError('La imagen original no puede superar 12 MB.');return}setPhotoBusy(true);setLocalError('');try{const data_url=await imageToDataUrl(file);await api('/users/avatar',{method:'POST',body:JSON.stringify({data_url})});const fresh=await api('/auth/me');onUserUpdate(fresh.user);setLocalError('Fotografía actualizada correctamente. Si no aparece de inmediato, vuelve a abrir Perfil.')}catch(err){setLocalError(err.message)}finally{setPhotoBusy(false)}}
  async function save(e){e.preventDefault();setSaving(true);setLocalError('');try{const data=await api('/auth/me',{method:'PATCH',body:JSON.stringify({full_name:name,date_of_birth:birth})});onUserUpdate(data.user);setEditing(false)}catch(err){setLocalError(err.message)}finally{setSaving(false)}}
  const joined=user.created_at?new Date(user.created_at).toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'}):'No disponible';
  return <div className="profile-screen">
