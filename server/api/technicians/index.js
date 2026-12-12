@@ -1,6 +1,6 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 
 const levels=['basic','intermediate','advanced','expert'];
 const validText=(v,max=500)=>typeof v==='string'&&v.trim().length<=max;
@@ -13,7 +13,7 @@ export default handler(async(req,res)=>{
    return res.json({skills});
   }
   const requested=typeof req.query.user_id==='string'?req.query.user_id:me.id;
-  if(requested!==me.id) await admin(me);
+  if(requested!==me.id) await requirePermission(me,'allies.view');
   const [target]=await sql`select id,full_name,role,active from users where id=${requested} and organization_id=${me.organization_id} and role='technician'`;
   if(!target)return res.status(404).json({error:'Técnico aliado no encontrado.'});
   const [profile]=await sql`select * from technician_profiles where user_id=${requested} and organization_id=${me.organization_id}`;
@@ -40,7 +40,7 @@ export default handler(async(req,res)=>{
  if(req.method==='POST'){
   const body=req.body||{},action=body.action;
   if(action==='profile'){
-   if(me.role!=='technician') await admin(me);
+   if(me.role!=='technician') await requirePermission(me,'allies.manage');
    const userId=me.role==='technician'?me.id:(body.user_id||'');
    if(!userId)return res.status(400).json({error:'Falta el técnico.'});
    const [target]=await sql`select id from users where id=${userId} and organization_id=${me.organization_id} and role='technician'`;
