@@ -1,6 +1,6 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 
 const roundMoney = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
 const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
@@ -21,7 +21,7 @@ export default handler(async (req, res) => {
     const requested = req.query.technician_id;
     const targetId = me.role === 'technician' ? me.id : (uuid(requested) ? requested : null);
     if (me.role === 'technician' && requested && requested !== me.id) return res.status(403).json({ error: 'Solo puedes consultar tu propia cuenta.' });
-    if (me.role !== 'technician') await admin(me);
+    if (me.role !== 'technician') await requirePermission(me,'payments.manage');
     if (targetId) {
       const [technician] = await sql`select id,full_name,role from users where id=${targetId} and organization_id=${me.organization_id} and role='technician'`;
       if (!technician) return res.status(404).json({ error: 'Técnico aliado no encontrado.' });
