@@ -44,6 +44,27 @@ async function readJsonBody(req) {
 }
 
 export default async function apiRouter(req, res) {
+  // GitHub Pages is a separate origin from the Vercel API. Allow only the
+  // published Pages origin and explicitly support credentialed browser calls.
+  const allowedOrigins = new Set([
+    process.env.GITHUB_PAGES_ORIGIN || "https://masterpsicologico.github.io",
+    process.env.FRONTEND_ORIGIN
+  ].filter(Boolean));
+  const origin = req.headers.origin;
+  res.setHeader("Vary", "Origin");
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+  if (req.method === "OPTIONS") {
+    if (origin && !allowedOrigins.has(origin)) {
+      return res.status(403).json({ error: "Origen no autorizado." });
+    }
+    return res.status(204).end();
+  }
   try {
     const url = new URL(req.url, "http://localhost");
     const rewrittenPath = Array.isArray(req.query?.path) ? req.query.path.join("/") : req.query?.path;
