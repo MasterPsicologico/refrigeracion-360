@@ -140,12 +140,18 @@ export default handler(async (req, res) => {
     const userId = typeof req.query.user_id === 'string' ? req.query.user_id : '';
     if (!userId) return res.status(400).json({ error: 'Falta el identificador del usuario.' });
     const body = req.body || {};
+    const has = key => Object.prototype.hasOwnProperty.call(body,key);
     const [target] = await sql`select id,role,active from users where id=${userId} and organization_id=${me.organization_id}`;
-    if (!target || target.role === 'owner') return res.status(404).json({ error: 'Usuario no encontrado o protegido.' });
+    const isSelfOwner = Boolean(target && target.role === 'owner' && target.id === me.id);
+    // La cuenta propietaria sigue protegida frente a cambios de estado y administración ajena,
+    // pero el propio propietario puede editar sus datos personales y fechas laborales.
+    if (!target || (target.role === 'owner' && !isSelfOwner)) return res.status(404).json({ error: 'Usuario no encontrado o protegido.' });
+    if (isSelfOwner && (has('active') || has('password'))) {
+      return res.status(403).json({ error: 'Por seguridad, el propietario no puede cambiar el estado ni restablecer su contraseña desde la administración del equipo.' });
+    }
     if (me.role !== 'owner' && target.role !== 'technician' && target.role !== 'customer') {
       return res.status(403).json({ error: 'Solo el propietario puede administrar cuentas de administrador.' });
     }
-    const has = key => Object.prototype.hasOwnProperty.call(body,key);
     const fields = ['full_name','date_of_birth','employment_start_date','active'];
     if (!fields.some(has) && !has('password')) return res.status(400).json({ error: 'No hay cambios para guardar.' });
     if (has('full_name') && (typeof body.full_name !== 'string' || !body.full_name.trim() || body.full_name.trim().length>120)) return res.status(400).json({ error: 'El nombre debe tener entre 1 y 120 caracteres.' });
