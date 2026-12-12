@@ -48,9 +48,11 @@ export default handler(async (req, res) => {
       returning id,status,created_at`;
     await tx`insert into order_history(order_id,changed_by,status,event_type,details)
       values(${order.id},null,${order.status},'created',${tx.json({source:'public',service_slug:service?.slug||null,service_name:service?.name||null,source_page:clean(source_page,160)||null})})`;
+    await tx`insert into order_history(order_id,changed_by,status,event_type,details)
+      values(${order.id},null,${order.status},'schedule_requested',${tx.json({preferred_date:preferredDate,preferred_time_window:preferredWindow,confirmed:false})})`;
     if (linkedConversation) {
       await tx`update whatsapp_conversations set related_order_id=${order.id},customer_id=${customer.id},
-        intake_data=${tx.json({service_slug:service?.slug||slug||null,equipment:device,description:problem,city:town,address:place,customer_name:name})},
+        intake_data=${tx.json({service_slug:service?.slug||slug||null,equipment:device,description:problem,city:town,address:place,customer_name:name,preferred_date:preferredDate,preferred_time_window:preferredWindow})},
         intake_field=null,status='pending',updated_at=now()
         where id=${linkedConversation.id} and organization_id=${organization.id} and related_order_id is null`;
     }
