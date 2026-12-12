@@ -79,7 +79,18 @@ export async function respondAppointment(tx, { organizationId, proposalId, actor
   return { ...proposal,state:nextState,confirmed };
 }
 
-export async function sendMetaMessage({ fetchImpl = fetch, version, phoneNumberId, token, payload }) {\n  const response=await fetchImpl('https://graph.facebook.com/'+version+'/'+phoneNumberId+'/messages',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});\n  const result=await response.json().catch(()=>({}));\n  if(!response.ok) throw new Error(result.error?.message||'Meta rechazó la notificación');\n  return result;\n}\n\nexport async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
+export async function sendMetaMessage({ fetchImpl = fetch, version, phoneNumberId, token, payload }) {
+  const response = await fetchImpl('https://graph.facebook.com/' + version + '/' + phoneNumberId + '/messages', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error?.message || 'Meta rechazó la notificación');
+  return result;
+}
+
+export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
   const token=process.env.WHATSAPP_ACCESS_TOKEN, version=process.env.WHATSAPP_API_VERSION;
   if (!token || !version) return {sent:0,skipped:0,reason:'WhatsApp API no configurada'};
   const rows=await sql`select n.*,c.phone_number_id,c.waba_id,w.last_inbound_at,cu.whatsapp_service_consent,coalesce(n.conversation_id,w.id) as resolved_conversation_id
@@ -112,9 +123,11 @@ export async function sendMetaMessage({ fetchImpl = fetch, version, phoneNumberI
       ? {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'text',text:{body:textBody}}
       : {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'template',template:{name:template,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE||'es_CO'},components:[{type:'body',parameters:[{type:'text',text:String(p.customer_name||'cliente')},{type:'text',text:String(p.date||'por confirmar')},{type:'text',text:String(p.time_window||'por confirmar')}]}]}};
     try {
-      const response=await fetch('https://graph.facebook.com/'+version+'/'+row.phone_number_id+'/messages',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      const result=await response.json().catch(()=>({}));
-      if (!response.ok) throw new Error(result.error?.message||'Meta rechazó la notificación');
+      const result=await sendMetaMessage({version,phoneNumberId:row.phone_number_id,token,payload});
+      if(row.resolved_conversation_id){
+        await sql`insert into whatsapp_messages(conversation_id,external_message_id,direction,message_type,body,delivery_status,payload,sent_at)
+          values(${row.resolved_conversation_id},${result.messages?.[0]?.id||null},'outbound',${payload.type},${payload.text?.body||('Plantilla: '+payload.template?.name)},'sent',${sql.json({source:'notification_outbox',outbox_id:row.id,payload})},now())`;
+      }
       await sql`update notification_outbox set status='sent',sent_at=now(),last_error=null where id=${row.id}`;
       sent++;
     } catch(error) {
