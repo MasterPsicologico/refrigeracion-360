@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual, randomBytes, createHash } from 'node:crypto';
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
+import { respondAppointment, proposeAppointment, dispatchPendingNotifications } from '../_lib/appointment-service.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -171,7 +172,7 @@ export default async function handler(req, res) {
             on conflict (organization_id, wa_id) do update set
               customer_name = coalesce(excluded.customer_name, whatsapp_conversations.customer_name),
               customer_id = coalesce(whatsapp_conversations.customer_id, excluded.customer_id)
-            returning id, service_id, service_slug, service_menu_sent_at
+            returning id, service_id, service_slug, service_menu_sent_at, related_order_id
           `;
 
           if (!conversation.related_order_id) {
@@ -221,7 +222,31 @@ export default async function handler(req, res) {
               const [state] = await sql`select service_slug,service_id,related_order_id,intake_data,intake_field
                 from whatsapp_conversations where id=${conversation.id} and organization_id=${account.organization_id}`;
               const incoming = messageText(message).trim().slice(0,3000);
-              if (/^(asesor|humano|persona|agente)$/i.test(incoming)) {
+              if (/^ACEPTO NOTIFICACIONES$/i.test(incoming)) {
+                await sql`update customers set whatsapp_service_consent=true,updated_at=now()
+                  where organization_id=${account.organization_id} and phone_e164=${phone}`;
+                try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Gracias. Registramos tu consentimiento para recibir actualizaciones operativas de tus solicitudes por WhatsApp. Puedes escribir BAJA NOTIFICACIONES cuando quieras.'}}); } catch(error) { console.warn('Consent confirmation failed:',error.message); }
+              } else if (/^BAJA NOTIFICACIONES$/i.test(incoming)) {
+                await sql`update customers set whatsapp_service_consent=false,updated_at=now()
+                  where organization_id=${account.organization_id} and phone_e164=${phone}`;
+                try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Listo. Desactivamos las notificaciones proactivas por WhatsApp. Puedes seguir escribiéndonos cuando necesites atención.'}}); } catch(error) { console.warn('Consent opt-out confirmation failed:',error.message); }
+              } else if (state?.related_order_id && /^(ACEPTAR|RECHAZAR)$/i.test(incoming)) {
+                const [pendingProposal]=await sql`select id from appointment_proposals where organization_id=${account.organization_id}
+                  and order_id=${state.related_order_id} and state='waiting_customer' and expires_at>now()
+                  order by created_at desc limit 1`;
+                if (!pendingProposal) {
+                  try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'No encontramos una propuesta de cita vigente. El equipo debe enviarte una nueva propuesta.'}}); } catch(error) { console.warn('No pending appointment reply failed:',error.message); }
+                } else {
+                  const result=await sql.begin(tx=>respondAppointment(tx,{organizationId:account.organization_id,proposalId:pendingProposal.id,actor:'customer',action:/^ACEPTAR$/i.test(incoming)?'accept':'reject',conversationId:conversation.id}));
+                  await dispatchPendingNotifications(sql);
+                  const reply=result.confirmed?'¡Perfecto! La cita quedó confirmada por ambas partes.':result.state==='needs_admin'?'Gracias por avisarnos. El equipo revisará otra fecha y te contactará.':'Recibimos tu aceptación. Falta la confirmación final del técnico.';
+                  try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:reply}}); } catch(error) { console.warn('Appointment response confirmation failed:',error.message); }
+                }
+              } else if (state?.related_order_id && /^PROPONER\\s+\\d{4}-\\d{2}-\\d{2}\\s+(08:00-12:00|12:00-16:00|16:00-19:00)$/i.test(incoming)) {
+                const match=incoming.match(/^PROPONER\\s+(\\d{4}-\\d{2}-\\d{2})\\s+(08:00-12:00|12:00-16:00|16:00-19:00)$/i);
+                const proposal=await sql.begin(tx=>proposeAppointment(tx,{organizationId:account.organization_id,orderId:state.related_order_id,actor:'customer',date:match[1],timeWindow:match[2],conversationId:conversation.id}));
+                try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Registramos tu propuesta de visita para '+match[1]+' ('+match[2]+'). Todavía no está confirmada; el técnico debe aceptarla.'}}); } catch(error) { console.warn('Customer counterproposal reply failed:',error.message); }
+              } else if (/^(asesor|humano|persona|agente)$/i.test(incoming)) {
                 await sql`update whatsapp_conversations set handoff_required=true,status='pending',updated_at=now()
                   where id=${conversation.id} and organization_id=${account.organization_id}`;
                 try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Claro. He solicitado que una persona del equipo continúe tu atención. Conservamos la información que ya compartiste.'}}); }
