@@ -10,6 +10,7 @@ const routes = [
   ["/api/health", () => import("../server/api/health.js")],
   ["/api/orders", () => import("../server/api/orders/index.js")],
   ["/api/payments", () => import("../server/api/payments/index.js")],
+  ["/api/permissions", () => import("../server/api/permissions/index.js")],
   ["/api/public/attachments", () => import("../server/api/public/attachments.js")],
   ["/api/public/request", () => import("../server/api/public/request.js")],
   ["/api/public/review", () => import("../server/api/public/review.js")],

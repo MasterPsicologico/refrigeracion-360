@@ -1,6 +1,6 @@
 import { db } from '../../_lib/db.js';
 import { ensureSchema } from '../../_lib/schema.js';
-import { handler, requireUser, admin, only } from '../../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../../_lib/auth.js';
 
 export default handler(async (req, res) => {
   await ensureSchema();
@@ -9,7 +9,7 @@ export default handler(async (req, res) => {
   const id = req.query?.id;
 
   if (req.method === 'GET') {
-    await admin(user);
+    await requirePermission(user,req.method==='GET'?'whatsapp.view':'whatsapp.manage');
     const [conversation] = await sql`
       select c.id, c.wa_id, coalesce(cu.full_name,c.customer_name) as customer_name, c.phone_e164, c.status, c.assigned_to,
         c.handoff_required, c.last_message_at, c.last_inbound_at, c.customer_id, c.related_order_id,
@@ -32,7 +32,7 @@ export default handler(async (req, res) => {
   }
 
   if (!only(req, res, 'PATCH')) return;
-  await admin(user);
+  await requirePermission(user,'whatsapp.manage');
   const [ownedConversation] = await sql`
     select id from whatsapp_conversations
     where id=${id} and organization_id=${user.organization_id}

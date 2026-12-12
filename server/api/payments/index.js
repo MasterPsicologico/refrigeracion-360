@@ -1,6 +1,6 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 
 const roundMoney = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
 const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
@@ -17,11 +17,11 @@ export default handler(async (req, res) => {
   const me = await requireUser(req), sql = db();
 
   if (req.method === 'GET') {
-    if (!['owner','admin','technician'].includes(me.role)) return res.status(403).json({ error: 'No tienes permisos.' });
+    await requirePermission(me,'payments.view');
     const requested = req.query.technician_id;
     const targetId = me.role === 'technician' ? me.id : (uuid(requested) ? requested : null);
     if (me.role === 'technician' && requested && requested !== me.id) return res.status(403).json({ error: 'Solo puedes consultar tu propia cuenta.' });
-    if (me.role !== 'technician') await admin(me);
+    if (me.role !== 'technician') await requirePermission(me,'payments.manage');
     if (targetId) {
       const [technician] = await sql`select id,full_name,role from users where id=${targetId} and organization_id=${me.organization_id} and role='technician'`;
       if (!technician) return res.status(404).json({ error: 'Técnico aliado no encontrado.' });
@@ -63,7 +63,7 @@ export default handler(async (req, res) => {
 
   if (body.action === 'save_profile') {
     const targetId = me.role === 'technician' ? me.id : body.technician_id;
-    if (me.role !== 'technician') await admin(me);
+    if (me.role !== 'technician') await requirePermission(me,'payments.manage');
     if (!uuid(targetId)) return res.status(400).json({ error: 'Técnico inválido.' });
     const holder = String(body.holder_name || '').trim();
     const phone = String(body.nequi_phone || '').replace(/[^0-9+]/g, '');
@@ -101,7 +101,7 @@ export default handler(async (req, res) => {
   }
 
   if (body.action === 'verify_payment') {
-    await admin(me);
+    await requirePermission(me,'payments.manage');
     if (!uuid(body.payment_id)) return res.status(400).json({ error: 'Pago inválido.' });
     const payment = await sql.begin(async tx => {
       const [row] = await tx`select * from service_payment_records where id=${body.payment_id} and organization_id=${me.organization_id} for update`;
@@ -117,7 +117,7 @@ export default handler(async (req, res) => {
   }
 
   if (body.action === 'settle_commissions') {
-    await admin(me);
+    await requirePermission(me,'payments.manage');
     const technicianId=body.technician_id,start=String(body.period_start||''),end=String(body.period_end||''),reference=String(body.payment_reference||'').trim().slice(0,120);
     if (!uuid(technicianId)||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<start||reference.length<3) return res.status(400).json({error:'Selecciona técnico, período y referencia del pago recibido.'});
     const settlement=await sql.begin(async tx=>{

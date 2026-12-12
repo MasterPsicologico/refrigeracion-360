@@ -1,6 +1,6 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 import bcrypt from 'bcryptjs';
 
 const validDate = value => value === null || value === '' || (typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + 'T00:00:00Z')));
@@ -11,7 +11,7 @@ export default handler(async (req, res) => {
   const sql = db();
 
   if (req.method === 'GET') {
-    await admin(me);
+    await requirePermission(me,'team.view');
     const userId = typeof req.query.user_id === 'string' ? req.query.user_id : '';
     if (req.query.activity === '1') {
       const activity = await sql`select a.id,a.event_type,a.details,a.created_at,u.full_name as user_name,u.username as user_username,u.role as user_role,actor.full_name as actor_name from user_activity a join users u on u.id=a.user_id left join users actor on actor.id=a.actor_id where a.organization_id=${me.organization_id} order by a.created_at desc limit 40`;
@@ -92,7 +92,7 @@ export default handler(async (req, res) => {
   }
 
   if (req.method === 'POST') {
-    await admin(me);
+    await requirePermission(me,'team.manage');
     const { username,password,full_name,role,date_of_birth,employment_start_date } = req.body || {};
     if (!username || !password || !full_name || !['admin','technician','customer'].includes(role)) {
       return res.status(400).json({ error: 'Datos o rol inválidos.' });
@@ -111,7 +111,7 @@ export default handler(async (req, res) => {
   }
 
   if (req.method === 'PATCH') {
-    await admin(me);
+    await requirePermission(me,'team.manage');
     const userId = typeof req.query.user_id === 'string' ? req.query.user_id : '';
     if (!userId) return res.status(400).json({ error: 'Falta el identificador del usuario.' });
     const body = req.body || {};
@@ -162,7 +162,7 @@ export default handler(async (req, res) => {
   }
 
   if (req.method === 'DELETE') {
-    await admin(me);
+    await requirePermission(me,'team.manage');
     const userId = typeof req.query.user_id === 'string' ? req.query.user_id : '';
     if (!userId) return res.status(400).json({ error: 'Falta el identificador del usuario.' });
     const [target] = await sql`select id,role from users where id=${userId} and organization_id=${me.organization_id}`;

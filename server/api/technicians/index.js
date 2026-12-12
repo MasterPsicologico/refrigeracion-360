@@ -1,6 +1,6 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 
 const levels=['basic','intermediate','advanced','expert'];
 const validText=(v,max=500)=>typeof v==='string'&&v.trim().length<=max;
@@ -13,7 +13,7 @@ export default handler(async(req,res)=>{
    return res.json({skills});
   }
   const requested=typeof req.query.user_id==='string'?req.query.user_id:me.id;
-  if(requested!==me.id) await admin(me);
+  if(requested!==me.id) await requirePermission(me,'allies.view');
   const [target]=await sql`select id,full_name,role,active from users where id=${requested} and organization_id=${me.organization_id} and role='technician'`;
   if(!target)return res.status(404).json({error:'Técnico aliado no encontrado.'});
   const [profile]=await sql`select * from technician_profiles where user_id=${requested} and organization_id=${me.organization_id}`;
@@ -40,7 +40,7 @@ export default handler(async(req,res)=>{
  if(req.method==='POST'){
   const body=req.body||{},action=body.action;
   if(action==='profile'){
-   if(me.role!=='technician') await admin(me);
+   if(me.role!=='technician') await requirePermission(me,'allies.manage');
    const userId=me.role==='technician'?me.id:(body.user_id||'');
    if(!userId)return res.status(400).json({error:'Falta el técnico.'});
    const [target]=await sql`select id from users where id=${userId} and organization_id=${me.organization_id} and role='technician'`;
@@ -55,7 +55,7 @@ export default handler(async(req,res)=>{
    return res.json({ok:true});
   }
   if(action==='submit_review'){
-   if(me.role!=='technician') await admin(me);
+   if(me.role!=='technician') await requirePermission(me,'allies.manage');
    const userId=me.role==='technician'?me.id:(body.user_id||'');
    const [ready]=await sql`select p.user_id from technician_profiles p where p.user_id=${userId} and p.organization_id=${me.organization_id} and length(trim(coalesce(p.city,'')))>0 and length(trim(coalesce(p.department,'')))>0 and exists(select 1 from technician_skills s where s.user_id=p.user_id and s.organization_id=p.organization_id)`;
    if(!ready)return res.status(409).json({error:'Completa ciudad, departamento y registra al menos una habilidad antes de enviar tu perfil.'});
@@ -63,7 +63,7 @@ export default handler(async(req,res)=>{
    return res.json({ok:true});
   }
   if(action==='declare_skill'){
-   if(me.role!=='technician') await admin(me);
+   if(me.role!=='technician') await requirePermission(me,'allies.manage');
    const userId=me.role==='technician'?me.id:(body.user_id||'');
    const {skill_code,declared_level='basic',years_experience=0,evidence_url=''}=body;
    if(!userId||!levels.includes(declared_level)||!Number.isFinite(Number(years_experience))||Number(years_experience)<0||Number(years_experience)>60||!validText(evidence_url,1000))return res.status(400).json({error:'Datos de habilidad inválidos.'});
@@ -78,7 +78,7 @@ export default handler(async(req,res)=>{
    return res.status(201).json({ok:true});
   }
   if(action==='add_certification'){
-   if(me.role!=='technician') await admin(me);
+   if(me.role!=='technician') await requirePermission(me,'allies.manage');
    const userId=me.role==='technician'?me.id:(body.user_id||'');
    if(!userId||!validText(body.name,160)||!body.name.trim()||!validText(body.issuer||'',160)||!validText(body.evidence_url||'',1000))return res.status(400).json({error:'Datos de certificación inválidos.'});
    const [target]=await sql`select id from users where id=${userId} and organization_id=${me.organization_id} and role='technician'`;
@@ -89,7 +89,7 @@ export default handler(async(req,res)=>{
   return res.status(400).json({error:'Acción no reconocida.'});
  }
  if(req.method==='PATCH'){
-  await admin(me);
+  await requirePermission(me,'allies.manage');
   const body=req.body||{};
   if(body.action==='profile_status'){
    if(!body.user_id||!['approved','pending_review','suspended'].includes(body.status))return res.status(400).json({error:'Estado de perfil inválido.'});

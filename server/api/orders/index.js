@@ -1,12 +1,12 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 
 export default handler(async (req, res) => {
   await ensureSchema();
   const me = await requireUser(req);
   if (req.method === 'GET') {
-    if (!['owner','admin','technician'].includes(me.role)) return res.status(403).json({ error: 'No tienes permisos.' });
+    await requirePermission(me,'orders.view');
     const rows = await db()`
       select o.*, u.full_name as assigned_to_name,
         (select max(h.created_at) from order_history h where h.order_id = o.id) as last_activity_at
@@ -19,7 +19,7 @@ export default handler(async (req, res) => {
     return res.json({ orders: rows });
   }
   if (!only(req, res, 'POST')) return;
-  await admin(me);
+  await requirePermission(me,'orders.create');
   const { customer_name, phone, address, equipment, service_type, description, scheduled_at, quoted_amount } = req.body || {};
   if (!customer_name || !phone || !address || !description) {
     return res.status(400).json({ error: 'Completa los datos obligatorios.' });

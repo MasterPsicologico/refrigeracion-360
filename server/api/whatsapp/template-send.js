@@ -1,10 +1,10 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 
 export default handler(async(req,res)=>{
  if(!only(req,res,'POST'))return;
- await ensureSchema(); const user=await requireUser(req); await admin(user);
+ await ensureSchema(); const user=await requireUser(req); await requirePermission(user,'whatsapp.reply');
  const token=process.env.WHATSAPP_ACCESS_TOKEN, phoneId=process.env.WHATSAPP_PHONE_NUMBER_ID, version=process.env.WHATSAPP_API_VERSION;
  if(!token||!phoneId||!version||!/^v\d+\.\d+$/.test(version))return res.status(503).json({error:'Falta configurar correctamente WhatsApp Cloud API en Vercel.'});
  const {conversation_id,name,language='es',components=[]}=req.body||{};
