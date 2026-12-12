@@ -17,7 +17,7 @@ export default handler(async (req, res) => {
   const me = await requireUser(req), sql = db();
 
   if (req.method === 'GET') {
-    if (!['owner','admin','technician'].includes(me.role)) return res.status(403).json({ error: 'No tienes permisos.' });
+    await requirePermission(me,'payments.view');
     const requested = req.query.technician_id;
     const targetId = me.role === 'technician' ? me.id : (uuid(requested) ? requested : null);
     if (me.role === 'technician' && requested && requested !== me.id) return res.status(403).json({ error: 'Solo puedes consultar tu propia cuenta.' });
@@ -117,7 +117,7 @@ export default handler(async (req, res) => {
   }
 
   if (body.action === 'settle_commissions') {
-    await admin(me);
+    await requirePermission(me,'payments.manage');
     const technicianId=body.technician_id,start=String(body.period_start||''),end=String(body.period_end||''),reference=String(body.payment_reference||'').trim().slice(0,120);
     if (!uuid(technicianId)||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<start||reference.length<3) return res.status(400).json({error:'Selecciona técnico, período y referencia del pago recibido.'});
     const settlement=await sql.begin(async tx=>{
