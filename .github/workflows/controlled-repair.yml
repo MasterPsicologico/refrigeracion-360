@@ -1,0 +1,88 @@
+name: Controlled Repair Validation
+
+on:
+  push:
+    branches:
+      - "repair/**"
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: controlled-repair-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-repair:
+    name: Controlled repair - required validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout exact repair commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Structural audit
+        run: npm run audit:routes
+      - name: Unit and repair-safety tests
+        run: npm test
+      - name: API syntax checks
+        run: |
+          node --check api/index.js
+          find server/api -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Read-only repair diagnosis
+        run: npm run repair:diagnose
+      - name: Production build
+        run: npm run build
+      - name: Install browser runner
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser, login-form and responsive checks
+        run: npx playwright test
+      - name: Save test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: controlled-repair-evidence-${{ github.run_id }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Reject failed repair and clean its pull request
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) return;
+            await github.rest.pulls.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              state: "closed"
+            });
+            const branch = pr.head.ref;
+            if (pr.head.repo && pr.head.repo.full_name === context.repo.owner + "/" + context.repo.repo && branch.startsWith("repair/")) {
+              try {
+                await github.rest.git.deleteRef({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  ref: "heads/" + branch
+                });
+              } catch (error) {
+                core.warning("No se pudo eliminar la rama de reparación; quedó cerrada la PR. " + error.message);
+              }
+            }
