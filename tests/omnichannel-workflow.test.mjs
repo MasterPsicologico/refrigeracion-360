@@ -25,11 +25,8 @@ test('si el técnico propone otra fecha, el cliente debe aceptarla expresamente'
   assert.equal(proposal.state,SCHEDULE_STATES.WAITING_CUSTOMER);
   assert.throws(()=>respondToSchedule(proposal,{actor:'technician',accepted:true}));
   const accepted=respondToSchedule(proposal,{actor:'customer',accepted:true});
-  assert.equal(accepted.state,SCHEDULE_STATES.WAITING_TECHNICIAN);
-  assert.equal(accepted.confirmed_at,null);
-  const confirmed=respondToSchedule(accepted,{actor:'technician',accepted:true});
-  assert.equal(confirmed.state,SCHEDULE_STATES.CONFIRMED);
-  assert.ok(confirmed.confirmed_at);
+  assert.equal(accepted.state,SCHEDULE_STATES.CONFIRMED);
+  assert.ok(accepted.confirmed_at);
 });
 
 test('un rechazo nunca confirma la cita y devuelve el caso a gestión',()=>{
@@ -44,4 +41,12 @@ test('los mensajes proactivos requieren consentimiento y ventana o plantilla apr
   assert.equal(maySendProactiveWhatsApp({consent:true,templateApproved:false,withinServiceWindow:false}),false);
   assert.equal(maySendProactiveWhatsApp({consent:true,templateApproved:true,withinServiceWindow:false}),true);
   assert.equal(maySendProactiveWhatsApp({consent:true,templateApproved:false,withinServiceWindow:true}),true);
+});
+
+test('si el cliente propone una fecha, el técnico debe aceptarla antes de confirmar',()=>{
+  const proposal=proposeSchedule({actor:'customer',date:'2026-12-17',time_window:'14:00-16:00',current_state:SCHEDULE_STATES.REQUESTED});
+  assert.equal(proposal.state,SCHEDULE_STATES.WAITING_TECHNICIAN);
+  const confirmed=respondToSchedule(proposal,{actor:'technician',accepted:true});
+  assert.equal(confirmed.state,SCHEDULE_STATES.CONFIRMED);
+  assert.ok(confirmed.confirmed_at);
 });
