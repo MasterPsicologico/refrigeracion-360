@@ -9,7 +9,7 @@ Ninguna reparación asistida o automatizada escribe directamente en `main`, en p
 3. Limitar el cambio a los archivos y objetivo declarados; conservar el diff.
 4. Abrir una Pull Request hacia `main`. La PR permanece sin fusionar.
 5. Ejecutar el workflow **Controlled Repair Validation** sobre el SHA exacto de la rama.
-6. Si falla cualquier control, el workflow cierra la PR y elimina la rama de reparación propia. `main` permanece intacta. Los artefactos de prueba quedan retenidos cuando GitHub alcanza a generarlos.
+6. Si falla cualquier control, la PR queda con estado rojo y no se aprueba ni se fusiona. La rama se conserva para diagnosticar y corregir el problema en otro commit aislado. `main` permanece intacta. Los artefactos de prueba quedan retenidos cuando GitHub alcanza a generarlos.
 7. Si todos los controles pasan, la PR permanece abierta para revisión humana. No hay auto-merge ni aprobación automática.
 8. Solo el propietario/revisor autorizado decide si fusiona. La aprobación no debe ser delegada al asistente.
 
