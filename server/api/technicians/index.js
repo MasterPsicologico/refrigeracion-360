@@ -63,7 +63,7 @@ export default handler(async(req,res)=>{
    return res.json({ok:true});
   }
   if(action==='declare_skill'){
-   if(me.role!=='technician') await admin(me);
+   if(me.role!=='technician') await requirePermission(me,'allies.manage');
    const userId=me.role==='technician'?me.id:(body.user_id||'');
    const {skill_code,declared_level='basic',years_experience=0,evidence_url=''}=body;
    if(!userId||!levels.includes(declared_level)||!Number.isFinite(Number(years_experience))||Number(years_experience)<0||Number(years_experience)>60||!validText(evidence_url,1000))return res.status(400).json({error:'Datos de habilidad inválidos.'});
