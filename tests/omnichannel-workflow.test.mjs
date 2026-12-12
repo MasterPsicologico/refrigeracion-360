@@ -77,3 +77,27 @@ test('la API pública conserva el seguimiento y el mismo modelo de orden',async(
   assert.match(request,/tracking_token_hash/);
   assert.match(request,/randomBytes\(32\)/);
 });
+
+
+test('la web solicita ciudad y preferencia de fecha/franja sin confirmar una cita',async()=>{
+  const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8');
+  const request=await readFile(new URL('../server/api/public/request.js',import.meta.url),'utf8');
+  const tracking=await readFile(new URL('../server/api/public/track.js',import.meta.url),'utf8');
+  for(const field of ['city','preferred_date','preferred_time_window']) {
+    assert.ok(app.includes(field),field);
+    assert.ok(request.includes(field),field);
+  }
+  assert.ok(app.includes('type="date"'));
+  assert.ok(request.includes("confirmed:false"));
+  assert.ok(tracking.includes("schedule_requested"));
+});
+
+test('la solicitud web y WhatsApp pueden quedar vinculadas al mismo cliente y orden',async()=>{
+  const request=await readFile(new URL('../server/api/public/request.js',import.meta.url),'utf8');
+  const webhook=await readFile(new URL('../server/api/whatsapp/webhook.js',import.meta.url),'utf8');
+  assert.ok(request.includes('whatsapp_conversations'));
+  assert.ok(request.includes('related_order_id'));
+  assert.ok(webhook.includes('recentOrder'));
+  assert.ok(webhook.includes('related_order_id'));
+  assert.ok(webhook.includes('on conflict (organization_id, phone_e164)'));
+});
