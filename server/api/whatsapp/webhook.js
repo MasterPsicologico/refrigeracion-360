@@ -174,6 +174,22 @@ export default async function handler(req, res) {
             returning id, service_id, service_slug, service_menu_sent_at
           `;
 
+          if (!conversation.related_order_id) {
+            const [recentOrder] = await sql`select o.id,o.customer_id,o.service_slug
+              from service_orders o
+              where o.organization_id=${account.organization_id}
+                and regexp_replace(o.phone,'[^0-9]','','g')=regexp_replace(${phone},'[^0-9]','','g')
+                and o.status='Pendiente' and o.created_at>now()-interval '2 hours'
+                and not exists(select 1 from whatsapp_conversations linked where linked.related_order_id=o.id)
+              order by o.created_at desc limit 1`;
+            if (recentOrder) {
+              await sql`update whatsapp_conversations set related_order_id=${recentOrder.id},
+                customer_id=coalesce(customer_id,${recentOrder.customer_id}),
+                service_slug=coalesce(service_slug,${recentOrder.service_slug}),updated_at=now()
+                where id=${conversation.id} and organization_id=${account.organization_id} and related_order_id is null`;
+            }
+          }
+
           const [inserted] = await sql`
             insert into whatsapp_messages
               (conversation_id, external_message_id, direction, message_type, body, delivery_status, is_read, payload)
