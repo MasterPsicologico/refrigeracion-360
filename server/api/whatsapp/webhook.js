@@ -235,7 +235,7 @@ export default async function handler(req, res) {
                 if(action==='counter'){
                   try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Escribe PROPONER seguido de la fecha y franja, por ejemplo: PROPONER 2026-12-18 08:00-12:00. Tu propuesta no quedará confirmada hasta que el técnico la acepte.'}}); } catch(error) { console.warn('Counterproposal instructions failed:',error.message); }
                 } else if(['accept','reject'].includes(action) && proposalId){
-                  const result=await sql.begin(tx=>respondAppointment(tx,{organizationId:account.organization_id,proposalId,actor:'customer',action,conversationId:conversation.id}));
+                  const result=await sql.begin(tx=>respondAppointment(tx,{organizationId:account.organization_id,orderId:state.related_order_id,proposalId,actor:'customer',action,conversationId:conversation.id}));
                   await dispatchPendingNotifications(sql);
                   const reply=result.confirmed?'¡Perfecto! La cita quedó confirmada por ambas partes.':result.state==='needs_admin'?'Gracias por avisarnos. El equipo revisará otra fecha y te contactará.':'Recibimos tu aceptación. Falta la confirmación final del técnico.';
                   try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:reply}}); } catch(error) { console.warn('Interactive appointment response failed:',error.message); }
@@ -247,7 +247,7 @@ export default async function handler(req, res) {
                 if (!pendingProposal) {
                   try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'No encontramos una propuesta de cita vigente. El equipo debe enviarte una nueva propuesta.'}}); } catch(error) { console.warn('No pending appointment reply failed:',error.message); }
                 } else {
-                  const result=await sql.begin(tx=>respondAppointment(tx,{organizationId:account.organization_id,proposalId:pendingProposal.id,actor:'customer',action:/^ACEPTAR$/i.test(incoming)?'accept':'reject',conversationId:conversation.id}));
+                  const result=await sql.begin(tx=>respondAppointment(tx,{organizationId:account.organization_id,orderId:state.related_order_id,proposalId:pendingProposal.id,actor:'customer',action:/^ACEPTAR$/i.test(incoming)?'accept':'reject',conversationId:conversation.id}));
                   await dispatchPendingNotifications(sql);
                   const reply=result.confirmed?'¡Perfecto! La cita quedó confirmada por ambas partes.':result.state==='needs_admin'?'Gracias por avisarnos. El equipo revisará otra fecha y te contactará.':'Recibimos tu aceptación. Falta la confirmación final del técnico.';
                   try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:reply}}); } catch(error) { console.warn('Appointment response confirmation failed:',error.message); }
