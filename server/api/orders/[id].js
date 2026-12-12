@@ -1,6 +1,6 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 
 const states = ['Pendiente','Asignado','Aceptado','En camino','En proceso','Terminado','Pagado','Cancelado'];
 
@@ -37,7 +37,7 @@ export default handler(async (req, res) => {
   if (!hasStatus && !hasAssignee && !note) {
     return res.status(400).json({ error: 'No hay cambios para guardar.' });
   }
-  if (hasStatus && !states.includes(body.status)) {
+  if (hasStatus) await requirePermission(me,'orders.update');\n  if (hasAssignee) await requirePermission(me,'orders.assign');\n  if (hasStatus && !states.includes(body.status)) {
     return res.status(400).json({ error: 'Estado inválido.' });
   }
   if (hasAssignee && !isAdmin) {
