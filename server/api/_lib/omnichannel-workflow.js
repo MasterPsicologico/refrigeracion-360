@@ -71,8 +71,8 @@ export function proposeSchedule({ actor, date, time_window, current_state }) {
     proposed_by: actor,
     date,
     time_window,
-    customer_accepted_at: null,
-    technician_accepted_at: null,
+    customer_accepted_at: actor === 'customer' ? new Date().toISOString() : null,
+    technician_accepted_at: actor === 'technician' ? new Date().toISOString() : null,
     confirmed_at: null
   };
 }
