@@ -23,6 +23,40 @@ function validSignature(raw, signature) {
   return expected.length === received.length && timingSafeEqual(expected, received);
 }
 
+function interactiveReplyId(message) {
+  if (message.type !== 'interactive') return '';
+  return message.interactive?.list_reply?.id || message.interactive?.button_reply?.id || '';
+}
+
+async function sendBotMessage(sql, conversationId, phone, phoneId, version, token, message) {
+  const [saved] = await sql`insert into whatsapp_messages(conversation_id,direction,message_type,body,delivery_status,payload)
+    values(${conversationId},'outbound',${message.type||'text'},${message.body?.text||'Menú de servicios'},'sending',${sql.json({source:'service_catalog_bot',message})}) returning id`;
+  try {
+    const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
+      method:'POST', headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+      body:JSON.stringify({messaging_product:'whatsapp',to:phone,type:message.type||'text',[message.type||'text']:message[message.type||'text']})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok) {
+      await sql`update whatsapp_messages set delivery_status='failed',payload=${sql.json({source:'service_catalog_bot',error:result.error?.message||'Meta rechazó el mensaje.'})} where id=${saved.id}`;
+      throw new Error(result.error?.message||'Meta rechazó el mensaje del catálogo.');
+    }
+    const messageId=result.messages?.[0]?.id||null;
+    await sql`update whatsapp_messages set external_message_id=${messageId},delivery_status='sent',sent_at=now() where id=${saved.id}`;
+    await sql`update whatsapp_conversations set last_message_at=now(),updated_at=now() where id=${conversationId}`;
+  } catch(error) {
+    await sql`update whatsapp_messages set delivery_status='failed' where id=${saved.id}`;
+    throw error;
+  }
+}
+
+async function sendServiceMenu(sql, conversationId, phone, phoneId, version, token, services) {
+  const rows=services.slice(0,10).map(service=>({id:'service:'+service.slug,title:String(service.short_name||service.name).slice(0,24),description:String(service.description||'Solicitar este servicio').slice(0,72)}));
+  if(!rows.length)return;
+  const interactive={type:'list',body:{text:'¡Hola! 👋 Gracias por contactar a Refrigeración 360. Selecciona el servicio que necesitas para clasificar tu solicitud y atenderte mejor.'},footer:{text:'Refrigeración 360 · Atención nacional'},action:{button:'Ver servicios',sections:[{title:'Servicios disponibles',rows}]}};
+  await sendBotMessage(sql,conversationId,phone,phoneId,version,token,{type:'interactive',interactive});
+}
+
 function messageText(message) {
   if (message.type === 'text') return message.text?.body || '';
   if (message.type === 'button') return message.button?.text || '';
@@ -64,6 +98,8 @@ export default async function handler(req, res) {
 
     await ensureSchema();
     const sql = db();
+    const token = process.env.WHATSAPP_ACCESS_TOKEN;
+    const version = process.env.WHATSAPP_API_VERSION;
 
     for (const entry of event.entry || []) {
       for (const change of entry.changes || []) {
@@ -122,7 +158,7 @@ export default async function handler(req, res) {
             on conflict (organization_id, wa_id) do update set
               customer_name = coalesce(excluded.customer_name, whatsapp_conversations.customer_name),
               customer_id = coalesce(whatsapp_conversations.customer_id, excluded.customer_id)
-            returning id
+            returning id, service_id, service_slug, service_menu_sent_at
           `;
 
           const [inserted] = await sql`
@@ -135,6 +171,25 @@ export default async function handler(req, res) {
           `;
           if (inserted) {
             await sql`update whatsapp_conversations set last_message_at=now(), last_inbound_at=now(), updated_at=now() where id=${conversation.id}`;
+            const selectedReply=interactiveReplyId(message);
+            if(selectedReply.startsWith('service:')) {
+              const slug=selectedReply.slice(8).slice(0,80);
+              const [service]=await sql`select id,slug,name from service_catalog where organization_id=${account.organization_id} and slug=${slug} and active=true and archived=false and whatsapp_enabled=true`;
+              if(service) {
+                await sql`update whatsapp_conversations set service_id=${service.id},service_slug=${service.slug},updated_at=now() where id=${conversation.id}`;
+                if(token&&phoneId&&version&&/^v\\d+\\.\\d+$/.test(version)) {
+                  try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Perfecto. Clasificamos tu solicitud en: '+service.name+'. Cuéntanos qué necesitas, la marca o modelo del equipo y la ciudad donde te encuentras.'}}); }
+                  catch(error){ console.warn('WhatsApp service confirmation failed:',error.message); }
+                }
+              }
+            } else if(!conversation.service_slug && !conversation.service_menu_sent_at && token && phoneId && version && /^v\\d+\\.\\d+$/.test(version)) {
+              const [claim]=await sql`update whatsapp_conversations set service_menu_sent_at=now() where id=${conversation.id} and service_menu_sent_at is null returning id`;
+              if(claim) {
+                const services=await sql`select slug,name,short_name,description from service_catalog where organization_id=${account.organization_id} and active=true and archived=false and whatsapp_enabled=true order by sort_order,name limit 10`;
+                try { await sendServiceMenu(sql,conversation.id,waId,phoneId,version,token,services); }
+                catch(error){ await sql`update whatsapp_conversations set service_menu_sent_at=null where id=${conversation.id}`; console.warn('WhatsApp service menu failed:',error.message); }
+              }
+            }
           }
         }
       }
