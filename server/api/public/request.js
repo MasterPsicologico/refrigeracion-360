@@ -12,8 +12,8 @@ export default handler(async (req, res) => {
   const name = clean(customer_name), contact = clean(phone), place = clean(address), town = clean(city,120), slug = clean(service_slug,80);
   const device = clean(equipment), kind = clean(service_type) || 'Reparación', problem = clean(description), preferredDate = clean(preferred_date,10), preferredWindow = clean(preferred_time_window,20);
   const parsedPreferredDate = new Date(preferredDate+'T00:00:00Z');
-  const validPreferredDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(preferredDate) && !Number.isNaN(parsedPreferredDate.getTime()) && parsedPreferredDate.toISOString().slice(0,10)===preferredDate;
-  if (name.length < 2 || contact.length < 6 || place.length < 5 || town.length < 2 || device.length < 2 || kind.length < 3 || problem.length < 10 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(preferredDate) || !['08:00-12:00','12:00-16:00','16:00-19:00'].includes(preferredWindow)) {
+  const validPreferredDate = /^\d{4}-\d{2}-\d{2}$/.test(preferredDate) && !Number.isNaN(parsedPreferredDate.getTime()) && parsedPreferredDate.toISOString().slice(0,10)===preferredDate;
+  if (name.length < 2 || contact.length < 6 || place.length < 5 || town.length < 2 || device.length < 2 || kind.length < 3 || problem.length < 10 || !validPreferredDate || !['08:00-12:00','12:00-16:00','16:00-19:00'].includes(preferredWindow)) {
     return res.status(400).json({ error: 'Revisa los datos: completa nombre, contacto, ciudad, dirección, equipo y una descripción de al menos 10 caracteres.' });
   }
   if ([name, contact, place, device, problem].some(v => v.length > 1200)) {
