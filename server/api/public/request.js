@@ -29,6 +29,6 @@ export default handler(async (req, res) => {
       (${organization.id}, ${name}, ${contact}, ${place}, ${town}, ${service?.equipment || device}, ${service?.service_type || kind}, ${problem}, ${service?.id || null}, ${service?.slug || null}, ${clean(source_page,160) || null}, 0, 'Pendiente', ${hash(token)})
     returning id, status, created_at
   `;
-  await db()`insert into order_history(order_id, changed_by, status, event_type, details) values(${order.id}, null, 'Pendiente', 'created', ${db().json({source:'public'})})`;
+  await db()`insert into order_history(order_id, changed_by, status, event_type, details) values(${order.id}, null, 'Pendiente', 'created', ${db().json({source:'public',service_slug:service?.slug||null,service_name:service?.name||null,source_page:clean(source_page,160)||null})})`;
   res.status(201).json({ request: { id: order.id, code: 'R360-' + order.id.slice(0, 8).toUpperCase(), status: order.status, created_at: order.created_at }, tracking_token: token });
 });
