@@ -317,6 +317,31 @@ export async function ensureSchema() {
         )
       `;
       await tx`
+        alter table technician_profiles add column if not exists availability_status text not null default 'available'
+          check (availability_status in ('available','busy','unavailable'))
+      `;
+      await tx`
+        alter table technician_profiles add column if not exists max_active_orders integer not null default 3
+          check (max_active_orders between 1 and 20)
+      `;
+      await tx`
+        create table if not exists technician_coverage_zones (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          user_id uuid not null references users(id) on delete cascade,
+          city text not null,
+          department text not null default '',
+          active boolean not null default true,
+          created_at timestamptz not null default now(),
+          unique(organization_id,user_id,city,department)
+        )
+      `;
+      await tx`
+        create index if not exists technician_coverage_lookup
+        on technician_coverage_zones(organization_id,department,city,active)
+      `;
+
+      await tx`
         create table if not exists technician_skill_catalog (
           id uuid primary key default gen_random_uuid(),
           code text not null unique,

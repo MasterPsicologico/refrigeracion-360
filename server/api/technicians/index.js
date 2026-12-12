@@ -25,6 +25,7 @@ export default handler(async(req,res)=>{
    order by sc.category,sc.name
   `;
   const certifications=await sql`select id,name,issuer,issued_on,expires_on,evidence_url,verification_status,verified_at from technician_certifications where organization_id=${me.organization_id} and user_id=${requested} order by created_at desc`;
+  const coverage_zones=await sql`select id,city,department,active from technician_coverage_zones where organization_id=${me.organization_id} and user_id=${requested} order by department,city`;
   const [performance]=await sql`
    select count(*) filter(where o.status in ('Terminado','Pagado'))::int as completed_orders,
     count(*) filter(where o.status not in ('Terminado','Pagado','Cancelado'))::int as active_orders,
@@ -35,7 +36,7 @@ export default handler(async(req,res)=>{
    from service_orders o left join technician_service_reviews r on r.order_id=o.id
    where o.organization_id=${me.organization_id} and o.assigned_to=${requested}
   `;
-  return res.json({user:target,profile:profile||{relationship_type:'ally',city:'',department:'',service_radius_km:25,public_bio:'',onboarding_status:'incomplete',profile_visible:false},skills,certifications,performance});
+  return res.json({user:target,profile:profile||{relationship_type:'ally',city:'',department:'',service_radius_km:25,public_bio:'',onboarding_status:'incomplete',profile_visible:false,availability_status:'available',max_active_orders:3},skills,certifications,coverage_zones,performance});
  }
  if(req.method==='POST'){
   const body=req.body||{},action=body.action;
@@ -45,13 +46,26 @@ export default handler(async(req,res)=>{
    if(!userId)return res.status(400).json({error:'Falta el técnico.'});
    const [target]=await sql`select id from users where id=${userId} and organization_id=${me.organization_id} and role='technician'`;
    if(!target)return res.status(404).json({error:'Técnico no encontrado.'});
-   const {city='',department='',public_bio='',service_radius_km=25,relationship_type='ally'}=body;
-   if(!validText(city,100)||!validText(department,100)||!validText(public_bio,1000)||!Number.isInteger(Number(service_radius_km))||Number(service_radius_km)<1||Number(service_radius_km)>500||!['ally','employee'].includes(relationship_type))return res.status(400).json({error:'Revisa los datos del perfil.'});
+   const {city='',department='',public_bio='',service_radius_km=25,relationship_type='ally',availability_status='available',max_active_orders=3}=body;
+   if(!validText(city,100)||!validText(department,100)||!validText(public_bio,1000)||!Number.isInteger(Number(service_radius_km))||Number(service_radius_km)<1||Number(service_radius_km)>500||!['ally','employee'].includes(relationship_type)||!['available','busy','unavailable'].includes(availability_status)||!Number.isInteger(Number(max_active_orders))||Number(max_active_orders)<1||Number(max_active_orders)>20)return res.status(400).json({error:'Revisa los datos del perfil.'});
    await sql`
-    insert into technician_profiles(user_id,organization_id,city,department,public_bio,service_radius_km,relationship_type,updated_at)
-    values(${userId},${me.organization_id},${city.trim()},${department.trim()},${public_bio.trim()},${Number(service_radius_km)},${relationship_type},now())
-    on conflict(user_id) do update set city=excluded.city,department=excluded.department,public_bio=excluded.public_bio,service_radius_km=excluded.service_radius_km,relationship_type=case when ${me.role==='owner'||me.role==='admin'} then excluded.relationship_type else technician_profiles.relationship_type end,updated_at=now()
+    insert into technician_profiles(user_id,organization_id,city,department,public_bio,service_radius_km,relationship_type,availability_status,max_active_orders,updated_at)
+    values(${userId},${me.organization_id},${city.trim()},${department.trim()},${public_bio.trim()},${Number(service_radius_km)},${relationship_type},${availability_status},${Number(max_active_orders)},now())
+    on conflict(user_id) do update set city=excluded.city,department=excluded.department,public_bio=excluded.public_bio,service_radius_km=excluded.service_radius_km,availability_status=excluded.availability_status,max_active_orders=excluded.max_active_orders,relationship_type=case when ${me.role==='owner'||me.role==='admin'} then excluded.relationship_type else technician_profiles.relationship_type end,updated_at=now()
    `;
+   return res.json({ok:true});
+  }
+  if(action==='add_coverage_zone'||action==='remove_coverage_zone'){
+   if(me.role!=='technician') await requirePermission(me,'allies.manage');
+   const userId=me.role==='technician'?me.id:(body.user_id||'');
+   if(!userId)return res.status(400).json({error:'Falta el técnico.'});
+   const [target]=await sql`select id from users where id=${userId} and organization_id=${me.organization_id} and role='technician'`;
+   if(!target)return res.status(404).json({error:'Técnico no encontrado.'});
+   const city=typeof body.city==='string'?body.city.trim().slice(0,100):'';
+   const department=typeof body.department==='string'?body.department.trim().slice(0,100):'';
+   if(!city)return res.status(400).json({error:'Indica la ciudad o municipio de cobertura.'});
+   if(action==='add_coverage_zone')await sql`insert into technician_coverage_zones(organization_id,user_id,city,department) values(${me.organization_id},${userId},${city},${department}) on conflict(organization_id,user_id,city,department) do update set active=true`;
+   else await sql`delete from technician_coverage_zones where organization_id=${me.organization_id} and user_id=${userId} and city=${city} and department=${department}`;
    return res.json({ok:true});
   }
   if(action==='submit_review'){
