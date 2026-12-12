@@ -8,6 +8,7 @@ export default handler(async (req, res) => {
   await ensureSchema();
   const me = await requireUser(req);
   if (req.method === 'GET') {
+    await requirePermission(me,'orders.view');
     const [order] = await db()`
       select o.*, u.full_name as assigned_to_name
       from service_orders o left join users u on u.id = o.assigned_to
@@ -37,7 +38,9 @@ export default handler(async (req, res) => {
   if (!hasStatus && !hasAssignee && !note) {
     return res.status(400).json({ error: 'No hay cambios para guardar.' });
   }
-  if (hasStatus) await requirePermission(me,'orders.update');\n  if (hasAssignee) await requirePermission(me,'orders.assign');\n  if (hasStatus && !states.includes(body.status)) {
+  if (hasStatus) await requirePermission(me,'orders.update');\n  if (hasAssignee) await requirePermission(me,'orders.assign');\n  if (hasStatus) await requirePermission(me,'orders.update');
+  if (hasAssignee) await requirePermission(me,'orders.assign');
+  if (hasStatus && !states.includes(body.status)) {
     return res.status(400).json({ error: 'Estado inválido.' });
   }
   if (hasAssignee && !isAdmin) {
