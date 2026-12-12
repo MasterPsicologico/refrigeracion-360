@@ -18,6 +18,7 @@ const routes = [
   ["/api/technicians", () => import("../server/api/technicians/index.js")],
   ["/api/technicians/recommendations", () => import("../server/api/technicians/recommendations.js")],
   ["/api/users", () => import("../server/api/users/index.js")],
+  ["/api/users/avatar", () => import("../server/api/users/avatar.js")],
   ["/api/whatsapp/conversations", () => import("../server/api/whatsapp/conversations.js")],
   ["/api/whatsapp/interactive-send", () => import("../server/api/whatsapp/interactive-send.js")],
   ["/api/whatsapp/send", () => import("../server/api/whatsapp/send.js")],
