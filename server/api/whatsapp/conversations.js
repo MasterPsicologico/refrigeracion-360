@@ -1,12 +1,12 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 
 export default handler(async (req, res) => {
   if (!only(req, res, 'GET')) return;
   await ensureSchema();
   const user = await requireUser(req);
-  await admin(user);
+  await requirePermission(user,'whatsapp.view');
 
   const search = typeof req.query?.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query?.limit, 10) || 50));
