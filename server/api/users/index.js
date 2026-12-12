@@ -166,34 +166,22 @@ export default handler(async (req, res) => {
     if (has('active')) updates.push('account');
     let updated;
     await sql.begin(async tx => {
-      const [saved] = await tx`
-        update users set
-          full_name = case when ${has('full_name')} then ${has('full_name') ? body.full_name.trim() : null} else full_name end,
-          date_of_birth = case when ${has('date_of_birth')} then ${has('date_of_birth') ? (body.date_of_birth || null) : null}::date else date_of_birth end,
-          employment_start_date = case when ${has('employment_start_date')} then ${has('employment_start_date') ? (body.employment_start_date || null) : null}::date else employment_start_date end,
-          password_hash = case when ${has('password')} then ${has('password') ? await bcrypt.hash(body.password,12) : null} else password_hash end,
-          active = case when ${has('active')} then ${has('active') ? body.active : null} else active end,
-          deleted_at = case when ${has('active')} and ${has('active') ? body.active : true} then null
-            when ${has('active')} and ${has('active') ? !body.active : false} then now()
-            else deleted_at end
-        where id=${userId} and organization_id=${me.organization_id}
-        returning id,username,full_name,role,active,created_at,
-          to_char(date_of_birth,'YYYY-MM-DD') as date_of_birth,
-          to_char(employment_start_date,'YYYY-MM-DD') as employment_start_date,
-          deleted_at
-      `;
-      if (!saved) throw Object.assign(new Error('No se pudo guardar el usuario. No se encontró dentro de la organización.'), { status:404 });
-      if (has('date_of_birth') && (saved.date_of_birth || '') !== (body.date_of_birth || '')) {
-        throw new Error('La fecha de nacimiento no quedó guardada correctamente. Intenta nuevamente.');
+      if (has('full_name')) await tx`update users set full_name=${body.full_name.trim()} where id=${userId} and organization_id=${me.organization_id}`;
+      if (has('date_of_birth') && has('employment_start_date')) {
+        await tx`update users set date_of_birth=${body.date_of_birth || null}::date, employment_start_date=${body.employment_start_date || null}::date where id=${userId} and organization_id=${me.organization_id}`;
+      } else if (has('date_of_birth')) {
+        await tx`update users set date_of_birth=${body.date_of_birth || null}::date where id=${userId} and organization_id=${me.organization_id}`;
+      } else if (has('employment_start_date')) {
+        await tx`update users set employment_start_date=${body.employment_start_date || null}::date where id=${userId} and organization_id=${me.organization_id}`;
       }
-      if (has('employment_start_date') && (saved.employment_start_date || '') !== (body.employment_start_date || '')) {
-        throw new Error('La fecha de inicio laboral no quedó guardada correctamente. Intenta nuevamente.');
-      }
-      updated = saved;
-      for (const type of updates) {
-        await tx`insert into user_activity(organization_id,user_id,actor_id,event_type,details)
-          values(${me.organization_id},${userId},${me.id},${type==='password'?'password_reset':type==='account'?'account_status_changed':'profile_updated'},${tx.json({fields:updates,active:has('active')?body.active:target.active})})`;
-      }
+      if (has('password')) { const passwordHash=await bcrypt.hash(body.password,12); await tx`update users set password_hash=${passwordHash} where id=${userId} and organization_id=${me.organization_id}`; }
+      if (has('active')) await tx`update users set active=${body.active}, deleted_at=case when ${body.active} then null else now() end where id=${userId} and organization_id=${me.organization_id}`;
+      const [saved]=await tx`select id,username,full_name,role,active,created_at,to_char(date_of_birth,'YYYY-MM-DD') as date_of_birth,to_char(employment_start_date,'YYYY-MM-DD') as employment_start_date,deleted_at from users where id=${userId} and organization_id=${me.organization_id}`;
+      if (!saved) throw Object.assign(new Error('No se pudo guardar el usuario. No se encontró dentro de la organización.'),{status:404});
+      if (has('date_of_birth') && (saved.date_of_birth||'') !== (body.date_of_birth||'')) throw new Error('La fecha de nacimiento no quedó guardada correctamente.');
+      if (has('employment_start_date') && (saved.employment_start_date||'') !== (body.employment_start_date||'')) throw new Error('La fecha de inicio laboral no quedó guardada correctamente.');
+      updated=saved;
+      for (const type of updates) await tx`insert into user_activity(organization_id,user_id,actor_id,event_type,details) values(${me.organization_id},${userId},${me.id},${type==='password'?'password_reset':type==='account'?'account_status_changed':'profile_updated'},${tx.json({fields:updates,active:has('active')?body.active:target.active})})`;
     });
     return res.json({ user:updated, message:has('password')?'Contraseña restablecida.':'Perfil actualizado.' });
   }
