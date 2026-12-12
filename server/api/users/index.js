@@ -1,6 +1,6 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 import bcrypt from 'bcryptjs';
 
 const validDate = value => value === null || value === '' || (typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + 'T00:00:00Z')));
