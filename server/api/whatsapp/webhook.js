@@ -30,7 +30,7 @@ function interactiveReplyId(message) {
 
 async function sendBotMessage(sql, conversationId, phone, phoneId, version, token, message) {
   const [saved] = await sql`insert into whatsapp_messages(conversation_id,direction,message_type,body,delivery_status,payload)
-    values(${conversationId},'outbound',${message.type||'text'},${message.body?.text||'Menú de servicios'},'sending',${sql.json({source:'service_catalog_bot',message})}) returning id`;
+    values(${conversationId},'outbound',${message.type||'text'},${message.text?.body||message.interactive?.body?.text||'Menú de servicios'},'sending',${sql.json({source:'service_catalog_bot',message})}) returning id`;
   try {
     const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
       method:'POST', headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
