@@ -12,6 +12,8 @@ export default handler(async (req, res) => {
         (select max(h.created_at) from order_history h where h.order_id = o.id) as last_activity_at
       from service_orders o
       left join users u on u.id = o.assigned_to
+      left join service_catalog sc on sc.organization_id = o.organization_id
+        and (sc.id = o.service_id or (o.service_id is null and sc.slug = o.service_slug))
       where o.organization_id = ${me.organization_id}
         and (${me.role !== 'technician'} or o.assigned_to = ${me.id})
       order by o.created_at desc
