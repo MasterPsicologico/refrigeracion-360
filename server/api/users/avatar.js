@@ -1,6 +1,6 @@
-import { ensureSchema } from '../../_lib/schema.js';
-import { db } from '../../_lib/db.js';
-import { handler, requireUser, admin } from '../../_lib/auth.js';
+import { ensureSchema } from '../_lib/schema.js';
+import { db } from '../_lib/db.js';
+import { handler, requireUser, admin } from '../_lib/auth.js';
 
 const MAX_BYTES=2*1024*1024;
 export default handler(async(req,res)=>{
