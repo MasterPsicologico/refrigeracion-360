@@ -1,5 +1,5 @@
 const WINDOWS = new Set(['08:00-12:00','12:00-16:00','16:00-19:00']);
-const dateOk = value => {
+export const isValidAppointmentDate = value => {
   if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || ''))) return false;
   const d = new Date(String(value) + 'T00:00:00.000Z');
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0,10) === value;
@@ -16,7 +16,7 @@ export async function queueAppointmentNotice(tx, { organizationId, orderId, conv
 
 export async function proposeAppointment(tx, { organizationId, orderId, actor, date, timeWindow, userId = null, conversationId = null }) {
   if (!['technician','admin','customer'].includes(actor)) throw Object.assign(new Error('Actor de programación inválido.'),{status:400});
-  if (!dateOk(date) || !WINDOWS.has(timeWindow)) throw Object.assign(new Error('Fecha o franja horaria inválida.'),{status:400});
+  if (!isValidAppointmentDate(date) || new Date(date+'T00:00:00Z').getTime() < new Date(new Date().toISOString().slice(0,10)+'T00:00:00Z').getTime() || !WINDOWS.has(timeWindow)) throw Object.assign(new Error('Fecha o franja horaria inválida.'),{status:400});
   const [order] = await tx`select id,phone,customer_name,assigned_to from service_orders where id=${orderId} and organization_id=${organizationId} for update`;
   if (!order) throw Object.assign(new Error('Orden no encontrada.'),{status:404});
   if (actor === 'technician' && !order.assigned_to) throw Object.assign(new Error('La orden debe estar asignada antes de proponer una cita.'),{status:409});
@@ -79,10 +79,10 @@ export async function respondAppointment(tx, { organizationId, proposalId, actor
   return { ...proposal,state:nextState,confirmed };
 }
 
-export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
+export async function sendMetaMessage({ fetchImpl = fetch, version, phoneNumberId, token, payload }) {\n  const response=await fetchImpl('https://graph.facebook.com/'+version+'/'+phoneNumberId+'/messages',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});\n  const result=await response.json().catch(()=>({}));\n  if(!response.ok) throw new Error(result.error?.message||'Meta rechazó la notificación');\n  return result;\n}\n\nexport async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
   const token=process.env.WHATSAPP_ACCESS_TOKEN, version=process.env.WHATSAPP_API_VERSION;
   if (!token || !version) return {sent:0,skipped:0,reason:'WhatsApp API no configurada'};
-  const rows=await sql`select n.*,c.phone_number_id,c.waba_id,w.last_inbound_at,cu.whatsapp_service_consent
+  const rows=await sql`select n.*,c.phone_number_id,c.waba_id,w.last_inbound_at,cu.whatsapp_service_consent,coalesce(n.conversation_id,w.id) as resolved_conversation_id
     from notification_outbox n
     left join whatsapp_conversations w on w.organization_id=n.organization_id and (w.id=n.conversation_id or w.related_order_id=n.order_id)
     join whatsapp_business_accounts c on c.organization_id=n.organization_id and c.active=true
