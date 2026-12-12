@@ -32,7 +32,7 @@ export default handler(async (req, res) => {
   }
 
   if (!only(req, res, 'PATCH')) return;
-  await admin(user);
+  await requirePermission(user,'whatsapp.manage');
   const [ownedConversation] = await sql`
     select id from whatsapp_conversations
     where id=${id} and organization_id=${user.organization_id}
