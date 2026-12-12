@@ -1,26 +1,53 @@
 name: Production build verification
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
 permissions:
   contents: read
+
 jobs:
   production-build:
+    name: Production safety gate (no deployment)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-      - run: npm install --no-audit --no-fund
-      - name: Verify syntax, audit, tests and frontend build
+          node-version: 22
+      - name: Install application dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check API syntax
         run: |
           node --check api/index.js
           find server/api -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Run structural audit and unit tests
+        run: |
           npm run audit:routes
           npm test
-          npm run build
+      - name: Read-only repair diagnosis
+        run: npm run repair:diagnose
+      - name: Production frontend build
+        run: npm run build
+      - name: Install isolated browser-test runner
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test
+      - name: Install Chromium for visual smoke tests
+        run: npx playwright install --with-deps chromium
+      - name: Run browser and responsive visual checks
+        run: npx playwright test
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: refrigeracion-360-production-browser-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
