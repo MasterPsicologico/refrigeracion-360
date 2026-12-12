@@ -1016,3 +1016,21 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 .mobile-category-label{display:none}@media(max-width:800px){.mobile-category-label{display:inline-flex;margin-top:6px;max-width:100%;white-space:normal}}
 
 .order[class*="order-service-"]{border-left:5px solid var(--order-service-color,#94a3b8)}.order-category-label{border-color:color-mix(in srgb,var(--order-service-color,#94a3b8) 24%,white);background:color-mix(in srgb,var(--order-service-color,#94a3b8) 10%,white);color:color-mix(in srgb,var(--order-service-color,#94a3b8) 75%,#16354b)}
+
+
+/* Bilateral appointment workflow */
+.appointment-tools{width:100%;margin-top:12px;border-top:1px solid var(--line,#e2e8f0);padding-top:8px}
+.appointment-toggle{width:100%;text-align:left}
+.appointment-panel{display:grid;gap:12px;padding:12px;margin-top:8px;border:1px solid var(--line,#dbe4ea);border-radius:14px;background:var(--panel-soft,#f8fafc)}
+.appointment-panel>p{margin:0;color:var(--muted,#64748b);font-size:12px;line-height:1.5}
+.appointment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.appointment-form label{display:grid;gap:5px;font-size:12px;font-weight:650;color:var(--text,#334155)}
+.appointment-form input,.appointment-form select{min-width:0;width:100%;padding:10px;border:1px solid var(--line,#cbd5e1);border-radius:9px;background:var(--surface,#fff);color:inherit;font:inherit}
+.appointment-form button{grid-column:1/-1;justify-self:start}
+.appointment-list{display:grid;gap:8px}
+.appointment-proposal{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--line,#e2e8f0);border-radius:10px;background:var(--surface,#fff)}
+.appointment-proposal>div:first-child{display:grid;gap:4px;min-width:0}
+.appointment-proposal small{font-size:11px;color:var(--muted,#64748b)}
+.appointment-actions{display:flex;gap:6px;flex-wrap:wrap}
+.appointment-actions button{padding:7px 10px;font-size:12px}
+@media(max-width:620px){.appointment-form{grid-template-columns:1fr}.appointment-form button{width:100%}.appointment-proposal{align-items:flex-start;flex-direction:column}.appointment-actions{width:100%}.appointment-actions button{flex:1}}
