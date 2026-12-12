@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  INTAKE_FIELDS, INTAKE_PROMPTS, nextIntakeField, advanceIntake,
+  SCHEDULE_STATES, proposeSchedule, respondToSchedule, maySendProactiveWhatsApp
+} from '../server/api/_lib/omnichannel-workflow.js';
+
+test('la solicitud compartida exige todos los datos mínimos y avanza un campo a la vez',()=>{
+  assert.equal(nextIntakeField({}), 'service_slug');
+  const first=advanceIntake({},'service_slug','reparacion-neveras');
+  assert.equal(first.next_field,'equipment');
+  assert.equal(first.prompt,INTAKE_PROMPTS.equipment);
+  let data=first.data;
+  for(const field of INTAKE_FIELDS.slice(1)) data=advanceIntake(data,field,'respuesta de prueba').data;
+  assert.equal(nextIntakeField(data),null);
+});
+
+test('no permite respuestas vacías ni campos desconocidos',()=>{
+  assert.throws(()=>advanceIntake({},'unknown','x'));
+  assert.throws(()=>advanceIntake({},'city','  '));
+});
+
+test('si el técnico propone otra fecha, el cliente debe aceptarla expresamente',()=>{
+  const proposal=proposeSchedule({actor:'technician',date:'2026-12-16',time_window:'09:00-11:00',current_state:SCHEDULE_STATES.REQUESTED});
+  assert.equal(proposal.state,SCHEDULE_STATES.WAITING_CUSTOMER);
+  assert.throws(()=>respondToSchedule(proposal,{actor:'technician',accepted:true}));
+  const accepted=respondToSchedule(proposal,{actor:'customer',accepted:true});
+  assert.equal(accepted.state,SCHEDULE_STATES.WAITING_TECHNICIAN);
+  assert.equal(accepted.confirmed_at,null);
+  const confirmed=respondToSchedule(accepted,{actor:'technician',accepted:true});
+  assert.equal(confirmed.state,SCHEDULE_STATES.CONFIRMED);
+  assert.ok(confirmed.confirmed_at);
+});
+
+test('un rechazo nunca confirma la cita y devuelve el caso a gestión',()=>{
+  const proposal=proposeSchedule({actor:'technician',date:'2026-12-16',time_window:'09:00-11:00',current_state:SCHEDULE_STATES.REQUESTED});
+  const rejected=respondToSchedule(proposal,{actor:'customer',accepted:false});
+  assert.equal(rejected.state,SCHEDULE_STATES.NEEDS_ADMIN);
+  assert.equal(rejected.confirmed_at,null);
+});
+
+test('los mensajes proactivos requieren consentimiento y ventana o plantilla aprobada',()=>{
+  assert.equal(maySendProactiveWhatsApp({consent:false,templateApproved:true,withinServiceWindow:false}),false);
+  assert.equal(maySendProactiveWhatsApp({consent:true,templateApproved:false,withinServiceWindow:false}),false);
+  assert.equal(maySendProactiveWhatsApp({consent:true,templateApproved:true,withinServiceWindow:false}),true);
+  assert.equal(maySendProactiveWhatsApp({consent:true,templateApproved:false,withinServiceWindow:true}),true);
+});
