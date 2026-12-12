@@ -8,7 +8,7 @@ export default handler(async (req, res) => {
   if (req.method === 'GET') {
     await requirePermission(me,'orders.view');
     const rows = await db()`
-      select o.*, u.full_name as assigned_to_name,
+      select o.*, u.full_name as assigned_to_name, sc.name as service_name, sc.color as service_color, sc.icon as service_icon,
         (select max(h.created_at) from order_history h where h.order_id = o.id) as last_activity_at
       from service_orders o
       left join users u on u.id = o.assigned_to
