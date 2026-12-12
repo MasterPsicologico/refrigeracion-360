@@ -230,6 +230,16 @@ export default async function handler(req, res) {
                 await sql`update customers set whatsapp_service_consent=false,updated_at=now()
                   where organization_id=${account.organization_id} and phone_e164=${phone}`;
                 try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Listo. Desactivamos las notificaciones proactivas por WhatsApp. Puedes seguir escribiéndonos cuando necesites atención.'}}); } catch(error) { console.warn('Consent opt-out confirmation failed:',error.message); }
+              } else if (state?.related_order_id && selectedReply.startsWith('appointment:')) {
+                const [,action,proposalId]=selectedReply.split(':');
+                if(action==='counter'){
+                  try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Escribe PROPONER seguido de la fecha y franja, por ejemplo: PROPONER 2026-12-18 08:00-12:00. Tu propuesta no quedará confirmada hasta que el técnico la acepte.'}}); } catch(error) { console.warn('Counterproposal instructions failed:',error.message); }
+                } else if(['accept','reject'].includes(action) && proposalId){
+                  const result=await sql.begin(tx=>respondAppointment(tx,{organizationId:account.organization_id,proposalId,actor:'customer',action,conversationId:conversation.id}));
+                  await dispatchPendingNotifications(sql);
+                  const reply=result.confirmed?'¡Perfecto! La cita quedó confirmada por ambas partes.':result.state==='needs_admin'?'Gracias por avisarnos. El equipo revisará otra fecha y te contactará.':'Recibimos tu aceptación. Falta la confirmación final del técnico.';
+                  try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:reply}}); } catch(error) { console.warn('Interactive appointment response failed:',error.message); }
+                }
               } else if (state?.related_order_id && /^(ACEPTAR|RECHAZAR)$/i.test(incoming)) {
                 const [pendingProposal]=await sql`select id from appointment_proposals where organization_id=${account.organization_id}
                   and order_id=${state.related_order_id} and state='waiting_customer' and expires_at>now()
