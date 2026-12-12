@@ -114,7 +114,7 @@ El cliente paga directamente al negocio vendedor o a un técnico expresamente au
 
 El QR de Nequi Negocios y sus tarifas/condiciones deben confirmarse con Nequi antes de operar. La gratuidad de un QR no significa que toda operación de recaudo de terceros esté autorizada ni que una plataforma pueda utilizar una cuenta personal como cuenta concentradora.
 
-Alcance de software: el módulo de QR, medios de pago, conciliación y liquidaciones está planeado y no debe anunciarse como implementado hasta que exista código, pruebas y habilitación real.
+Alcance de software: el módulo de pagos directos está implementado en la rama de desarrollo `feature/direct-ally-payments`: perfil QR por aliado, visualización del QR en seguimiento público para aliados aprobados con orden terminada, reporte de cobro con separación de mano de obra y repuestos, verificación administrativa, cálculo del 5% sobre mano de obra y registro de liquidaciones semanales. No hay integración API con Nequi ni verificación bancaria automática. La habilitación en producción requiere revisión, despliegue, migración aditiva y pruebas E2E.
 
 ## 8. Factura, constancia y garantía: no son el mismo documento
 
@@ -201,7 +201,7 @@ No se debe registrar el total de ventas de todos los negocios como ingreso de la
 
 **Parcial o requiere configuración real:** WhatsApp con Meta, roles y permisos finos, despliegue, datos de producción y pruebas end-to-end.
 
-**Planeado, no debe anunciarse como disponible:** QR y medios de pago, carga de comprobantes y conciliación, liquidaciones, factura electrónica DIAN multiempresa, ERP de doble partida, declaraciones, constancia PDF y gestión integral de garantías.
+**Pendiente:** integración bancaria/Nequi por API (si el proveedor la autoriza), conciliación bancaria automática, carga y verificación automatizada de comprobantes, factura electrónica DIAN multiempresa, ERP de doble partida, declaraciones, constancia PDF y gestión integral de garantías. El módulo directo de QR y liquidaciones ya está en la rama de desarrollo, sujeto a revisión y despliegue.
 
 ## 14. Regla para futuras versiones del producto
 
