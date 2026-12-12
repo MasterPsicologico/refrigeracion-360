@@ -63,6 +63,7 @@ test('customer WhatsApp flow supports explicit consent, opt-out, accept, reject 
   for(const marker of ['ACEPTO NOTIFICACIONES','BAJA NOTIFICACIONES','appointment_proposals','respondAppointment','proposeAppointment','dispatchPendingNotifications','PROPONER\s+']) {
     assert.ok(webhook.includes(marker),marker);
   }
+  assert.match(webhook,/PROPONER\\s+/);
 });
 
 test('notifications enforce the WhatsApp service window or explicit consent plus approved template',async()=>{
