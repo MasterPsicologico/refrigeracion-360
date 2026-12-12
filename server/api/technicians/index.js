@@ -78,7 +78,7 @@ export default handler(async(req,res)=>{
    return res.status(201).json({ok:true});
   }
   if(action==='add_certification'){
-   if(me.role!=='technician') await admin(me);
+   if(me.role!=='technician') await requirePermission(me,'allies.manage');
    const userId=me.role==='technician'?me.id:(body.user_id||'');
    if(!userId||!validText(body.name,160)||!body.name.trim()||!validText(body.issuer||'',160)||!validText(body.evidence_url||'',1000))return res.status(400).json({error:'Datos de certificación inválidos.'});
    const [target]=await sql`select id from users where id=${userId} and organization_id=${me.organization_id} and role='technician'`;
@@ -89,7 +89,7 @@ export default handler(async(req,res)=>{
   return res.status(400).json({error:'Acción no reconocida.'});
  }
  if(req.method==='PATCH'){
-  await admin(me);
+  await requirePermission(me,'allies.manage');
   const body=req.body||{};
   if(body.action==='profile_status'){
    if(!body.user_id||!['approved','pending_review','suspended'].includes(body.status))return res.status(400).json({error:'Estado de perfil inválido.'});
