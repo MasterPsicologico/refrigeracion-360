@@ -2,11 +2,29 @@ import { createHash } from 'node:crypto';
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { handler, only } from '../_lib/auth.js';
+import { proposeAppointment, respondAppointment, dispatchPendingNotifications } from '../_lib/appointment-service.js';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 export default handler(async (req, res) => {
-  if (!only(req, res, 'GET')) return;
   await ensureSchema();
+  const sql=db();
+  if(req.method==='POST'){
+    const body=req.body||{};
+    const token=typeof body.token==='string'?body.token:'';
+    if(token.length<30||token.length>100)return res.status(400).json({error:'Código de seguimiento inválido.'});
+    const [order]=await sql`select id,organization_id,phone from service_orders where tracking_token_hash=${hash(token)} limit 1`;
+    if(!order)return res.status(404).json({error:'No encontramos una solicitud con ese enlace de seguimiento.'});
+    const [conversation]=await sql`select id from whatsapp_conversations where organization_id=${order.organization_id} and related_order_id=${order.id} order by updated_at desc limit 1`;
+    let result;
+    if(body.action==='respond'){
+      result=await sql.begin(tx=>respondAppointment(tx,{organizationId:order.organization_id,orderId:order.id,proposalId:body.proposal_id,actor:'customer',action:body.response,conversationId:conversation?.id||null}));
+    }else if(body.action==='propose'){
+      result=await sql.begin(tx=>proposeAppointment(tx,{organizationId:order.organization_id,orderId:order.id,actor:'customer',date:body.date,timeWindow:body.time_window,conversationId:conversation?.id||null}));
+    }else return res.status(400).json({error:'Acción de programación inválida.'});
+    const delivery=await dispatchPendingNotifications(sql);
+    return res.json({result,delivery});
+  }
+  if (!only(req, res, 'GET')) return;
   const token = typeof req.query.token === 'string' ? req.query.token : '';
   if (token.length < 30 || token.length > 100) return res.status(400).json({ error: 'Código de seguimiento inválido.' });
   const [order] = await db()`
@@ -24,5 +42,8 @@ export default handler(async (req, res) => {
     select case when event_type = 'created' then 'Solicitud recibida' when event_type = 'assignment' then 'Técnico asignado: ' || coalesce(details->>'technician_name','pendiente de confirmar') when event_type = 'status' then 'Estado: ' || status when event_type = 'evidence' then 'Evidencia fotográfica adjunta' when event_type = 'schedule_requested' then 'Preferencia de visita: ' || coalesce(details->>'preferred_date','') || ' · ' || coalesce(details->>'preferred_time_window','') else event_type end as status, created_at from order_history where order_id = ${order.id} order by created_at asc
   `;
   const attachments = await db()`select id,file_name,content_type,file_size,source,created_at from order_attachments where order_id = ${order.id} order by created_at desc`;
-  res.json({ request: { ...order, can_review: ['Terminado','Pagado'].includes(order.status) && Boolean(order.assigned_to) && !order.review_submitted, code: 'R360-' + order.id.slice(0, 8).toUpperCase(), payment_qr: order.status === 'Terminado' && !order.payment_status && order.payment_qr_base64 && order.payment_holder_name ? `data:${order.payment_qr_type};base64,${order.payment_qr_base64}` : null }, history, attachments });
+  const [appointment] = await db()`select id,proposed_by,proposed_date,time_window,state,expires_at,customer_accepted_at,technician_accepted_at
+    from appointment_proposals where organization_id=(select organization_id from service_orders where id=${order.id})
+      and order_id=${order.id} order by created_at desc limit 1`;
+  res.json({ appointment: appointment||null, request: { ...order, can_review: ['Terminado','Pagado'].includes(order.status) && Boolean(order.assigned_to) && !order.review_submitted, code: 'R360-' + order.id.slice(0, 8).toUpperCase(), payment_qr: order.status === 'Terminado' && !order.payment_status && order.payment_qr_base64 && order.payment_holder_name ? `data:${order.payment_qr_type};base64,${order.payment_qr_base64}` : null }, history, attachments });
 });
