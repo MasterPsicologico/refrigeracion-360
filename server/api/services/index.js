@@ -1,6 +1,6 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, only } from '../_lib/auth.js';
 
 const clean=(value,max=500)=>typeof value==='string'?value.trim().slice(0,max):'';
 const slugOk=value=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
@@ -20,7 +20,7 @@ export default handler(async(req,res)=>{
   const services=await sql`select id,slug,name,short_name,description,equipment,service_type,icon,color,active,landing_enabled,whatsapp_enabled,sort_order from service_catalog where organization_id=${org.id} and active=true and archived=false and landing_enabled=true order by sort_order,name`;
   return res.status(200).json({services});
  }
- const user=await requireUser(req);await admin(user);
+ const user=await requireUser(req);if(user.role!=='owner')throw Object.assign(new Error('Solo el propietario principal puede administrar el catálogo.'),{status:403});
  if(req.method==='POST'){
   const b=req.body||{},slug=clean(b.slug,80),name=clean(b.name,120),short=clean(b.short_name,60);
   if(!slugOk(slug)||name.length<3||short.length<2)return res.status(400).json({error:'Indica un nombre y un identificador URL válido (minúsculas y guiones).'});
