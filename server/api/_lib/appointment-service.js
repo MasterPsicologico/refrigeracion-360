@@ -120,7 +120,13 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
       ? 'Refrigeración 360: la propuesta no fue aceptada. Nuestro equipo revisará la programación.'
       : 'Refrigeración 360: recibimos tu respuesta sobre la programación.';
     const payload=withinWindow
-      ? {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'text',text:{body:textBody}}
+      ? (p.kind==='appointment_proposed'
+        ? {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'interactive',interactive:{type:'button',body:{text:textBody},action:{buttons:[
+            {type:'reply',reply:{id:'appointment:accept:'+p.proposal_id,title:'Aceptar'}},
+            {type:'reply',reply:{id:'appointment:counter:'+p.proposal_id,title:'Proponer otro horario'}},
+            {type:'reply',reply:{id:'appointment:reject:'+p.proposal_id,title:'Rechazar'}}
+          ]}}}
+        : {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'text',text:{body:textBody}})
       : {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'template',template:{name:template,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE||'es_CO'},components:[{type:'body',parameters:[{type:'text',text:String(p.customer_name||'cliente')},{type:'text',text:String(p.date||'por confirmar')},{type:'text',text:String(p.time_window||'por confirmar')}]}]}};
     try {
       const result=await sendMetaMessage({version,phoneNumberId:row.phone_number_id,token,payload});
