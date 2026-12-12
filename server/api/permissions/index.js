@@ -1,15 +1,15 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
-import { handler, requireUser, only } from '../_lib/auth.js';
+import { handler, requireUser, only, requirePermission } from '../_lib/auth.js';
 import { PERMISSIONS, ROLES, ROLE_LABELS, DEFAULT_PERMISSIONS } from '../_lib/permissions.js';
 
 export default handler(async (req,res) => {
   await ensureSchema();
   const me = await requireUser(req);
-  if (me.role !== 'owner') return res.status(403).json({error:'Solo el propietario puede configurar los permisos de la organización.'});
   const sql = db();
 
   if (req.method === 'GET') {
+    await requirePermission(me,'team.view');
     const [roleRows, overrideRows, users] = await Promise.all([
       sql`select role,permission_key,allowed from role_permissions where organization_id=${me.organization_id} order by role,permission_key`,
       sql`select user_id,permission_key,allowed from user_permission_overrides where organization_id=${me.organization_id} order by user_id,permission_key`,
@@ -31,6 +31,7 @@ export default handler(async (req,res) => {
   }
 
   if (!only(req,res,'PATCH')) return;
+  if (me.role !== 'owner') return res.status(403).json({error:'Solo el propietario puede guardar cambios de permisos.'});
   const body = req.body || {};
   const validKeys = new Set(PERMISSIONS.map(p=>p.key));
   if (body.target === 'role') {
