@@ -41,7 +41,7 @@ export async function respondAppointment(tx, { organizationId, proposalId, actor
   if (!['customer','technician','admin'].includes(actor) || !['accept','reject'].includes(action)) throw Object.assign(new Error('Respuesta de cita inválida.'),{status:400});
   const [proposal] = await tx`select p.*,o.phone,o.customer_name,o.assigned_to from appointment_proposals p
     join service_orders o on o.id=p.order_id and o.organization_id=p.organization_id
-    where p.id=${proposalId} and p.organization_id=${organizationId} for update of p,o`;
+    where p.id=${proposalId} and p.organization_id=${organizationId} and (${arguments[0]?.orderId ?? null}::uuid is null or p.order_id=${arguments[0]?.orderId ?? null}) for update of p,o`;
   if (!proposal) throw Object.assign(new Error('Propuesta no encontrada.'),{status:404});
   if (!['waiting_customer','waiting_technician'].includes(proposal.state) || new Date(proposal.expires_at).getTime()<=Date.now()) {
     if (proposal.state==='waiting_customer'||proposal.state==='waiting_technician') await tx`update appointment_proposals set state='expired',updated_at=now() where id=${proposal.id}`;
@@ -123,7 +123,7 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
       ? (p.kind==='appointment_proposed'
         ? {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'interactive',interactive:{type:'button',body:{text:textBody},action:{buttons:[
             {type:'reply',reply:{id:'appointment:accept:'+p.proposal_id,title:'Aceptar'}},
-            {type:'reply',reply:{id:'appointment:counter:'+p.proposal_id,title:'Proponer otro horario'}},
+            {type:'reply',reply:{id:'appointment:counter:'+p.proposal_id,title:'Cambiar horario'}},
             {type:'reply',reply:{id:'appointment:reject:'+p.proposal_id,title:'Rechazar'}}
           ]}}}
         : {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'text',text:{body:textBody}})
@@ -132,7 +132,7 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
       const result=await sendMetaMessage({version,phoneNumberId:row.phone_number_id,token,payload});
       if(row.resolved_conversation_id){
         await sql`insert into whatsapp_messages(conversation_id,external_message_id,direction,message_type,body,delivery_status,payload,sent_at)
-          values(${row.resolved_conversation_id},${result.messages?.[0]?.id||null},'outbound',${payload.type},${payload.text?.body||('Plantilla: '+payload.template?.name)},'sent',${sql.json({source:'notification_outbox',outbox_id:row.id,payload})},now())`;
+          values(${row.resolved_conversation_id},${result.messages?.[0]?.id||null},'outbound',${payload.type},${payload.text?.body||payload.interactive?.body?.text||('Plantilla: '+payload.template?.name)},'sent',${sql.json({source:'notification_outbox',outbox_id:row.id,payload})},now())`;
       }
       await sql`update notification_outbox set status='sent',sent_at=now(),last_error=null where id=${row.id}`;
       sent++;
