@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 
 test("el asistente de reparación funciona en modo de solo lectura", () => {
@@ -16,13 +17,8 @@ test("el asistente de reparación funciona en modo de solo lectura", () => {
 });
 
 test("la puerta de compilación y los controles de pruebas existen", () => {
-  const pkg = JSON.parse((awaitImport("node:fs")).readFileSync("package.json", "utf8"));
+  const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
   assert.match(pkg.scripts.build, /ci-audit\.mjs/);
   assert.match(pkg.scripts.build, /vite build/);
   assert.match(pkg.scripts.test, /node --test/);
 });
-function awaitImport(name) { return requireShim(name); }
-function requireShim(name) {
-  if (name === "node:fs") return { readFileSync: (awaitImportFs => awaitImportFs)("node:fs") };
-  throw new Error("Módulo no permitido");
-}
