@@ -22,3 +22,17 @@ test("la puerta de compilación y los controles de pruebas existen", () => {
   assert.match(pkg.scripts.build, /vite build/);
   assert.match(pkg.scripts.test, /node --test/);
 });
+
+test("los workflows mantienen la puerta de navegador y no dependen de un lockfile inexistente", () => {
+  const build = fs.readFileSync(".github/workflows/build.yml", "utf8");
+  const deploy = fs.readFileSync(".github/workflows/deploy.yml", "utf8");
+  const hasLockfile = fs.existsSync("package-lock.json") || fs.existsSync("npm-shrinkwrap.json") || fs.existsSync("yarn.lock");
+  if (!hasLockfile) {
+    assert.doesNotMatch(build, /cache:\\s*npm/, "build.yml no debe activar caché npm sin lockfile");
+    assert.doesNotMatch(deploy, /cache:\\s*npm/, "deploy.yml no debe activar caché npm sin lockfile");
+  }
+  assert.match(build, /npx playwright test/, "build.yml debe ejecutar las pruebas de navegador");
+  assert.match(deploy, /npx playwright test/, "deploy.yml debe ejecutar las pruebas de navegador");
+  assert.ok(fs.existsSync("playwright.config.mjs"));
+  assert.ok(fs.existsSync("tests/e2e/app.spec.mjs"));
+});
