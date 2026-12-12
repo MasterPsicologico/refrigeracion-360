@@ -60,7 +60,24 @@ test('schema persists proposals and idempotent notification events',async()=>{
 
 test('customer WhatsApp flow supports explicit consent, opt-out, accept, reject and counterproposal',async()=>{
   const webhook=await readFile(new URL('../server/api/whatsapp/webhook.js',import.meta.url),'utf8');
-  for(const marker of ['ACEPTO NOTIFICACIONES','BAJA NOTIFICACIONES','appointment_proposals','respondAppointment','proposeAppointment','dispatchPendingNotifications','PROPONER\\\\s+']) {
+  for(const marker of ['ACEPTO NOTIFICACIONES','BAJA NOTIFICACIONES','appointment_proposals','respondAppointment','proposeAppointment','dispatchPendingNotifications','PROPONER\\s+']) {
     assert.ok(webhook.includes(marker),marker);
   }
+});
+
+test('notifications enforce the WhatsApp service window or explicit consent plus approved template',async()=>{
+  const service=await readFile(new URL('../server/api/_lib/appointment-service.js',import.meta.url),'utf8');
+  assert.match(service,/last_inbound_at/);
+  assert.match(service,/whatsapp_service_consent && template/);
+  assert.match(service,/WHATSAPP_TEMPLATE_SCHEDULE_UPDATE/);
+  assert.match(service,/appointment:accept:/);
+  assert.match(service,/appointment:counter:/);
+  assert.match(service,/appointment:reject:/);
+});
+
+test('the appointment API is organization-scoped and requires assigned technician confirmation',async()=>{
+  const endpoint=await readFile(new URL('../server/api/orders/[id]/schedule.js',import.meta.url),'utf8');
+  assert.match(endpoint,/organization_id/);
+  assert.match(endpoint,/proposalOrder\.assigned_to!==me\.id/);
+  assert.match(endpoint,/La aceptación técnica debe realizarla el técnico asignado/);
 });
