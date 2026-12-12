@@ -7,7 +7,7 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 export default handler(async (req, res) => {
   if (!only(req, res, 'POST')) return;
   await ensureSchema();
-  const { customer_name, phone, address, city, equipment, service_type, description, service_slug, source_page, preferred_date, preferred_time_window } = req.body || {};
+  const { customer_name, phone, address, city, equipment, service_type, description, service_slug, source_page, preferred_date, preferred_time_window, whatsapp_service_consent } = req.body || {};
   const clean = (value,max=1200) => typeof value === 'string' ? value.trim().slice(0,max) : '';
   const name = clean(customer_name), contact = clean(phone), place = clean(address), town = clean(city,120), slug = clean(service_slug,80);
   const device = clean(equipment), kind = clean(service_type) || 'Reparación', problem = clean(description), preferredDate = clean(preferred_date,10), preferredWindow = clean(preferred_time_window,20);
@@ -40,10 +40,11 @@ export default handler(async (req, res) => {
       if (!lockedConversation || lockedConversation.related_order_id) return null;
     }
     const [customer] = await tx`insert into customers
-      (organization_id,full_name,phone_e164,address,source,updated_at)
-      values(${organization.id},${name},${phoneE164},${place},'web',now())
+      (organization_id,full_name,phone_e164,address,source,whatsapp_service_consent,updated_at)
+      values(${organization.id},${name},${phoneE164},${place},'web',${whatsapp_service_consent===true},now())
       on conflict(organization_id,phone_e164) do update
-        set full_name=excluded.full_name,address=excluded.address,updated_at=now()
+        set full_name=excluded.full_name,address=excluded.address,
+            whatsapp_service_consent=customers.whatsapp_service_consent or excluded.whatsapp_service_consent,updated_at=now()
       returning id`;
     const [order] = await tx`insert into service_orders
       (organization_id,customer_id,customer_name,phone,address,city,equipment,service_type,description,
