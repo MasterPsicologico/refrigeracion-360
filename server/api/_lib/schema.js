@@ -453,11 +453,11 @@ export async function ensureSchema() {
       await tx`create index if not exists role_permissions_lookup on role_permissions(organization_id,role,permission_key)`;
       await tx`create index if not exists user_permission_overrides_lookup on user_permission_overrides(organization_id,user_id,permission_key)`;
       const defaults = {
-        admin: ['orders.view','orders.create','orders.update','orders.assign','team.view','team.manage','whatsapp.view','whatsapp.reply','whatsapp.manage','allies.view','allies.manage','payments.view','payments.manage',''],
+        admin: ['orders.view','orders.create','orders.update','orders.assign','team.view','team.manage','whatsapp.view','whatsapp.reply','whatsapp.manage','allies.view','allies.manage','payments.view','payments.manage'],
         technician: ['orders.view','orders.update','payments.view'],
         customer: []
       };
-      const permissionKeys = ['orders.view','orders.create','orders.update','orders.assign','team.view','team.manage','whatsapp.view','whatsapp.reply','whatsapp.manage','allies.view','allies.manage','payments.view','payments.manage',''];
+      const permissionKeys = ['orders.view','orders.create','orders.update','orders.assign','team.view','team.manage','whatsapp.view','whatsapp.reply','whatsapp.manage','allies.view','allies.manage','payments.view','payments.manage'];
       const organizations = await tx`select id from organizations`;
       for (const org of organizations) {
         for (const role of ['admin','technician','customer']) {
