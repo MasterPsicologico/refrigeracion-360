@@ -1,7 +1,8 @@
+import { apiUrl } from '../lib/api-url.js';
 import React,{useEffect,useMemo,useState} from 'react';
 import {Award,MapPin,ShieldCheck,Star,CheckCircle2,Clock,Plus,RefreshCw,Users,ClipboardCheck,ExternalLink,Camera,BriefcaseBusiness,Save,ChevronDown,UserRound,Building2,RadioTower,Handshake,MessageCircle,Snowflake,Wrench,Send,FileBadge,AlertCircle,Check} from 'lucide-react';
 import './TechnicianNetwork.css';
-const api=async(path,options={})=>{const r=await fetch('/api'+path,{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible completar la operación');return d};
+const api=async(path,options={})=>{const r=await fetch(apiUrl('/api'+path),{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible completar la operación');return d};
 const levels={basic:'Básico',intermediate:'Intermedio',advanced:'Avanzado',expert:'Especialista'};
 const verification={declared:'Declarada',pending:'En evaluación',verified:'Verificada',rejected:'Requiere corrección'};
 const statusText={incomplete:'Perfil incompleto',pending_review:'En revisión',approved:'Aprobado',published:'Publicado',rejected:'Requiere ajustes'};
