@@ -1,8 +1,9 @@
+import { apiUrl } from '../lib/api-url.js';
 import React,{useEffect,useMemo,useState} from 'react';
 import {ShieldCheck,Users,Save,RefreshCw,LockKeyhole,UserRound,BriefcaseBusiness,CheckCircle2,AlertTriangle} from 'lucide-react';
 import './PermissionsManager.css';
 
-const request=async(method='GET',body)=>{const r=await fetch('/api/permissions',{method,credentials:'include',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const raw=await r.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{}if(!r.ok)throw new Error(data.error||'No se pudo cargar la configuración de permisos.');return data};
+const request=async(method='GET',body)=>{const r=await fetch(apiUrl('/api/permissions',{method,credentials:'include',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const raw=await r.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{}if(!r.ok)throw new Error(data.error||'No se pudo cargar la configuración de permisos.');return data};
 export default function PermissionsManager({user,onNotice,onError}){
  const [data,setData]=useState(null),[role,setRole]=useState('admin'),[selectedUser,setSelectedUser]=useState(''),[mode,setMode]=useState('role'),[roleDraft,setRoleDraft]=useState({}),[userDraft,setUserDraft]=useState({}),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
  const canManage=user?.role==='owner';
