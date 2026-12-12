@@ -32,6 +32,6 @@ test('la asignación manual también bloquea aliados no aprobados, ocupados, sin
 
 test('el panel permite administrar disponibilidad, capacidad y zonas adicionales',async()=>{
  const ui=await read('src/components/TechnicianNetwork.jsx');
- for(const control of ['availability_status','max_active_orders','add_coverage_zone','remove_coverage_zone','Zonas adicionales de cobertura','Puntuación'])assert.ok(ui.includes(control),control);
+ for(const control of ['availability_status','max_active_orders','add_coverage_zone','remove_coverage_zone','Zonas adicionales de cobertura','puntuación'])assert.ok(ui.includes(control),control);
  assert.match(ui,/c\.score/);
 });
