@@ -1,7 +1,9 @@
-# Los cambios al sistema de auditoría y al enrutador requieren revisión del propietario.
-# Para que esta protección sea obligatoria, activa en GitHub una regla para main
-# que exija aprobación de Code Owners antes de fusionar cambios.
-/.github/workflows/* @MasterPsicologico
-/.github/CODEOWNERS @MasterPsicologico
-/scripts/ci-audit.mjs @MasterPsicologico
-/api/index.js @MasterPsicologico
+# Cambios críticos: revisión del propietario. La obligatoriedad depende de reglas de rama en GitHub.
+ /.github/workflows/* @MasterPsicologico
+ /.github/CODEOWNERS @MasterPsicologico
+ /scripts/ci-audit.mjs @MasterPsicologico
+ /scripts/repair-assistant.mjs @MasterPsicologico
+ /tests/* @MasterPsicologico
+ /api/index.js @MasterPsicologico
+ /server/api/_lib/* @MasterPsicologico
+ /database/* @MasterPsicologico

@@ -1,20 +1,26 @@
-name: Build Refrigeracion 360
+name: Production build verification
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+permissions:
+  contents: read
 jobs:
-  build:
+  production-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install
-      - name: Validate API JavaScript syntax
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - name: Verify syntax, audit, tests and frontend build
         run: |
           node --check api/index.js
           find server/api -name '*.js' -print0 | xargs -0 -n1 node --check
-      - run: npm run build
+          npm run audit:routes
+          npm test
+          npm run build

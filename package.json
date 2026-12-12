@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "node scripts/ci-audit.mjs && vite build",
-    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test tests/*.test.mjs",
     "audit:routes": "node scripts/ci-audit.mjs",
-    "build:verified": "npm run build"
+    "repair:diagnose": "node scripts/repair-assistant.mjs",
+    "build": "node scripts/ci-audit.mjs && npm test && vite build",
+    "build:verified": "npm run build",
+    "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

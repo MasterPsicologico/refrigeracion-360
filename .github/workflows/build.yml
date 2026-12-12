@@ -1,19 +1,19 @@
-name: Build
+name: Build and Quality Gates
 
 on:
   push:
-    branches:
-      - main
-      - feature/whatsapp-inbox-crm
-      - feature/whatsapp-cloud-api
+    branches: [main, feature/whatsapp-inbox-crm, feature/whatsapp-cloud-api]
   pull_request:
-    branches:
-      - main
-      - feature/whatsapp-cloud-api
+    branches: [main, feature/whatsapp-cloud-api]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  quality-gates:
+    name: Audit, tests and production build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -21,13 +21,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Immutable route and dependency audit
-        run: node scripts/ci-audit.mjs
+      - name: Audit frontend and API structure
+        run: npm run audit:routes
+      - name: Test repair safety controls
+        run: npm test
       - name: Check API syntax
         run: |
           node --check api/index.js
           find server/api -name '*.js' -print0 | xargs -0 -n1 node --check
-      - name: Build frontend
+      - name: Diagnose repair candidates (read-only)
+        run: npm run repair:diagnose
+      - name: Production build
         run: npm run build

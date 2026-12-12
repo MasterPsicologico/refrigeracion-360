@@ -5,7 +5,6 @@ const root = process.cwd();
 const errors = [];
 const exists = (file) => fs.existsSync(path.join(root, file));
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-
 function walk(dir) {
   const absolute = path.join(root, dir);
   if (!fs.existsSync(absolute)) return [];
@@ -15,77 +14,57 @@ function walk(dir) {
     return entry.isFile() ? [relative] : [];
   });
 }
-
 function resolveRelative(from, specifier) {
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(from), specifier));
-  const candidates = [base, base + ".js", base + ".mjs", base + ".json", path.posix.join(base, "index.js")];
+  const candidates = [base, ...[".js",".jsx",".mjs",".cjs",".ts",".tsx",".json",".css",".scss",".svg",".png",".jpg",".webp"].map(ext => base + ext),
+    ...["index.js","index.jsx","index.ts","index.tsx"].map(name => path.posix.join(base,name))];
   return candidates.find(exists);
 }
-
-const apiFiles = walk("server/api").filter((file) => /\.(?:mjs|cjs|js)$/.test(file));
-const endpointFiles = apiFiles.filter((file) => !file.startsWith("server/api/_lib/"));
+const sourceFiles = [...walk("src"), ...walk("server/api"), "api/index.js"].filter(file => /\.(?:mjs|cjs|js|jsx|ts|tsx)$/.test(file));
+const apiFiles = walk("server/api").filter(file => /\.(?:mjs|cjs|js)$/.test(file));
+const endpointFiles = apiFiles.filter(file => !file.startsWith("server/api/_lib/"));
 const routerFile = "api/index.js";
-
-if (!exists(routerFile)) {
-  errors.push("No existe api/index.js, el enrutador principal de Vercel.");
-} else {
-  const router = read(routerFile);
-  const allSourceFiles = [...apiFiles, routerFile];
-  let checkedImports = 0;
-
-  for (const file of allSourceFiles) {
-    const source = read(file);
-    const importPattern = /(?:\bfrom\s*|\bimport\s*\()\s*["']([^"']+)["']/g;
-    for (const match of source.matchAll(importPattern)) {
-      const specifier = match[1];
-      if (!specifier.startsWith(".")) continue;
-      checkedImports += 1;
-      if (!resolveRelative(file, specifier)) {
-        errors.push(file + ": import relativo sin destino: " + specifier);
-      }
-    }
+let checkedImports = 0;
+for (const file of sourceFiles) {
+  const source = read(file);
+  const importPattern = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)["']([^"']+)["']/g;
+  for (const match of source.matchAll(importPattern)) {
+    const specifier = match[1];
+    if (!specifier.startsWith(".")) continue;
+    checkedImports++;
+    if (!resolveRelative(file, specifier)) errors.push(file + ": import relativo sin destino: " + specifier);
   }
-
-  const routedTargets = new Set();
-  const dynamicImportPattern = /import\(\s*["']([^"']+)["']\s*\)/g;
-  for (const match of router.matchAll(dynamicImportPattern)) {
+}
+if (!exists(routerFile)) errors.push("No existe api/index.js, el enrutador principal de Vercel.");
+else {
+  const router = read(routerFile), routedTargets = new Set();
+  for (const match of router.matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)) {
     const target = path.posix.normalize(path.posix.join(path.posix.dirname(routerFile), match[1]));
     if (!exists(target)) errors.push(routerFile + ": destino de import dinámico inexistente: " + match[1]);
     else routedTargets.add(target);
   }
-
-  for (const endpoint of endpointFiles) {
-    if (!routedTargets.has(endpoint)) errors.push("Endpoint sin registro en api/index.js: " + endpoint);
-  }
-
-  const routeLines = router.split("\n").filter((line) => /\/api\//.test(line));
-  if (routeLines.length === 0) errors.push("No se detectaron rutas /api/ en el enrutador.");
-  console.log("Imports relativos comprobados: " + checkedImports);
-  console.log("Módulos API comprobados: " + apiFiles.length);
-  console.log("Endpoints que deben estar conectados: " + endpointFiles.length);
-  console.log("Destinos importados por el enrutador: " + routedTargets.size);
+  for (const endpoint of endpointFiles) if (!routedTargets.has(endpoint)) errors.push("Endpoint sin registro en api/index.js: " + endpoint);
+  if (!router.split("\n").some(line => /\/api\//.test(line))) errors.push("No se detectaron rutas /api/ en el enrutador.");
+  console.log("Endpoints API: " + endpointFiles.length + " | destinos conectados: " + routedTargets.size);
 }
-
-const workflowPath = ".github/workflows/build.yml";
-if (!exists(workflowPath)) errors.push("Falta el workflow obligatorio .github/workflows/build.yml.");
-else if (!read(workflowPath).includes("node scripts/ci-audit.mjs")) {
-  errors.push("El workflow build.yml no ejecuta la auditoría automática.");
-}
-
-const ownersPath = ".github/CODEOWNERS";
-if (!exists(ownersPath)) errors.push("Falta .github/CODEOWNERS para proteger el sistema de auditoría.");
+if (!exists("index.html")) errors.push("Falta index.html.");
 else {
-  const owners = read(ownersPath);
-  for (const required of ["/.github/workflows/*", "/.github/CODEOWNERS", "/scripts/ci-audit.mjs", "/api/index.js"]) {
-    if (!owners.includes(required)) errors.push("CODEOWNERS no protege: " + required);
-  }
+  const html = read("index.html");
+  if (!/id=["']root["']/.test(html)) errors.push("index.html no contiene el contenedor #root de React.");
+  if (!/name=["']viewport["']/.test(html)) errors.push("Falta meta viewport para experiencia móvil.");
 }
-
+if (!exists("src/main.jsx")) errors.push("Falta el punto de entrada src/main.jsx.");
+if (!exists("src/style.css")) errors.push("Falta la hoja de estilos principal src/style.css.");
+const workflowPath = ".github/workflows/build.yml";
+if (!exists(workflowPath)) errors.push("Falta el workflow obligatorio build.yml.");
+else for (const required of ["npm test", "npm run build", "scripts/ci-audit.mjs"]) if (!read(workflowPath).includes(required)) errors.push("build.yml no incluye el control requerido: " + required);
+const ownersPath = ".github/CODEOWNERS";
+if (!exists(ownersPath)) errors.push("Falta .github/CODEOWNERS.");
+else for (const required of ["/.github/workflows/*", "/.github/CODEOWNERS", "/scripts/ci-audit.mjs", "/api/index.js", "/scripts/repair-assistant.mjs", "/tests/*"]) if (!read(ownersPath).includes(required)) errors.push("CODEOWNERS no protege: " + required);
+console.log("Imports locales comprobados (frontend + API): " + checkedImports);
 if (errors.length) {
   console.error("\nAUDITORÍA FALLIDA:");
   for (const error of errors) console.error(" - " + error);
   process.exit(1);
 }
-
-console.log("\nAUDITORÍA DE RUTAS Y DEPENDENCIAS: CORRECTA");
-console.log("La compilación puede continuar.");
+console.log("\nAUDITORÍA ESTRUCTURAL: CORRECTA");
