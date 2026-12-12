@@ -206,6 +206,10 @@ export async function ensureSchema() {
       await tx`alter table whatsapp_conversations add column if not exists service_id uuid references service_catalog(id) on delete set null`;
       await tx`alter table whatsapp_conversations add column if not exists service_slug text`;
       await tx`alter table whatsapp_conversations add column if not exists service_menu_sent_at timestamptz`;
+      await tx`alter table whatsapp_conversations add column if not exists intake_data jsonb not null default '{}'::jsonb`;
+      await tx`alter table whatsapp_conversations add column if not exists intake_field text`;
+      await tx`alter table whatsapp_conversations add column if not exists transactional_consent_at timestamptz`;
+
 
       await tx`
         create table if not exists whatsapp_messages (
