@@ -1,5 +1,4 @@
 export const PERMISSIONS = [
- {key:module:'Panel principal',action:'Ver indicadores',description:'Consultar resumen del negocio y estadísticas.'},
  {key:'orders.view',module:'Órdenes',action:'Ver órdenes',description:'Consultar órdenes de servicio de la empresa.'},
  {key:'orders.create',module:'Órdenes',action:'Crear órdenes',description:'Registrar nuevas órdenes de servicio.'},
  {key:'orders.update',module:'Órdenes',action:'Actualizar órdenes',description:'Cambiar estados y agregar notas a órdenes.'},
@@ -12,8 +11,7 @@ export const PERMISSIONS = [
  {key:'allies.view',module:'Red de aliados',action:'Ver aliados',description:'Consultar perfiles y competencias de técnicos.'},
  {key:'allies.manage',module:'Red de aliados',action:'Administrar aliados',description:'Verificar perfiles, habilidades y certificaciones.'},
  {key:'payments.view',module:'Finanzas',action:'Ver finanzas',description:'Consultar pagos, comisiones y liquidaciones autorizadas.'},
- {key:'payments.manage',module:'Finanzas',action:'Administrar finanzas',description:'Verificar cobros y registrar liquidaciones.'},
- {key:module:'Reportes',action:'Ver reportes',description:'Consultar informes operativos y financieros.'}
+ {key:'payments.manage',module:'Finanzas',action:'Administrar finanzas',description:'Verificar cobros y registrar liquidaciones.'}
 ];
 export const ROLES = ['admin','technician','customer'];
 export const DEFAULT_PERMISSIONS = {
