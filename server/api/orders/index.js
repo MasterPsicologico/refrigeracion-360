@@ -20,15 +20,17 @@ export default handler(async (req, res) => {
   }
   if (!only(req, res, 'POST')) return;
   await requirePermission(me,'orders.create');
-  const { customer_name, phone, address, equipment, service_type, description, scheduled_at, quoted_amount } = req.body || {};
+  const { customer_name, phone, address, city, equipment, service_type, description, scheduled_at, quoted_amount, service_slug } = req.body || {};
   if (!customer_name || !phone || !address || !description) {
     return res.status(400).json({ error: 'Completa los datos obligatorios.' });
   }
+  const [service] = service_slug ? await db()`select id,slug,equipment,service_type from service_catalog where organization_id=${me.organization_id} and slug=${service_slug} and active=true and archived=false` : [null];
+  if(service_slug&&!service)return res.status(400).json({error:'La categoría seleccionada no está activa.'});
   const [order] = await db()`
     insert into service_orders
-      (organization_id,customer_name,phone,address,equipment,service_type,description,scheduled_at,quoted_amount,created_by)
+      (organization_id,customer_name,phone,address,city,equipment,service_type,description,service_id,service_slug,source_page,scheduled_at,quoted_amount,created_by)
     values
-      (${me.organization_id},${customer_name},${phone},${address},${equipment || 'Equipo'},${service_type || 'Reparación'},${description},${scheduled_at || null},${Number(quoted_amount) || 0},${me.id})
+      (${me.organization_id},${customer_name},${phone},${address},${city||''},${service?.equipment||equipment||'Equipo'},${service?.service_type||service_type||'Reparación'},${description},${service?.id||null},${service?.slug||null},'admin',${scheduled_at || null},${Number(quoted_amount) || 0},${me.id})
     returning *
   `;
   await db()`
