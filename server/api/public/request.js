@@ -35,6 +35,10 @@ export default handler(async (req, res) => {
   }
   const token = randomBytes(32).toString('base64url');
   const created = await sql.begin(async tx => {
+    if (linkedConversation) {
+      const [lockedConversation] = await tx`select related_order_id from whatsapp_conversations where id=${linkedConversation.id} and organization_id=${organization.id} for update`;
+      if (!lockedConversation || lockedConversation.related_order_id) return null;
+    }
     const [customer] = await tx`insert into customers
       (organization_id,full_name,phone_e164,address,source,updated_at)
       values(${organization.id},${name},${phoneE164},${place},'web',now())
@@ -60,5 +64,6 @@ export default handler(async (req, res) => {
     }
     return order;
   });
+  if (!created) return res.status(409).json({ error: 'La conversación de WhatsApp ya tiene una solicitud. Continúa desde el enlace de seguimiento que recibiste.' });
   res.status(201).json({ request: { id: created.id, code: 'R360-' + created.id.slice(0, 8).toUpperCase(), status: created.status, created_at: created.created_at }, tracking_token: token });
 });
