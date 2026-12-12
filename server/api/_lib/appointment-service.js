@@ -1,0 +1,127 @@
+import { randomUUID } from 'node:crypto';
+
+const WINDOWS = new Set(['08:00-12:00','12:00-16:00','16:00-19:00']);
+const dateOk = value => {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || ''))) return false;
+  const d = new Date(String(value) + 'T00:00:00.000Z');
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0,10) === value;
+};
+
+export async function queueAppointmentNotice(tx, { organizationId, orderId, conversationId, phone, eventKey, payload }) {
+  if (!phone) return;
+  await tx`
+    insert into notification_outbox(organization_id,order_id,conversation_id,event_key,recipient_phone,payload)
+    values(${organizationId},${orderId},${conversationId},${eventKey},${phone},${tx.json(payload)})
+    on conflict(organization_id,event_key,recipient_phone) do nothing
+  `;
+}
+
+export async function proposeAppointment(tx, { organizationId, orderId, actor, date, timeWindow, userId = null, conversationId = null }) {
+  if (!['technician','admin','customer'].includes(actor)) throw Object.assign(new Error('Actor de programación inválido.'),{status:400});
+  if (!dateOk(date) || !WINDOWS.has(timeWindow)) throw Object.assign(new Error('Fecha o franja horaria inválida.'),{status:400});
+  const [order] = await tx`select id,phone,customer_name,assigned_to from service_orders where id=${orderId} and organization_id=${organizationId} for update`;
+  if (!order) throw Object.assign(new Error('Orden no encontrada.'),{status:404});
+  if (actor === 'technician' && !order.assigned_to) throw Object.assign(new Error('La orden debe estar asignada antes de proponer una cita.'),{status:409});
+  await tx`update appointment_proposals set state='superseded',updated_at=now() where organization_id=${organizationId} and order_id=${orderId} and state in ('waiting_customer','waiting_technician')`;
+  const expiresAt = new Date(Date.now() + 48*60*60*1000);
+  const state = actor === 'customer' ? 'waiting_technician' : 'waiting_customer';
+  const [proposal] = await tx`
+    insert into appointment_proposals(organization_id,order_id,proposed_by,proposed_date,time_window,state,
+      customer_accepted_at,technician_accepted_at,expires_at,created_by)
+    values(${organizationId},${orderId},${actor},${date},${timeWindow},${state},
+      ${actor==='customer'?new Date():null},${actor==='technician'?new Date():null},${expiresAt},${userId})
+    returning *
+  `;
+  await tx`insert into order_history(order_id,changed_by,status,event_type,details)
+    values(${orderId},${userId},'Pendiente','schedule_proposed',${tx.json({proposal_id:proposal.id,actor,date,time_window:timeWindow,expires_at:expiresAt.toISOString()})})`;
+  await queueAppointmentNotice(tx,{organizationId,orderId,conversationId,phone:order.phone,eventKey:'appointment-proposed:'+proposal.id,
+    payload:{kind:'appointment_proposed',proposal_id:proposal.id,customer_name:order.customer_name,date,time_window:timeWindow}});
+  return proposal;
+}
+
+export async function respondAppointment(tx, { organizationId, proposalId, actor, action, userId = null, conversationId = null }) {
+  if (!['customer','technician','admin'].includes(actor) || !['accept','reject'].includes(action)) throw Object.assign(new Error('Respuesta de cita inválida.'),{status:400});
+  const [proposal] = await tx`select p.*,o.phone,o.customer_name,o.assigned_to from appointment_proposals p
+    join service_orders o on o.id=p.order_id and o.organization_id=p.organization_id
+    where p.id=${proposalId} and p.organization_id=${organizationId} for update of p,o`;
+  if (!proposal) throw Object.assign(new Error('Propuesta no encontrada.'),{status:404});
+  if (!['waiting_customer','waiting_technician'].includes(proposal.state) || new Date(proposal.expires_at).getTime()<=Date.now()) {
+    if (proposal.state==='waiting_customer'||proposal.state==='waiting_technician') await tx`update appointment_proposals set state='expired',updated_at=now() where id=${proposal.id}`;
+    throw Object.assign(new Error('La propuesta venció o ya fue respondida. Solicita una nueva programación.'),{status:409});
+  }
+  const expected = proposal.state==='waiting_customer'?'customer':'technician';
+  if (actor!==expected && actor!=='admin') throw Object.assign(new Error('Esta propuesta debe responderla la otra parte.'),{status:403});
+  if (action==='reject') {
+    await tx`update appointment_proposals set state='needs_admin',responded_at=now(),updated_at=now() where id=${proposal.id}`;
+    await tx`insert into order_history(order_id,changed_by,status,event_type,details)
+      values(${proposal.order_id},${userId},'Pendiente','schedule_rejected',${tx.json({proposal_id:proposal.id,actor})})`;
+    await queueAppointmentNotice(tx,{organizationId,orderId:proposal.order_id,conversationId,phone:proposal.phone,eventKey:'appointment-rejected:'+proposal.id,
+      payload:{kind:'appointment_needs_admin',proposal_id:proposal.id,customer_name:proposal.customer_name}});
+    return { ...proposal,state:'needs_admin',confirmed:false };
+  }
+  const stamp = new Date();
+  const customerAccepted = actor==='customer' ? stamp : proposal.customer_accepted_at;
+  const technicianAccepted = actor==='technician' ? stamp : proposal.technician_accepted_at;
+  const confirmed = Boolean(customerAccepted && technicianAccepted);
+  const nextState = confirmed?'confirmed':(actor==='customer'?'waiting_technician':'waiting_customer');
+  await tx`update appointment_proposals set state=${nextState},
+    customer_accepted_at=${customerAccepted},technician_accepted_at=${technicianAccepted},
+    responded_at=now(),updated_at=now() where id=${proposal.id}`;
+  if (confirmed) {
+    await tx`update service_orders set scheduled_at=(${proposal.proposed_date}::date + ${proposal.time_window.split('-')[0]}::time),updated_at=now()
+      where id=${proposal.order_id} and organization_id=${organizationId}`;
+  }
+  await tx`insert into order_history(order_id,changed_by,status,event_type,details)
+    values(${proposal.order_id},${userId},'Pendiente',${confirmed?'schedule_confirmed':'schedule_accepted'},
+      ${tx.json({proposal_id:proposal.id,actor,date:String(proposal.proposed_date).slice(0,10),time_window:proposal.time_window,confirmed})})`;
+  await queueAppointmentNotice(tx,{organizationId,orderId:proposal.order_id,conversationId,phone:proposal.phone,
+    eventKey:(confirmed?'appointment-confirmed:':'appointment-accepted:')+proposal.id+':'+actor,
+    payload:{kind:confirmed?'appointment_confirmed':'appointment_accepted',proposal_id:proposal.id,customer_name:proposal.customer_name,
+      date:String(proposal.proposed_date).slice(0,10),time_window:proposal.time_window}});
+  return { ...proposal,state:nextState,confirmed };
+}
+
+export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
+  const token=process.env.WHATSAPP_ACCESS_TOKEN, version=process.env.WHATSAPP_API_VERSION;
+  if (!token || !version) return {sent:0,skipped:0,reason:'WhatsApp API no configurada'};
+  const rows=await sql`select n.*,c.phone_number_id,c.waba_id,w.last_inbound_at,cu.whatsapp_service_consent
+    from notification_outbox n
+    join whatsapp_conversations w on w.id=n.conversation_id and w.organization_id=n.organization_id
+    join whatsapp_business_accounts c on c.organization_id=n.organization_id and c.active=true
+    join customers cu on cu.organization_id=n.organization_id and cu.phone_e164=n.recipient_phone
+    where n.status in ('pending','failed') and n.available_at<=now() and n.attempts<5
+      and c.phone_number_id is not null
+    order by n.created_at asc limit ${limit}`;
+  let sent=0,skipped=0;
+  for (const row of rows) {
+    const withinWindow=row.last_inbound_at && new Date(row.last_inbound_at).getTime()>Date.now()-24*60*60*1000;
+    const template=process.env.WHATSAPP_TEMPLATE_SCHEDULE_UPDATE;
+    if (!withinWindow && !(row.whatsapp_service_consent && template)) {
+      await sql`update notification_outbox set status='skipped',last_error='Fuera de ventana de 24 horas y sin consentimiento/plantilla aprobada.' where id=${row.id}`;
+      skipped++; continue;
+    }
+    const [claimed]=await sql`update notification_outbox set status='sending',attempts=attempts+1 where id=${row.id} and status in ('pending','failed') returning id`;
+    if (!claimed) continue;
+    const p=row.payload||{};
+    const textBody=p.kind==='appointment_proposed'
+      ? 'Refrigeración 360: '+p.customer_name+', el técnico propone '+p.date+' ('+p.time_window+'). Responde desde este chat: ACEPTAR o RECHAZAR. Código '+p.proposal_id
+      : p.kind==='appointment_confirmed'
+      ? 'Refrigeración 360: cita confirmada para '+p.date+' ('+p.time_window+').'
+      : p.kind==='appointment_needs_admin'
+      ? 'Refrigeración 360: la propuesta no fue aceptada. Nuestro equipo revisará la programación.'
+      : 'Refrigeración 360: recibimos tu respuesta sobre la programación.';
+    const payload=withinWindow
+      ? {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'text',text:{body:textBody}}
+      : {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'template',template:{name:template,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE||'es_CO'},components:[{type:'body',parameters:[{type:'text',text:String(p.customer_name||'cliente')},{type:'text',text:String(p.date||'por confirmar')},{type:'text',text:String(p.time_window||'por confirmar')}]}]}};
+    try {
+      const response=await fetch('https://graph.facebook.com/'+version+'/'+row.phone_number_id+'/messages',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const result=await response.json().catch(()=>({}));
+      if (!response.ok) throw new Error(result.error?.message||'Meta rechazó la notificación');
+      await sql`update notification_outbox set status='sent',sent_at=now(),last_error=null where id=${row.id}`;
+      sent++;
+    } catch(error) {
+      await sql`update notification_outbox set status='failed',last_error=${String(error.message).slice(0,500)},available_at=now()+make_interval(mins=>least(60,5*attempts)) where id=${row.id}`;
+    }
+  }
+  return {sent,skipped};
+}
