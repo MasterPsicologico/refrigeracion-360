@@ -177,12 +177,12 @@ export default async function handler(req, res) {
               const [service]=await sql`select id,slug,name from service_catalog where organization_id=${account.organization_id} and slug=${slug} and active=true and archived=false and whatsapp_enabled=true`;
               if(service) {
                 await sql`update whatsapp_conversations set service_id=${service.id},service_slug=${service.slug},updated_at=now() where id=${conversation.id}`;
-                if(token&&phoneId&&version&&/^v\\d+\\.\\d+$/.test(version)) {
+                if(token&&phoneId&&version&&/^v\d+\.\d+$/.test(version)) {
                   try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Perfecto. Clasificamos tu solicitud en: '+service.name+'. Cuéntanos qué necesitas, la marca o modelo del equipo y la ciudad donde te encuentras.'}}); }
                   catch(error){ console.warn('WhatsApp service confirmation failed:',error.message); }
                 }
               }
-            } else if(!conversation.service_slug && !conversation.service_menu_sent_at && token && phoneId && version && /^v\\d+\\.\\d+$/.test(version)) {
+            } else if(!conversation.service_slug && !conversation.service_menu_sent_at && token && phoneId && version && /^v\d+\.\d+$/.test(version)) {
               const [claim]=await sql`update whatsapp_conversations set service_menu_sent_at=now() where id=${conversation.id} and service_menu_sent_at is null returning id`;
               if(claim) {
                 const services=await sql`select slug,name,short_name,description from service_catalog where organization_id=${account.organization_id} and active=true and archived=false and whatsapp_enabled=true order by sort_order,name limit 10`;
