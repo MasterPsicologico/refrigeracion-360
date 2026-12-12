@@ -8,11 +8,11 @@ export default handler(async (req, res) => {
   if (!only(req, res, 'POST')) return;
   await ensureSchema();
   const { customer_name, phone, address, city, equipment, service_type, description, service_slug, source_page } = req.body || {};
-  const clean = value => typeof value === 'string' ? value.trim() : '';
+  const clean = (value,max=1200) => typeof value === 'string' ? value.trim().slice(0,max) : '';
   const name = clean(customer_name), contact = clean(phone), place = clean(address), town = clean(city,120), slug = clean(service_slug,80);
   const device = clean(equipment), kind = clean(service_type) || 'Reparación', problem = clean(description);
   if (name.length < 2 || contact.length < 6 || place.length < 5 || town.length < 2 || device.length < 2 || kind.length < 3 || problem.length < 10) {
-    return res.status(400).json({ error: 'Revisa los datos: completa nombre, contacto, dirección, equipo y una descripción de al menos 10 caracteres.' });
+    return res.status(400).json({ error: 'Revisa los datos: completa nombre, contacto, ciudad, dirección, equipo y una descripción de al menos 10 caracteres.' });
   }
   if ([name, contact, place, device, problem].some(v => v.length > 1200)) {
     return res.status(400).json({ error: 'Uno de los campos supera el límite permitido.' });
@@ -24,9 +24,9 @@ export default handler(async (req, res) => {
   const token = randomBytes(32).toString('base64url');
   const [order] = await db()`
     insert into service_orders
-      (organization_id, customer_name, phone, address, equipment, service_type, description, quoted_amount, status, tracking_token_hash)
+      (organization_id, customer_name, phone, address, city, equipment, service_type, description, service_id, service_slug, source_page, quoted_amount, status, tracking_token_hash)
     values
-      (${organization.id}, ${name}, ${contact}, ${place}, ${device}, ${kind}, ${problem}, 0, 'Pendiente', ${hash(token)})
+      (${organization.id}, ${name}, ${contact}, ${place}, ${town}, ${service?.equipment || device}, ${service?.service_type || kind}, ${problem}, ${service?.id || null}, ${service?.slug || null}, ${clean(source_page,160) || null}, 0, 'Pendiente', ${hash(token)})
     returning id, status, created_at
   `;
   await db()`insert into order_history(order_id, changed_by, status, event_type, details) values(${order.id}, null, 'Pendiente', 'created', ${db().json({source:'public'})})`;
