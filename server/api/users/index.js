@@ -3,7 +3,17 @@ import { db } from '../_lib/db.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 import bcrypt from 'bcryptjs';
 
-const validDate = value => value === null || value === '' || (typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + 'T00:00:00Z')));
+const validDate = value => {
+  if (value === null || value === '') return true;
+  if (typeof value !== 'string') return false;
+  const parts = value.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(part => !Number.isInteger(part))) return false;
+  const [year, month, day] = parts;
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year
+    && parsed.getUTCMonth() === month - 1
+    && parsed.getUTCDate() === day;
+};
 
 export default handler(async (req, res) => {
   await ensureSchema();
@@ -93,20 +103,35 @@ export default handler(async (req, res) => {
 
   if (req.method === 'POST') {
     await requirePermission(me,'team.manage');
-    const { username,password,full_name,role,date_of_birth,employment_start_date } = req.body || {};
-    if (!username || !password || !full_name || !['admin','technician','customer'].includes(role)) {
-      return res.status(400).json({ error: 'Datos o rol inválidos.' });
+    const normalizedUsername = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const full_name = typeof req.body?.full_name === 'string' ? req.body.full_name.trim() : '';
+    const { role, date_of_birth, employment_start_date } = req.body || {};
+    if (!normalizedUsername || !password || !full_name || !['admin','technician','customer'].includes(role)) {
+      return res.status(400).json({ error: 'Completa el nombre, el usuario, la contraseña y selecciona un rol válido.' });
+    }
+    if (normalizedUsername.length > 60 || !/^[a-zA-Z0-9._-]+$/.test(normalizedUsername)) {
+      return res.status(400).json({ error: 'El usuario debe tener hasta 60 caracteres y solo puede incluir letras, números, punto, guion o guion bajo.' });
     }
     if (password.length < 10) return res.status(400).json({ error: 'La contraseña debe tener al menos 10 caracteres.' });
-    if (!validDate(date_of_birth) || !validDate(employment_start_date)) return res.status(400).json({ error: 'Revisa las fechas del perfil.' });
+    if (!validDate(date_of_birth) || !validDate(employment_start_date)) return res.status(400).json({ error: 'Una fecha no es válida. Selecciona nuevamente el día, mes y año.' });
     const hash = await bcrypt.hash(password,12);
-    const [u] = await sql`
-      insert into users(organization_id,username,password_hash,full_name,role,date_of_birth,employment_start_date)
-      values(${me.organization_id},${username.toLowerCase()},${hash},${full_name},${role},${date_of_birth||null},${employment_start_date||null})
-      returning id,username,full_name,role,active,created_at,date_of_birth,employment_start_date
-    `;
-    await sql`insert into user_activity(organization_id,user_id,actor_id,event_type,details)
-      values(${me.organization_id},${u.id},${me.id},'account_created',${sql.json({role:u.role})})`;
+    let u;
+    try {
+      await sql.begin(async tx => {
+        const [created] = await tx`
+          insert into users(organization_id,username,password_hash,full_name,role,date_of_birth,employment_start_date)
+          values(${me.organization_id},${normalizedUsername},${hash},${full_name},${role},${date_of_birth||null},${employment_start_date||null})
+          returning id,username,full_name,role,active,created_at,date_of_birth,employment_start_date
+        `;
+        await tx`insert into user_activity(organization_id,user_id,actor_id,event_type,details)
+          values(${me.organization_id},${created.id},${me.id},'account_created',${tx.json({role:created.role})})`;
+        u = created;
+      });
+    } catch (error) {
+      if (error?.code === '23505') return res.status(409).json({ error: 'Ese nombre de usuario ya existe. Elige uno diferente.' });
+      throw error;
+    }
     return res.status(201).json({ user:u });
   }
 
