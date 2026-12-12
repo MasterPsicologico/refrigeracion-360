@@ -49,9 +49,9 @@ export default handler(async(req,res)=>{
    const {city='',department='',public_bio='',service_radius_km=25,relationship_type='ally',availability_status='available',max_active_orders=3}=body;
    if(!validText(city,100)||!validText(department,100)||!validText(public_bio,1000)||!Number.isInteger(Number(service_radius_km))||Number(service_radius_km)<1||Number(service_radius_km)>500||!['ally','employee'].includes(relationship_type)||!['available','busy','unavailable'].includes(availability_status)||!Number.isInteger(Number(max_active_orders))||Number(max_active_orders)<1||Number(max_active_orders)>20)return res.status(400).json({error:'Revisa los datos del perfil.'});
    await sql`
-    insert into technician_profiles(user_id,organization_id,city,department,public_bio,service_radius_km,relationship_type,updated_at)
-    values(${userId},${me.organization_id},${city.trim()},${department.trim()},${public_bio.trim()},${Number(service_radius_km)},${relationship_type},now())
-    on conflict(user_id) do update set city=excluded.city,department=excluded.department,public_bio=excluded.public_bio,service_radius_km=excluded.service_radius_km,relationship_type=case when ${me.role==='owner'||me.role==='admin'} then excluded.relationship_type else technician_profiles.relationship_type end,updated_at=now()
+    insert into technician_profiles(user_id,organization_id,city,department,public_bio,service_radius_km,relationship_type,availability_status,max_active_orders,updated_at)
+    values(${userId},${me.organization_id},${city.trim()},${department.trim()},${public_bio.trim()},${Number(service_radius_km)},${relationship_type},${availability_status},${Number(max_active_orders)},now())
+    on conflict(user_id) do update set city=excluded.city,department=excluded.department,public_bio=excluded.public_bio,service_radius_km=excluded.service_radius_km,availability_status=excluded.availability_status,max_active_orders=excluded.max_active_orders,relationship_type=case when ${me.role==='owner'||me.role==='admin'} then excluded.relationship_type else technician_profiles.relationship_type end,updated_at=now()
    `;
    return res.json({ok:true});
   }
