@@ -11,7 +11,7 @@ export default handler(async (req, res) => {
   const clean = (value,max=1200) => typeof value === 'string' ? value.trim().slice(0,max) : '';
   const name = clean(customer_name), contact = clean(phone), place = clean(address), town = clean(city,120), slug = clean(service_slug,80);
   const device = clean(equipment), kind = clean(service_type) || 'Reparación', problem = clean(description);
-  if (name.length < 2 || contact.length < 6 || place.length < 5 || town.length < 2 || device.length < 2 || kind.length < 3 || problem.length < 10) {
+  if (name.length < 2 || contact.length < 6 || place.length < 5 || (slug && town.length < 2) || device.length < 2 || kind.length < 3 || problem.length < 10) {
     return res.status(400).json({ error: 'Revisa los datos: completa nombre, contacto, ciudad, dirección, equipo y una descripción de al menos 10 caracteres.' });
   }
   if ([name, contact, place, device, problem].some(v => v.length > 1200)) {
