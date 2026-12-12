@@ -72,8 +72,9 @@ export default handler(async (req, res) => {
          description, service_id, service_slug, source_page, scheduled_at, quoted_amount, created_by, assigned_to, assigned_at)
       values
         (${user.organization_id}, ${customer.id}, ${customerName},
-         ${conversation.phone_e164}, ${customerAddress}, ${equipment}, ${serviceType},
-         ${description}, ${scheduledAt}, ${quotedAmount}, ${user.id}, ${assignedTo}, case when ${assignedTo}::uuid is null then null else now() end)
+         ${conversation.phone_e164}, ${customerAddress}, '', ${service?.equipment||equipment}, ${service?.service_type||serviceType},
+         ${description}, ${service?.id||conversation.service_id||null}, ${service?.slug||serviceSlug||conversation.service_slug||null}, 'whatsapp',
+         ${scheduledAt}, ${quotedAmount}, ${user.id}, ${assignedTo}, case when ${assignedTo}::uuid is null then null else now() end)
       returning *
     `;
     await tx`
