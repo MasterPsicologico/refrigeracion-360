@@ -100,5 +100,5 @@ test('technician order cards can submit a proposal and accept a customer counter
   assert.match(app,/Programar \/ revisar cita/);
   assert.match(app,/Enviar propuesta/);
   assert.match(app,/respondVisit\(p\.id,'accept'\)/);
-  assert.match(app,/Cambiar horario/);
+  assert.match(app,/Proponer otro horario/);
 });
