@@ -82,3 +82,23 @@ test('the appointment API is organization-scoped and requires assigned technicia
   assert.match(endpoint,/proposalOrder\.assigned_to!==me\.id/);
   assert.match(endpoint,/La aceptación técnica debe realizarla el técnico asignado/);
 });
+
+
+test('public tracking can accept, reject or counterpropose with the hashed tracking token',async()=>{
+  const tracking=await readFile(new URL('../server/api/public/track.js',import.meta.url),'utf8');
+  const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8');
+  assert.match(tracking,/req\.method==='POST'/);
+  assert.match(tracking,/respondAppointment/);
+  assert.match(tracking,/proposeAppointment/);
+  assert.match(app,/appointmentAction\(\{action:'respond'/);
+  assert.match(app,/appointmentAction\(\{action:'propose'/);
+  assert.match(app,/Aceptar cita/);
+});
+
+test('technician order cards can submit a proposal and accept a customer counterproposal',async()=>{
+  const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8');
+  assert.match(app,/Programar \/ revisar cita/);
+  assert.match(app,/Enviar propuesta/);
+  assert.match(app,/respondVisit\(p\.id,'accept'\)/);
+  assert.match(app,/Cambiar horario/);
+});
