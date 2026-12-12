@@ -42,7 +42,7 @@ export default handler(async(req,res)=>{
   from users u left join technician_profiles p on p.user_id=u.id and p.organization_id=u.organization_id
   where u.organization_id=${me.organization_id} and u.role='technician' and u.active=true
  `;
- const orderCity=norm(order.city),orderDepartment=norm(order.department);
+ const orderCity=norm(order.city),orderDepartment=norm(order.department),locationKnown=!!(orderCity||orderDepartment);
  const candidates=rows.map(t=>{
   const verified=new Set((t.skills||[]).filter(s=>s.status==='verified').map(s=>s.code));
   const missing=required.filter(c=>!verified.has(c));
@@ -50,7 +50,7 @@ export default handler(async(req,res)=>{
   const capacity=Number(t.active_orders)<Number(t.max_active_orders||3);
   const available=t.availability_status==='available';
   const zones=[{city:t.city,department:t.department},...(t.coverage_zones||[])];
-  const zoneMatch=!orderCity&&!orderDepartment ? null : zones.some(z=>{
+  const zoneMatch=!locationKnown ? false : zones.some(z=>{
    const city=norm(z.city),department=norm(z.department);
    return (!!orderCity&&city===orderCity)|| (!!orderDepartment&&department===orderDepartment);
   });
@@ -59,7 +59,7 @@ export default handler(async(req,res)=>{
   if(missing.length)reasons.push('Competencias verificadas faltantes: '+missing.join(', '));
   if(!available)reasons.push(t.availability_status==='busy'?'Aliado marcado como ocupado':'Aliado no disponible');
   if(!capacity)reasons.push('Capacidad máxima de órdenes activas alcanzada');
-  if(zoneMatch===false)reasons.push('No registra cobertura para la ciudad/departamento solicitado');
+  if(!locationKnown)reasons.push('La orden no tiene ciudad registrada');else if(zoneMatch===false)reasons.push('No registra cobertura para la ciudad/departamento solicitado');
   const skillPoints=(required.length-missing.length)*35;
   const bonusMatched=bonus.filter(c=>verified.has(c)).length;
   const zonePoints=zoneMatch===true?30:zoneMatch===null?0:0;
@@ -67,7 +67,7 @@ export default handler(async(req,res)=>{
   const experiencePoints=Math.min((t.skills||[]).filter(s=>verified.has(s.code)).reduce((sum,s)=>sum+Number(s.years||0),0),20)*.5;
   const workloadPenalty=Number(t.active_orders||0)*7;
   const score=Math.max(0,Math.min(100,skillPoints+bonusMatched*3+zonePoints+ratingPoints+experiencePoints+Math.min(Number(t.completed_orders)||0,20)*.25-workloadPenalty));
-  const eligible=approved&&missing.length===0&&available&&capacity&&zoneMatch!==false;
+  const eligible=approved&&missing.length===0&&available&&capacity&&zoneMatch===true;
   return {...t,missing_skills:missing,verified_bonus_skills:bonusMatched,zone_match:zoneMatch,eligible,score:Math.round(score*10)/10,reasons};
  }).sort((a,b)=>Number(b.eligible)-Number(a.eligible)||b.score-a.score||Number(a.active_orders)-Number(b.active_orders));
  return res.json({order:{id:order.id,service_slug:order.service_slug,city:order.city||'',department:order.department||'',equipment:order.equipment,service_type:order.service_type,address:order.address},required_skills:required,bonus_skills:bonus,matching_policy:{automatic_assignment:false,requires_verified_skills:true,requires_approved_profile:true,checks_availability:true,checks_capacity:true,checks_coverage:true},candidates});
