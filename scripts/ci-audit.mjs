@@ -3,7 +3,6 @@ import path from "node:path";
 
 const root = process.cwd();
 const errors = [];
-const warnings = [];
 const exists = (file) => fs.existsSync(path.join(root, file));
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
@@ -36,7 +35,7 @@ if (!exists(routerFile)) {
 
   for (const file of allSourceFiles) {
     const source = read(file);
-    const importPattern = /(?:\\bfrom\\s*|\\bimport\\s*\\()\\s*["']([^"']+)["']/g;
+    const importPattern = /(?:\bfrom\s*|\bimport\s*\()\s*["']([^"']+)["']/g;
     for (const match of source.matchAll(importPattern)) {
       const specifier = match[1];
       if (!specifier.startsWith(".")) continue;
@@ -48,7 +47,7 @@ if (!exists(routerFile)) {
   }
 
   const routedTargets = new Set();
-  const dynamicImportPattern = /import\\(\\s*["']([^"']+)["']\\s*\\)/g;
+  const dynamicImportPattern = /import\(\s*["']([^"']+)["']\s*\)/g;
   for (const match of router.matchAll(dynamicImportPattern)) {
     const target = path.posix.normalize(path.posix.join(path.posix.dirname(routerFile), match[1]));
     if (!exists(target)) errors.push(routerFile + ": destino de import dinámico inexistente: " + match[1]);
@@ -56,12 +55,10 @@ if (!exists(routerFile)) {
   }
 
   for (const endpoint of endpointFiles) {
-    if (!routedTargets.has(endpoint)) {
-      errors.push("Endpoint sin registro en api/index.js: " + endpoint);
-    }
+    if (!routedTargets.has(endpoint)) errors.push("Endpoint sin registro en api/index.js: " + endpoint);
   }
 
-  const routeLines = router.split("\\n").filter((line) => /\\/api\\//.test(line));
+  const routeLines = router.split("\n").filter((line) => /\/api\//.test(line));
   if (routeLines.length === 0) errors.push("No se detectaron rutas /api/ en el enrutador.");
   console.log("Imports relativos comprobados: " + checkedImports);
   console.log("Módulos API comprobados: " + apiFiles.length);
@@ -85,10 +82,10 @@ else {
 }
 
 if (errors.length) {
-  console.error("\\nAUDITORÍA FALLIDA:");
+  console.error("\nAUDITORÍA FALLIDA:");
   for (const error of errors) console.error(" - " + error);
   process.exit(1);
 }
 
-console.log("\\nAUDITORÍA DE RUTAS Y DEPENDENCIAS: CORRECTA");
+console.log("\nAUDITORÍA DE RUTAS Y DEPENDENCIAS: CORRECTA");
 console.log("La compilación puede continuar.");
