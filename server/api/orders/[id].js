@@ -38,7 +38,7 @@ export default handler(async (req, res) => {
   if (!hasStatus && !hasAssignee && !note) {
     return res.status(400).json({ error: 'No hay cambios para guardar.' });
   }
-  if (hasStatus) await requirePermission(me,'orders.update');\n  if (hasAssignee) await requirePermission(me,'orders.assign');\n  if (hasStatus) await requirePermission(me,'orders.update');
+  if (hasStatus) await requirePermission(me,'orders.update');
   if (hasAssignee) await requirePermission(me,'orders.assign');
   if (hasStatus && !states.includes(body.status)) {
     return res.status(400).json({ error: 'Estado inválido.' });
