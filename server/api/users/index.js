@@ -30,7 +30,7 @@ export default handler(async (req, res) => {
     if (!userId) {
       const rows = await sql`
         select u.id,u.username,u.full_name,u.role,u.active,u.created_at,
-          u.date_of_birth,u.employment_start_date,u.deleted_at,u.profile_image_updated_at,
+          to_char(u.date_of_birth,'YYYY-MM-DD') as date_of_birth,to_char(u.employment_start_date,'YYYY-MM-DD') as employment_start_date,u.deleted_at,u.profile_image_updated_at,
           (select count(*)::int from service_orders o where o.assigned_to=u.id and o.status not in ('Terminado','Pagado','Cancelado')) as active_orders,
           (select count(*)::int from service_orders o where o.assigned_to=u.id and o.status in ('Terminado','Pagado')) as completed_orders
         from users u
@@ -42,7 +42,7 @@ export default handler(async (req, res) => {
 
     const [member] = await sql`
       select u.id,u.username,u.full_name,u.role,u.active,u.created_at,
-        u.date_of_birth,u.employment_start_date,u.deleted_at,u.profile_image_updated_at
+        to_char(u.date_of_birth,'YYYY-MM-DD') as date_of_birth,to_char(u.employment_start_date,'YYYY-MM-DD') as employment_start_date,u.deleted_at,u.profile_image_updated_at
       from users u
       where u.id=${userId} and u.organization_id=${me.organization_id}
     `;
@@ -182,7 +182,7 @@ export default handler(async (req, res) => {
           values(${me.organization_id},${userId},${me.id},${type==='password'?'password_reset':type==='account'?'account_status_changed':'profile_updated'},${tx.json({fields:updates,active:has('active')?body.active:target.active})})`;
       }
     });
-    const [updated] = await sql`select id,username,full_name,role,active,created_at,date_of_birth,employment_start_date,deleted_at from users where id=${userId}`;
+    const [updated] = await sql`select id,username,full_name,role,active,created_at,to_char(date_of_birth,'YYYY-MM-DD') as date_of_birth,to_char(employment_start_date,'YYYY-MM-DD') as employment_start_date,deleted_at from users where id=${userId}`;
     return res.json({ user:updated, message:has('password')?'Contraseña restablecida.':'Perfil actualizado.' });
   }
 
