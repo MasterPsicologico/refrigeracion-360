@@ -13,7 +13,7 @@ export default handler(async(req,res)=>{
  if(req.method==='GET'){
   const [row]=await sql`select profile_image_data,profile_image_type from users where id=${userId}`;
   if(!row?.profile_image_data)return res.status(404).end();
-  res.setHeader('Content-Type',row.profile_image_type);res.setHeader('Cache-Control','private, max-age=300');res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Content-Type',row.profile_image_type);res.setHeader('Cache-Control','private, no-store, max-age=0');res.setHeader('X-Content-Type-Options','nosniff');
   return res.status(200).send(Buffer.from(row.profile_image_data));
  }
  if(req.method==='DELETE'){
@@ -29,8 +29,10 @@ export default handler(async(req,res)=>{
  if(!bytes.length||bytes.length>MAX_BYTES)return res.status(413).json({error:'La fotografía debe pesar como máximo 2 MB después de comprimirla.'});
  const signatureOk=match[1]==='image/jpeg'?bytes[0]===0xff&&bytes[1]===0xd8:match[1]==='image/png'?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
  if(!signatureOk)return res.status(400).json({error:'El contenido del archivo no coincide con su formato.'});
- await sql`update users set profile_image_data=${bytes},profile_image_type=${match[1]},profile_image_updated_at=now() where id=${userId} and organization_id=${me.organization_id}`;
- await sql`insert into user_activity(organization_id,user_id,actor_id,event_type,details) values(${me.organization_id},${userId},${me.id},'profile_photo_updated',${sql.json({content_type:match[1],size:bytes.length})})`;
- const [updated]=await sql`select profile_image_updated_at from users where id=${userId}`;
+ await sql.begin(async tx=>{
+  await tx`update users set profile_image_data=${bytes},profile_image_type=${match[1]},profile_image_updated_at=now() where id=${userId} and organization_id=${me.organization_id}`;
+  await tx`insert into user_activity(organization_id,user_id,actor_id,event_type,details) values(${me.organization_id},${userId},${me.id},'profile_photo_updated',${tx.json({content_type:match[1],size:bytes.length})})`;
+ });
+ const [updated]=await sql`select to_char(profile_image_updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as profile_image_updated_at from users where id=${userId}`;
  return res.json({ok:true,profile_image_updated_at:updated.profile_image_updated_at});
 });
