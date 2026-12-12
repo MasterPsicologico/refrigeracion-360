@@ -55,7 +55,7 @@ export default handler(async(req,res)=>{
    return res.json({ok:true});
   }
   if(action==='submit_review'){
-   if(me.role!=='technician') await admin(me);
+   if(me.role!=='technician') await requirePermission(me,'allies.manage');
    const userId=me.role==='technician'?me.id:(body.user_id||'');
    const [ready]=await sql`select p.user_id from technician_profiles p where p.user_id=${userId} and p.organization_id=${me.organization_id} and length(trim(coalesce(p.city,'')))>0 and length(trim(coalesce(p.department,'')))>0 and exists(select 1 from technician_skills s where s.user_id=p.user_id and s.organization_id=p.organization_id)`;
    if(!ready)return res.status(409).json({error:'Completa ciudad, departamento y registra al menos una habilidad antes de enviar tu perfil.'});
