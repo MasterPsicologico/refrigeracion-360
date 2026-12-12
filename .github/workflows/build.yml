@@ -23,6 +23,8 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Immutable route and dependency audit
+        run: node scripts/ci-audit.mjs
       - name: Check API syntax
         run: |
           node --check api/index.js
