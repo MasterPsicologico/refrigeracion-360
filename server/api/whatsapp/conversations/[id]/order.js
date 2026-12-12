@@ -17,6 +17,7 @@ export default handler(async (req, res) => {
   const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
   const quotedAmount = Number(body.quoted_amount || 0);
   const assignedTo = typeof body.assigned_to === 'string' && body.assigned_to ? body.assigned_to : null;
+  const serviceSlug = typeof body.service_slug === 'string' ? body.service_slug.trim().slice(0,80) : '';
 
   if (!equipment || !description || !address) {
     return res.status(400).json({ error: 'Equipo, descripción de la falla y dirección son obligatorios.' });
@@ -34,9 +35,11 @@ export default handler(async (req, res) => {
     const [worker] = await sql`select id from users where id=${assignedTo} and organization_id=${user.organization_id} and active=true and role='technician'`;
     if (!worker) return res.status(400).json({ error: 'El técnico seleccionado no pertenece a esta empresa o está inactivo.' });
   }
+  const [service] = serviceSlug ? await sql`select id,slug,name,equipment,service_type from service_catalog where organization_id=${user.organization_id} and slug=${serviceSlug} and active=true and archived=false` : [null];
+  if(serviceSlug&&!service)return res.status(400).json({error:'La categoría seleccionada no está activa.'});
   const [conversation] = await sql`
     select c.id, c.organization_id, c.customer_id, c.customer_name, c.phone_e164, c.related_order_id,
-      cu.full_name, cu.address as customer_address
+      c.service_id, c.service_slug, cu.full_name, cu.address as customer_address
     from whatsapp_conversations c
     left join customers cu on cu.id=c.customer_id and cu.organization_id=c.organization_id
     where c.id=${id} and c.organization_id=${user.organization_id}
@@ -65,18 +68,19 @@ export default handler(async (req, res) => {
     `;
     const [created] = await tx`
       insert into service_orders
-        (organization_id, customer_id, customer_name, phone, address, equipment, service_type,
-         description, scheduled_at, quoted_amount, created_by, assigned_to, assigned_at)
+        (organization_id, customer_id, customer_name, phone, address, city, equipment, service_type,
+         description, service_id, service_slug, source_page, scheduled_at, quoted_amount, created_by, assigned_to, assigned_at)
       values
         (${user.organization_id}, ${customer.id}, ${customerName},
-         ${conversation.phone_e164}, ${customerAddress}, ${equipment}, ${serviceType},
-         ${description}, ${scheduledAt}, ${quotedAmount}, ${user.id}, ${assignedTo}, case when ${assignedTo}::uuid is null then null else now() end)
+         ${conversation.phone_e164}, ${customerAddress}, '', ${service?.equipment||equipment}, ${service?.service_type||serviceType},
+         ${description}, ${service?.id||conversation.service_id||null}, ${service?.slug||serviceSlug||conversation.service_slug||null}, 'whatsapp',
+         ${scheduledAt}, ${quotedAmount}, ${user.id}, ${assignedTo}, case when ${assignedTo}::uuid is null then null else now() end)
       returning *
     `;
     await tx`
       insert into order_history(order_id, changed_by, status, event_type, details)
       values(${created.id}, ${user.id}, ${created.status}, 'created',
-        ${tx.json({ source: 'whatsapp_inbox', conversation_id: conversation.id })})
+        ${tx.json({ source: 'whatsapp_inbox', conversation_id: conversation.id, service_slug: service?.slug || conversation.service_slug || null })})
     `;
     if (assignedTo) {
       await tx`

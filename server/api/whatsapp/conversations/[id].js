@@ -12,7 +12,7 @@ export default handler(async (req, res) => {
     await requirePermission(user,req.method==='GET'?'whatsapp.view':'whatsapp.manage');
     const [conversation] = await sql`
       select c.id, c.wa_id, coalesce(cu.full_name,c.customer_name) as customer_name, c.phone_e164, c.status, c.assigned_to,
-        c.handoff_required, c.last_message_at, c.last_inbound_at, c.customer_id, c.related_order_id,
+        c.handoff_required, c.last_message_at, c.last_inbound_at, c.customer_id, c.related_order_id, c.service_id, c.service_slug,
         cu.full_name as linked_customer_name, cu.email as customer_email, cu.address as customer_address,
         cu.notes as customer_notes
       from whatsapp_conversations c
@@ -52,6 +52,14 @@ export default handler(async (req, res) => {
     }
     updates.assigned_to = body.assigned_to;
   }
+  if (Object.prototype.hasOwnProperty.call(body, 'service_slug')) {
+    const slug = typeof body.service_slug === 'string' ? body.service_slug.trim().slice(0,80) : '';
+    if (slug) {
+      const [service] = await sql`select id,slug from service_catalog where organization_id=${user.organization_id} and slug=${slug} and active=true and archived=false and whatsapp_enabled=true`;
+      if (!service) return res.status(400).json({error:'La categoría no está habilitada para WhatsApp.'});
+      updates.service_id = service.id; updates.service_slug = service.slug;
+    } else { updates.service_id = null; updates.service_slug = null; }
+  }
   if (Object.prototype.hasOwnProperty.call(body, 'customer')) {
     const customer = body.customer || {};
     const name = typeof customer.full_name === 'string' ? customer.full_name.trim().slice(0,120) : '';
@@ -76,11 +84,11 @@ export default handler(async (req, res) => {
       set status=coalesce(${updates.status ?? null}, status),
           handoff_required=coalesce(${updates.handoff_required ?? null}, handoff_required),
           assigned_to=case when ${Object.prototype.hasOwnProperty.call(updates,'assigned_to')} then ${updates.assigned_to ?? null}::uuid else assigned_to end,
-          customer_id=coalesce(${updates.customer_id ?? null}, customer_id),
+          customer_id=coalesce(${updates.customer_id ?? null}, customer_id),\n          service_id=case when ${Object.prototype.hasOwnProperty.call(updates,'service_id')} then ${updates.service_id ?? null}::uuid else service_id end,\n          service_slug=case when ${Object.prototype.hasOwnProperty.call(updates,'service_slug')} then ${updates.service_slug ?? null} else service_slug end,
           last_assigned_at=case when ${Object.prototype.hasOwnProperty.call(updates,'assigned_to')} then now() else last_assigned_at end,
           updated_at=now()
       where id=${id} and organization_id=${user.organization_id}
-      returning id, status, handoff_required, assigned_to, customer_id
+      returning id, status, handoff_required, assigned_to, customer_id, service_id, service_slug
     `;
     if (!current) return res.status(404).json({ error: 'Conversación no encontrada.' });
     return res.status(200).json({ conversation: current });
