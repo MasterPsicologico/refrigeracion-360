@@ -43,9 +43,12 @@ export async function respondAppointment(tx, { organizationId, orderId = null, p
     join service_orders o on o.id=p.order_id and o.organization_id=p.organization_id
     where p.id=${proposalId} and p.organization_id=${organizationId} and (${orderId}::uuid is null or p.order_id=${orderId}) for update of p,o`;
   if (!proposal) throw Object.assign(new Error('Propuesta no encontrada.'),{status:404});
-  if (!['waiting_customer','waiting_technician'].includes(proposal.state) || new Date(proposal.expires_at).getTime()<=Date.now()) {
-    if (proposal.state==='waiting_customer'||proposal.state==='waiting_technician') await tx`update appointment_proposals set state='expired',updated_at=now() where id=${proposal.id}`;
-    throw Object.assign(new Error('La propuesta venció o ya fue respondida. Solicita una nueva programación.'),{status:409});
+  if (!['waiting_customer','waiting_technician'].includes(proposal.state)) throw Object.assign(new Error('La propuesta ya fue respondida o reemplazada.'),{status:409});
+  if (new Date(proposal.expires_at).getTime()<=Date.now()) {
+    await tx`update appointment_proposals set state='expired',updated_at=now() where id=${proposal.id}`;
+    await tx`insert into order_history(order_id,changed_by,status,event_type,details)
+      values(${proposal.order_id},${userId},'Pendiente','schedule_expired',${tx.json({proposal_id:proposal.id})})`;
+    return { ...proposal,state:'expired',confirmed:false };
   }
   const expected = proposal.state==='waiting_customer'?'customer':'technician';
   if (actor!==expected && actor!=='admin') throw Object.assign(new Error('Esta propuesta debe responderla la otra parte.'),{status:403});
