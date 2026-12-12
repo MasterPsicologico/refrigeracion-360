@@ -1,6 +1,7 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
+import { queueAppointmentNotice, dispatchPendingNotifications } from '../_lib/appointment-service.js';
 
 const states = ['Pendiente','Asignado','Aceptado','En camino','En proceso','Terminado','Pagado','Cancelado'];
 
@@ -142,6 +143,34 @@ export default handler(async (req, res) => {
         insert into order_history(order_id, changed_by, status, event_type, details)
         values (${current.id}, ${me.id}, ${nextStatus}, 'assignment', ${tx.json({ from: current.assigned_to, to: assignedTo, technician_name: assignee.full_name })})
       `;
+    }
+    if (hasAssignee && assignedTo !== current.assigned_to) {
+      const [schedule] = await tx`select id from appointment_proposals where organization_id=${me.organization_id}
+        and order_id=${current.id} and state in ('waiting_customer','waiting_technician','confirmed') order by created_at desc limit 1`;
+      if (schedule || current.scheduled_at) {
+        await tx`update appointment_proposals set state='superseded',updated_at=now()
+          where organization_id=${me.organization_id} and order_id=${current.id}
+            and state in ('waiting_customer','waiting_technician','confirmed')`;
+        await tx`update service_orders set scheduled_at=null where id=${current.id} and organization_id=${me.organization_id}`;
+        await tx`insert into order_history(order_id,changed_by,status,event_type,details)
+          values(${current.id},${me.id},${nextStatus},'schedule_invalidated',${tx.json({reason:'technician_changed',previous_technician:current.assigned_to,new_technician:assignedTo})})`;
+        const [conversation] = await tx`select id from whatsapp_conversations where organization_id=${me.organization_id} and related_order_id=${current.id} order by updated_at desc limit 1`;
+        await queueAppointmentNotice(tx,{organizationId:me.organization_id,orderId:current.id,conversationId:conversation?.id||null,phone:current.phone,
+          eventKey:'schedule-invalidated:'+current.id+':'+String(assignedTo||'unassigned')+':'+Date.now(),
+          payload:{kind:'appointment_needs_admin',customer_name:current.customer_name}});
+      }
+      if (assignedTo) {
+        const [conversation] = await tx`select id from whatsapp_conversations where organization_id=${me.organization_id} and related_order_id=${current.id} order by updated_at desc limit 1`;
+        await queueAppointmentNotice(tx,{organizationId:me.organization_id,orderId:current.id,conversationId:conversation?.id||null,phone:current.phone,
+          eventKey:'order-assigned:'+current.id+':'+assignedTo+':'+Date.now(),
+          payload:{kind:'order_assigned',customer_name:current.customer_name}});
+      }
+    }
+    if (nextStatus !== current.status) {
+      const [conversation] = await tx`select id from whatsapp_conversations where organization_id=${me.organization_id} and related_order_id=${current.id} order by updated_at desc limit 1`;
+      await queueAppointmentNotice(tx,{organizationId:me.organization_id,orderId:current.id,conversationId:conversation?.id||null,phone:current.phone,
+        eventKey:'order-status:'+current.id+':'+nextStatus+':'+Date.now(),
+        payload:{kind:'order_status',customer_name:current.customer_name,status:nextStatus}});
     }
     if (note) {
       await tx`
