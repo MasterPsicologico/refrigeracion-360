@@ -35,7 +35,7 @@ export default handler(async (req, res) => {
   `;
   await db()`
     insert into order_history(order_id,changed_by,status,event_type,details)
-    values(${order.id},${me.id},${order.status},'created',${db().json({ source: 'admin' })})
+    values(${order.id},${me.id},${order.status},'created',${db().json({ source: 'admin', service_slug: service?.slug || null })})
   `;
   return res.status(201).json({ order });
 });
