@@ -1,0 +1,60 @@
+name: Staging API and production smoke tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Entorno que se desea comprobar"
+        required: true
+        type: choice
+        options:
+          - staging-authentication
+          - production-read-only
+
+permissions:
+  contents: read
+
+jobs:
+  staging-authentication:
+    if: inputs.target == 'staging-authentication'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Require isolated staging credentials
+        env:
+          TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
+          TEST_API_USERNAME: ${{ secrets.TEST_API_USERNAME }}
+          TEST_API_PASSWORD: ${{ secrets.TEST_API_PASSWORD }}
+        run: |
+          test -n "$TEST_API_BASE_URL" || (echo "::error::Falta TEST_API_BASE_URL" && exit 1)
+          test -n "$TEST_API_USERNAME" || (echo "::error::Falta TEST_API_USERNAME" && exit 1)
+          test -n "$TEST_API_PASSWORD" || (echo "::error::Falta TEST_API_PASSWORD" && exit 1)
+          case "$TEST_API_BASE_URL" in https://*) ;; *) echo "::error::La URL de staging debe usar HTTPS"; exit 1;; esac
+      - name: Exercise real staging authentication API
+        env:
+          TEST_API_BASE_URL: ${{ secrets.TEST_API_BASE_URL }}
+          TEST_API_USERNAME: ${{ secrets.TEST_API_USERNAME }}
+          TEST_API_PASSWORD: ${{ secrets.TEST_API_PASSWORD }}
+        run: node --test tests/api-staging.integration.test.mjs
+
+  production-read-only:
+    if: inputs.target == 'production-read-only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check deployed production frontend and API route without changing data
+        env:
+          PRODUCTION_BASE_URL: ${{ vars.PRODUCTION_BASE_URL }}
+        run: |
+          test -n "$PRODUCTION_BASE_URL" || (echo "::error::Configura la variable PRODUCTION_BASE_URL"; exit 1)
+          case "$PRODUCTION_BASE_URL" in https://*) ;; *) echo "::error::La URL de producción debe usar HTTPS"; exit 1;; esac
+          curl --fail --silent --show-error --output /dev/null "$PRODUCTION_BASE_URL/"
+          status=$(curl --silent --show-error --output /tmp/api-response.txt --write-out "%{http_code}" "$PRODUCTION_BASE_URL/api/auth/login")
+          test "$status" = "405" || (cat /tmp/api-response.txt; echo "::error::La ruta de login no respondió 405 a GET; estado recibido: $status"; exit 1)
