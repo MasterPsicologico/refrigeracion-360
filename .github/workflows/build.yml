@@ -11,18 +11,17 @@ permissions:
 
 jobs:
   quality-gates:
-    name: Audit, tests and production build
+    name: Audit, unit tests, browser tests and production build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-      - name: Install dependencies
+          node-version: 22
+      - name: Install application dependencies
         run: npm install --no-audit --no-fund
       - name: Audit frontend and API structure
         run: npm run audit:routes
@@ -36,3 +35,19 @@ jobs:
         run: npm run repair:diagnose
       - name: Production build
         run: npm run build
+      - name: Install isolated browser-test runner
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test
+      - name: Install Chromium for visual smoke tests
+        run: npx playwright install --with-deps chromium
+      - name: Run browser and responsive visual checks
+        run: npx playwright test
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: refrigeracion-360-browser-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
