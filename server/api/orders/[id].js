@@ -75,7 +75,7 @@ export default handler(async (req, res) => {
           const [load]=await tx`select count(*)::int as active_orders from service_orders where organization_id=${me.organization_id} and assigned_to=${assignedTo} and status not in ('Terminado','Pagado','Cancelado')`;
           if(Number(load.active_orders)>=Number(profile.max_active_orders||3))throw Object.assign(new Error('El aliado alcanzó su capacidad máxima de órdenes activas.'),{status:409});
           if(current.city){
-            const [zone]=await tx`select exists(select 1 from technician_coverage_zones where organization_id=${me.organization_id} and user_id=${assignedTo} and active=true and lower(unaccent(city))=lower(unaccent(${current.city}))) or lower(unaccent(coalesce(${profile.city},'')))=lower(unaccent(${current.city})) as covered`;
+            const [zone]=await tx`select exists(select 1 from technician_coverage_zones where organization_id=${me.organization_id} and user_id=${assignedTo} and active=true and lower(trim(city))=lower(trim(${current.city}))) or lower(trim(coalesce(${profile.city},'')))=lower(trim(${current.city})) as covered`;
             if(!zone.covered)throw Object.assign(new Error('El aliado no registra cobertura para '+current.city+'. Agrega esa ciudad a sus zonas de cobertura antes de asignarlo.'),{status:409});
           }
         }
