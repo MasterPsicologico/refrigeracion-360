@@ -1,6 +1,6 @@
 const WINDOWS = new Set(['08:00-12:00','12:00-16:00','16:00-19:00']);
 export const isValidAppointmentDate = value => {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || ''))) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
   const d = new Date(String(value) + 'T00:00:00.000Z');
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0,10) === value;
 };
