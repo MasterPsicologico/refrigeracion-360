@@ -57,7 +57,14 @@ if (!exists("src/main.jsx")) errors.push("Falta el punto de entrada src/main.jsx
 if (!exists("src/style.css")) errors.push("Falta la hoja de estilos principal src/style.css.");
 const workflowPath = ".github/workflows/build.yml";
 if (!exists(workflowPath)) errors.push("Falta el workflow obligatorio build.yml.");
-else for (const required of ["npm test", "npm run build", "scripts/ci-audit.mjs"]) if (!read(workflowPath).includes(required)) errors.push("build.yml no incluye el control requerido: " + required);
+else for (const required of ["npm test", "npm run build", "npm run audit:routes", "npx playwright test"]) if (!read(workflowPath).includes(required)) errors.push("build.yml no incluye el control requerido: " + required);
+const packagePath = "package.json";
+if (!exists(packagePath)) errors.push("Falta package.json.");
+else {
+  const packageJson = JSON.parse(read(packagePath));
+  if (!String(packageJson.scripts?.["audit:routes"] || "").includes("ci-audit.mjs")) errors.push("package.json no conecta audit:routes con scripts/ci-audit.mjs.");
+}
+for (const requiredFile of ["playwright.config.mjs", "tests/e2e/app.spec.mjs"]) if (!exists(requiredFile)) errors.push("Falta la prueba de navegador requerida: " + requiredFile);
 const ownersPath = ".github/CODEOWNERS";
 if (!exists(ownersPath)) errors.push("Falta .github/CODEOWNERS.");
 else for (const required of ["/.github/workflows/*", "/.github/CODEOWNERS", "/scripts/ci-audit.mjs", "/api/index.js", "/scripts/repair-assistant.mjs", "/tests/*"]) if (!read(ownersPath).includes(required)) errors.push("CODEOWNERS no protege: " + required);
