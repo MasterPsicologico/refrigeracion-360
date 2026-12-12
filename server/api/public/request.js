@@ -7,11 +7,11 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 export default handler(async (req, res) => {
   if (!only(req, res, 'POST')) return;
   await ensureSchema();
-  const { customer_name, phone, address, city, equipment, service_type, description, service_slug, source_page } = req.body || {};
+  const { customer_name, phone, address, city, equipment, service_type, description, service_slug, source_page, preferred_date, preferred_time_window } = req.body || {};
   const clean = (value,max=1200) => typeof value === 'string' ? value.trim().slice(0,max) : '';
   const name = clean(customer_name), contact = clean(phone), place = clean(address), town = clean(city,120), slug = clean(service_slug,80);
-  const device = clean(equipment), kind = clean(service_type) || 'Reparación', problem = clean(description);
-  if (name.length < 2 || contact.length < 6 || place.length < 5 || (slug && town.length < 2) || device.length < 2 || kind.length < 3 || problem.length < 10) {
+  const device = clean(equipment), kind = clean(service_type) || 'Reparación', problem = clean(description), preferredDate = clean(preferred_date,10), preferredWindow = clean(preferred_time_window,20);
+  if (name.length < 2 || contact.length < 6 || place.length < 5 || town.length < 2 || device.length < 2 || kind.length < 3 || problem.length < 10 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(preferredDate) || !['08:00-12:00','12:00-16:00','16:00-19:00'].includes(preferredWindow)) {
     return res.status(400).json({ error: 'Revisa los datos: completa nombre, contacto, ciudad, dirección, equipo y una descripción de al menos 10 caracteres.' });
   }
   if ([name, contact, place, device, problem].some(v => v.length > 1200)) {
