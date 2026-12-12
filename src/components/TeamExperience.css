@@ -24,3 +24,19 @@
  .app:has(.team-premium-screen) .mobile-bottom-nav .mobile-create-order-circle{border:2px solid #29baff;background:radial-gradient(circle,#0b4d83,#061a35);color:#55d5ff;box-shadow:0 0 20px #1aabff88}
 }
 @media(min-width:801px){.app:has(.team-premium-screen) .main{background:linear-gradient(180deg,#06162e,#020b1b);color:#eaf4ff}.app:has(.team-premium-screen) .main>header{color:#eaf4ff}.app:has(.team-premium-screen) .main>header p{color:#9db9d9}}
+
+
+/* Team activity history: explicit layout and themed icon-only close control */
+.team-premium-screen .team-history-panel{display:grid;gap:14px;padding:18px;margin-top:16px;border:1px solid #28527b;border-radius:18px;background:linear-gradient(145deg,#081b37,#061329 75%);color:#eaf4ff}
+.team-premium-screen .team-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.team-premium-screen .team-history-panel .team-history-heading h3{margin:0;color:#f5f9ff;font:800 18px Manrope}
+.team-premium-screen .team-history-close{width:38px;height:38px;min-width:38px;display:grid;place-items:center;padding:0;border:1px solid #367eaa;border-radius:11px;background:linear-gradient(145deg,#10375d,#0a2442);color:#c9edff;box-shadow:0 0 14px #20baff18;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.team-premium-screen .team-history-close:hover{border-color:#65d5ff;background:linear-gradient(145deg,#15517b,#0b3156);color:#fff;transform:translateY(-1px)}
+.team-premium-screen .team-history-close:active{transform:scale(.96)}
+.team-premium-screen .team-history-empty{display:grid;justify-items:center;gap:8px;padding:26px 16px;border:1px dashed #315b80;border-radius:14px;background:#0a1d36;text-align:center}
+.team-premium-screen .team-history-empty svg{width:28px;height:28px;color:#62d7ff}
+.team-premium-screen .team-history-empty b{color:#eaf4ff;font-size:14px}
+.team-premium-screen .team-history-empty span{max-width:360px;color:#a9c4e4;font-size:12px;line-height:1.5}
+.team-premium-screen .team-history-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid #1d3d5d}
+.team-premium-screen .team-history-row>span{width:34px;height:34px;flex:0 0 auto;display:grid;place-items:center;border:1px solid #27658e;border-radius:10px;background:#0c3154;color:#62d7ff}
+@media(max-width:720px){.team-premium-screen .team-history-panel{padding:14px;margin-top:12px}.team-premium-screen .team-history-panel .team-history-heading h3{font-size:16px}.team-premium-screen .team-history-close{width:36px;height:36px;min-width:36px}}
