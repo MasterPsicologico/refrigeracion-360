@@ -52,7 +52,7 @@ export default handler(async(req,res)=>{
   const zones=[{city:t.city,department:t.department},...(t.coverage_zones||[])];
   const zoneMatch=!locationKnown ? false : zones.some(z=>{
    const city=norm(z.city),department=norm(z.department);
-   return (!!orderCity&&city===orderCity)|| (!!orderDepartment&&department===orderDepartment);
+   return orderCity ? city===orderCity : (orderDepartment ? department===orderDepartment : false);
   });
   const reasons=[];
   if(!approved)reasons.push('Perfil profesional no aprobado');
