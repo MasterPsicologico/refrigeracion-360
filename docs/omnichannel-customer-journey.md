@@ -39,6 +39,6 @@ Los datos previamente registrados se pueden reutilizar solo cuando estén asocia
 
 ## Implementación y límites de esta rama
 
-Esta rama incorpora y prueba las reglas puras compartidas de captura de datos, negociación bilateral de fechas y consentimiento de mensajería. No declara completada la integración de punta a punta: todavía requiere conectar esas reglas al webhook conversacional, formularios web públicos, persistencia de propuestas, enlaces de seguimiento, plantillas/WhatsApp Flows, envío de notificaciones por eventos y pruebas reales con Meta/PostgreSQL/Vercel.
+Esta rama conecta el webhook verificado de Meta con la captura conversacional de datos, la creación idempotente de una orden, el registro del historial y la entrega del enlace seguro de seguimiento. El formulario público y el seguimiento web existente conservan el mismo expediente de orden. También se conserva la opción de solicitar atención humana. Las reglas puras de programación bilateral y consentimiento están probadas, pero la persistencia de propuestas de cita y la negociación de horarios desde WhatsApp aún requieren un endpoint transaccional y pruebas integradas con Meta/PostgreSQL.
 
 No activar automatización autónoma ni desplegar a producción hasta completar esas conexiones y pruebas.
