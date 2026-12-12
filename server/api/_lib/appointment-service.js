@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 const WINDOWS = new Set(['08:00-12:00','12:00-16:00','16:00-19:00']);
 const dateOk = value => {
   if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value || ''))) return false;
@@ -86,9 +84,9 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
   if (!token || !version) return {sent:0,skipped:0,reason:'WhatsApp API no configurada'};
   const rows=await sql`select n.*,c.phone_number_id,c.waba_id,w.last_inbound_at,cu.whatsapp_service_consent
     from notification_outbox n
-    join whatsapp_conversations w on w.id=n.conversation_id and w.organization_id=n.organization_id
+    left join whatsapp_conversations w on w.organization_id=n.organization_id and (w.id=n.conversation_id or w.related_order_id=n.order_id)
     join whatsapp_business_accounts c on c.organization_id=n.organization_id and c.active=true
-    join customers cu on cu.organization_id=n.organization_id and cu.phone_e164=n.recipient_phone
+    left join customers cu on cu.organization_id=n.organization_id and cu.phone_e164=n.recipient_phone
     where n.status in ('pending','failed') and n.available_at<=now() and n.attempts<5
       and c.phone_number_id is not null
     order by n.created_at asc limit ${limit}`;
