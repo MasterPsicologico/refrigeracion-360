@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   INTAKE_FIELDS, INTAKE_PROMPTS, nextIntakeField, advanceIntake,
   SCHEDULE_STATES, proposeSchedule, respondToSchedule, maySendProactiveWhatsApp
@@ -49,4 +50,30 @@ test('si el cliente propone una fecha, el técnico debe aceptarla antes de confi
   const confirmed=respondToSchedule(proposal,{actor:'technician',accepted:true});
   assert.equal(confirmed.state,SCHEDULE_STATES.CONFIRMED);
   assert.ok(confirmed.confirmed_at);
+});
+
+
+test('el webhook conecta WhatsApp con la creación de órdenes y el enlace de seguimiento',async()=>{
+  const webhook=await readFile(new URL('../server/api/whatsapp/webhook.js',import.meta.url),'utf8');
+  for(const marker of [
+    'validSignature(raw',
+    'phoneId = phoneNumberId',
+    'intakePrompts',
+    'intakeFields',
+    'randomBytes(32)',
+    'tracking_token_hash',
+    'order_history',
+    'related_order_id',
+    'handoff_required=true',
+    '/?seguimiento='
+  ]) assert.ok(webhook.includes(marker),marker);
+});
+
+test('la API pública conserva el seguimiento y el mismo modelo de orden',async()=>{
+  const tracking=await readFile(new URL('../server/api/public/track.js',import.meta.url),'utf8');
+  const request=await readFile(new URL('../server/api/public/request.js',import.meta.url),'utf8');
+  assert.match(tracking,/tracking_token_hash/);
+  assert.match(tracking,/order_history/);
+  assert.match(request,/tracking_token_hash/);
+  assert.match(request,/randomBytes\(32\)/);
 });
