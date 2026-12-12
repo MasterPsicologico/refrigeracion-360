@@ -80,7 +80,7 @@ export default handler(async (req, res) => {
     await tx`
       insert into order_history(order_id, changed_by, status, event_type, details)
       values(${created.id}, ${user.id}, ${created.status}, 'created',
-        ${tx.json({ source: 'whatsapp_inbox', conversation_id: conversation.id })})
+        ${tx.json({ source: 'whatsapp_inbox', conversation_id: conversation.id, service_slug: service?.slug || conversation.service_slug || null })})
     `;
     if (assignedTo) {
       await tx`
