@@ -1034,3 +1034,15 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 .appointment-actions{display:flex;gap:6px;flex-wrap:wrap}
 .appointment-actions button{padding:7px 10px;font-size:12px}
 @media(max-width:620px){.appointment-form{grid-template-columns:1fr}.appointment-form button{width:100%}.appointment-proposal{align-items:flex-start;flex-direction:column}.appointment-actions{width:100%}.appointment-actions button{flex:1}}
+
+
+.public-appointment-response{position:fixed;right:18px;bottom:160px;z-index:69;width:min(420px,calc(100vw - 36px));display:grid;gap:10px;padding:16px;border:1px solid #d5e4e0;border-radius:16px;background:#fff;color:#173b40;box-shadow:0 12px 35px #173c4320}
+.public-appointment-response>div:first-child{display:grid;gap:4px}
+.public-appointment-response small{font-size:12px;line-height:1.45;color:#64748b}
+.public-appointment-actions{display:flex;gap:8px}
+.public-appointment-actions button,.public-counterproposal button{flex:1}
+.public-counterproposal{display:grid;gap:8px;padding-top:10px;border-top:1px solid #e2e8f0}
+.public-counterproposal>b{font-size:13px}
+.public-counterproposal label{display:grid;gap:5px;font-size:12px}
+.public-counterproposal input,.public-counterproposal select{width:100%;min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#173b40}
+@media(max-width:620px){.public-appointment-response{right:12px;bottom:154px;width:calc(100vw - 24px);max-height:48vh;overflow:auto}.public-appointment-actions{flex-direction:column}}
