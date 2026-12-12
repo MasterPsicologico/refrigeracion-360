@@ -119,3 +119,18 @@
  .user-create-form{gap:11px;padding-top:14px;padding-bottom:18px}
  .user-create-form input,.user-create-form select{min-height:44px}
 }
+
+
+/* Clear, touch-friendly profile photo picker in the expanded team card */
+.team-premium-screen .team-avatar-tools{display:grid;gap:8px;margin:0 0 14px;padding:12px;border:1px solid #28557b;border-radius:13px;background:#0b2441}
+.team-premium-screen .team-avatar-tools label{width:max-content;max-width:100%;display:inline-flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid #3288b9;border-radius:11px;background:linear-gradient(120deg,#103e68,#0b2b4b);color:#dff6ff!important;font-size:13px;font-weight:800;cursor:pointer}
+.team-premium-screen .team-avatar-tools label:hover{border-color:#62d5ff;background:#124a75}
+.team-premium-screen .team-avatar-tools input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
+.team-premium-screen .team-avatar-tools small{color:#9ebbd8!important;font-size:11px}
+.team-premium-screen .member-profile-head{gap:12px}
+.team-premium-screen .team-user-avatar img{display:block}
+.profile-avatar-upload{position:relative}
+.profile-avatar-upload input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}
+.profile-avatar-upload>span{padding:7px 10px;border:1px solid #36a9d9;border-radius:999px;background:#062b54;color:#bdefff}
+.profile-avatar-upload>span:hover{background:#10416b}
+.profile-avatar img{display:block}
