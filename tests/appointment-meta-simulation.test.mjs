@@ -60,7 +60,7 @@ test('schema persists proposals and idempotent notification events',async()=>{
 
 test('customer WhatsApp flow supports explicit consent, opt-out, accept, reject and counterproposal',async()=>{
   const webhook=await readFile(new URL('../server/api/whatsapp/webhook.js',import.meta.url),'utf8');
-  for(const marker of ['ACEPTO NOTIFICACIONES','BAJA NOTIFICACIONES','appointment_proposals','respondAppointment','proposeAppointment','dispatchPendingNotifications','PROPONER\\s+']) {
+  for(const marker of ['ACEPTO NOTIFICACIONES','BAJA NOTIFICACIONES','appointment_proposals','respondAppointment','proposeAppointment','dispatchPendingNotifications','PROPONER\s+']) {
     assert.ok(webhook.includes(marker),marker);
   }
 });
