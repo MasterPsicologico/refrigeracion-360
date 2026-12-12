@@ -59,7 +59,10 @@ export default async function apiRouter(req, res) {
 
     let loader = routes.find(([path]) => path === pathname)?.[1];
     let match;
-    if (!loader && (match = pathname.match(/^\/api\/orders\/([^/]+)\/attachments$/))) {
+    if (!loader && (match = pathname.match(/^\/api\/orders\/([^/]+)\/schedule$/))) {
+      req.query.id = decodeURIComponent(match[1]);
+      loader = () => import("../server/api/orders/[id]/schedule.js");
+    } else if (!loader && (match = pathname.match(/^\/api\/orders\/([^/]+)\/attachments$/))) {
       req.query.id = decodeURIComponent(match[1]);
       loader = () => import("../server/api/orders/[id]/attachments.js");
     } else if (!loader && (match = pathname.match(/^\/api\/orders\/([^/]+)$/))) {
