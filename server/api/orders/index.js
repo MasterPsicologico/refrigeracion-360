@@ -1,6 +1,6 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
-import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 
 export default handler(async (req, res) => {
   await ensureSchema();
