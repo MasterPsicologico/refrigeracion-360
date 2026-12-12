@@ -63,7 +63,7 @@ export default handler(async (req, res) => {
 
   if (body.action === 'save_profile') {
     const targetId = me.role === 'technician' ? me.id : body.technician_id;
-    if (me.role !== 'technician') await admin(me);
+    if (me.role !== 'technician') await requirePermission(me,'payments.manage');
     if (!uuid(targetId)) return res.status(400).json({ error: 'Técnico inválido.' });
     const holder = String(body.holder_name || '').trim();
     const phone = String(body.nequi_phone || '').replace(/[^0-9+]/g, '');
@@ -101,7 +101,7 @@ export default handler(async (req, res) => {
   }
 
   if (body.action === 'verify_payment') {
-    await admin(me);
+    await requirePermission(me,'payments.manage');
     if (!uuid(body.payment_id)) return res.status(400).json({ error: 'Pago inválido.' });
     const payment = await sql.begin(async tx => {
       const [row] = await tx`select * from service_payment_records where id=${body.payment_id} and organization_id=${me.organization_id} for update`;
