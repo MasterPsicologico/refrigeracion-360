@@ -43,7 +43,7 @@ Los datos previamente registrados se pueden reutilizar solo cuando estén asocia
 
 - La API `POST /api/orders/:id/schedule` permite al administrador o al técnico asignado proponer una fecha y franja.
 - Las propuestas se guardan en `appointment_proposals`, asociadas a organización y orden, con vencimiento de 48 horas, actor, aceptaciones y estado.
-- El cliente puede aceptar, rechazar o pulsar “Cambiar horario” en WhatsApp. Para proponer otra fecha escribe `PROPONER AAAA-MM-DD HH:MM-HH:MM`, usando una de las franjas permitidas: `08:00-12:00`, `12:00-16:00` o `16:00-19:00`.
+- El cliente puede aceptar, rechazar o pulsar “Cambiar horario” en WhatsApp. También puede responder desde el panel de seguimiento web usando su token privado. Para proponer otra fecha escribe `PROPONER AAAA-MM-DD HH:MM-HH:MM`, usando una de las franjas permitidas: `08:00-12:00`, `12:00-16:00` o `16:00-19:00`.
 - El técnico asignado responde desde la API de programación. Una propuesta del técnico cuenta como aceptación técnica inicial; la del cliente cuenta como aceptación del cliente. La cita solo se confirma cuando la otra parte acepta exactamente esa misma propuesta.
 - Las propuestas vencidas, rechazadas o sustituidas no confirman citas. Cambiar el técnico invalida propuestas y citas anteriores, limpia `scheduled_at` y registra el motivo en el historial.
 - Cada propuesta, respuesta, expiración, rechazo y cambio de técnico se registra en `order_history`.
@@ -53,7 +53,7 @@ Los datos previamente registrados se pueden reutilizar solo cuando estén asocia
 - Los eventos se escriben en `notification_outbox` dentro de la misma transacción que el cambio de la orden/cita. La clave única por organización, evento y destinatario evita duplicados.
 - El despachador registra intentos, entrega, errores y reintentos. Las notificaciones se guardan también en la conversación de WhatsApp cuando existe una conversación vinculada.
 - Dentro de la ventana de atención se envían mensajes o botones interactivos de Meta. Fuera de la ventana solo se usa una plantilla aprobada y consentimiento explícito del cliente.
-- El cliente puede escribir `ACEPTO NOTIFICACIONES` para activar actualizaciones operativas y `BAJA NOTIFICACIONES` para retirarlo. Esto no activa mensajes comerciales.
+- El cliente puede escribir `ACEPTO NOTIFICACIONES` para activar actualizaciones operativas y `BAJA NOTIFICACIONES` para retirarlo. En el formulario web también existe una casilla opcional de consentimiento para actualizaciones de esa solicitud. Esto no activa mensajes comerciales.
 - Variables de despliegue para fuera de ventana: `WHATSAPP_TEMPLATE_SCHEDULE_UPDATE`, `WHATSAPP_TEMPLATE_ORDER_UPDATE` y opcionalmente `WHATSAPP_TEMPLATE_LANGUAGE`. Los nombres deben coincidir con plantillas Utility aprobadas en la cuenta Meta y con tres variables de cuerpo.
 - La firma del webhook, el mapeo de cuenta/organización, la deduplicación del mensaje y el aislamiento de estados de entrega se conservan.
 
