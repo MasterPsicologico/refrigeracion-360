@@ -28,7 +28,7 @@ async function readRawBody(req) {
   return Buffer.concat(chunks);
 }
 
-function validSignature(raw, signature) {
+export function validSignature(raw, signature) {
   const secret = process.env.META_APP_SECRET;
   if (!secret || !signature || !signature.startsWith('sha256=')) return false;
   const expected = Buffer.from('sha256=' + createHmac('sha256', secret).update(raw).digest('hex'));
@@ -36,7 +36,7 @@ function validSignature(raw, signature) {
   return expected.length === received.length && timingSafeEqual(expected, received);
 }
 
-function interactiveReplyId(message) {
+export function interactiveReplyId(message) {
   if (message.type !== 'interactive') return '';
   return message.interactive?.list_reply?.id || message.interactive?.button_reply?.id || '';
 }
@@ -70,7 +70,7 @@ async function sendServiceMenu(sql, conversationId, phone, phoneId, version, tok
   await sendBotMessage(sql,conversationId,phone,phoneId,version,token,{type:'interactive',interactive});
 }
 
-function messageText(message) {
+export function messageText(message) {
   if (message.type === 'text') return message.text?.body || '';
   if (message.type === 'button') return message.button?.text || '';
   if (message.type === 'interactive') {
@@ -143,7 +143,7 @@ export default async function handler(req, res) {
           } else if (status.status === 'read') {
             await sql`update whatsapp_messages set delivery_status='read', read_at=${stamp}, delivered_at=coalesce(delivered_at,${stamp}) where external_message_id=${status.id} and exists (select 1 from whatsapp_conversations c where c.id=whatsapp_messages.conversation_id and c.organization_id=${account.organization_id})`;
           } else if (status.status === 'sent' || status.status === 'failed') {
-            await sql`update whatsapp_messages set delivery_status=${status.status} where external_message_id=${status.id}`;
+            await sql`update whatsapp_messages set delivery_status=${status.status} where external_message_id=${status.id} and exists (select 1 from whatsapp_conversations c where c.id=whatsapp_messages.conversation_id and c.organization_id=${account.organization_id})`;
           }
         }
 
