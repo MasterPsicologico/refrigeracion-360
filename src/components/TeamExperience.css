@@ -134,3 +134,13 @@
 .profile-avatar-upload>span{padding:7px 10px;border:1px solid #36a9d9;border-radius:999px;background:#062b54;color:#bdefff}
 .profile-avatar-upload>span:hover{background:#10416b}
 .profile-avatar img{display:block}
+
+
+.team-premium-screen .member-save-error{margin:10px 0;padding:11px 13px;border:1px solid #a94b59;border-radius:10px;background:#51212a;color:#ffe1e5;font-size:13px;line-height:1.45}
+.team-premium-screen .member-edit-form{display:grid;gap:13px}
+.team-premium-screen .member-edit-form .formrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.team-premium-screen .member-edit-form input{width:100%;min-width:0;min-height:48px;padding:12px;border:1px solid #345b7c;border-radius:11px;background:#0c2440;color:#f3f8ff;font:inherit}
+.team-premium-screen .member-edit-form input[type=date]{color-scheme:dark}
+.team-premium-screen .member-edit-form .member-actions{display:flex;gap:10px;flex-wrap:wrap}
+.team-premium-screen .member-edit-form button{min-height:48px;touch-action:manipulation}
+@media(max-width:560px){.team-premium-screen .member-edit-form .formrow{grid-template-columns:1fr}}
