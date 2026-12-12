@@ -109,6 +109,7 @@ export async function ensureSchema() {
       await tx`alter table service_orders add column if not exists service_id uuid references service_catalog(id) on delete set null`;
       await tx`alter table service_orders add column if not exists service_slug text`;
       await tx`alter table service_orders add column if not exists source_page text`;
+      await tx`alter table service_orders add column if not exists city text`;
 
       await tx`
         create table if not exists order_history (
