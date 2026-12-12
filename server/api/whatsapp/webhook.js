@@ -252,8 +252,8 @@ export default async function handler(req, res) {
                   const reply=result.confirmed?'¡Perfecto! La cita quedó confirmada por ambas partes.':result.state==='needs_admin'?'Gracias por avisarnos. El equipo revisará otra fecha y te contactará.':'Recibimos tu aceptación. Falta la confirmación final del técnico.';
                   try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:reply}}); } catch(error) { console.warn('Appointment response confirmation failed:',error.message); }
                 }
-              } else if (state?.related_order_id && /^PROPONER\\s+\\d{4}-\\d{2}-\\d{2}\\s+(08:00-12:00|12:00-16:00|16:00-19:00)$/i.test(incoming)) {
-                const match=incoming.match(/^PROPONER\\s+(\\d{4}-\\d{2}-\\d{2})\\s+(08:00-12:00|12:00-16:00|16:00-19:00)$/i);
+              } else if (state?.related_order_id && /^PROPONER\s+\d{4}-\d{2}-\d{2}\s+(08:00-12:00|12:00-16:00|16:00-19:00)$/i.test(incoming)) {
+                const match=incoming.match(/^PROPONER\s+(\d{4}-\d{2}-\d{2})\s+(08:00-12:00|12:00-16:00|16:00-19:00)$/i);
                 const proposal=await sql.begin(tx=>proposeAppointment(tx,{organizationId:account.organization_id,orderId:state.related_order_id,actor:'customer',date:match[1],timeWindow:match[2],conversationId:conversation.id}));
                 try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Registramos tu propuesta de visita para '+match[1]+' ('+match[2]+'). Todavía no está confirmada; el técnico debe aceptarla.'}}); } catch(error) { console.warn('Customer counterproposal reply failed:',error.message); }
               } else if (/^(asesor|humano|persona|agente)$/i.test(incoming)) {
