@@ -187,12 +187,15 @@ function OrderCard({o,admin,technician,members,states,changeStatus,assignOrder,o
  const orderDate=o.scheduled_at||o.created_at;
  const dateLabel=orderDate?new Date(orderDate).toLocaleDateString('es-CO'):'Sin fecha';
  const timeLabel=orderDate?new Date(orderDate).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):'—';
- return <article className={'order order-'+tone}>
-  <div className="orderhead"><div><small>R360-{o.id.slice(0,8).toUpperCase()}</small><h3>{o.customer_name}</h3></div><span className={'status '+tone}>{o.status}</span></div>
+ const categoryLabels={'alquiler-lavadoras':'ALQUILER DE LAVADORAS','reparacion-lavadoras':'REPARACIÓN DE LAVADORAS','reparacion-neveras':'NEVERAS Y CONGELADORES','aires-acondicionados':'AIRES ACONDICIONADOS','refrigeracion-comercial':'REFRIGERACIÓN COMERCIAL','mantenimiento-empresarial':'MANTENIMIENTO EMPRESARIAL'};
+ const categoryLabel=categoryLabels[o.service_slug]||o.service_type||'Servicio general';
+ const categorySymbol={'alquiler-lavadoras':'🧺','reparacion-lavadoras':'🛠️','reparacion-neveras':'🧊','aires-acondicionados':'❄️','refrigeracion-comercial':'🏭','mantenimiento-empresarial':'📋'}[o.service_slug]||'🔧';
+ return <article className={'order order-'+tone+' order-service-'+(o.service_slug||'general')}>
+  <div className="orderhead"><div><small>R360-{o.id.slice(0,8).toUpperCase()}</small><h3>{o.customer_name}</h3><span className="order-category-label"><b>{categorySymbol}</b>{categoryLabel}</span></div><span className={'status '+tone}>{o.status}</span></div>
   <div className="mobile-order-summary"><div className="mobile-order-heading"><div className="mobile-customer-identity"><small>CLIENTE / EMPRESA</small><h3>{o.customer_name||'Sin nombre registrado'}</h3><span>Pedido #{o.id.slice(0,4).toUpperCase()}</span></div><span className={'status '+tone}>{o.status}</span></div><div className="mobile-order-facts"><span><Clock size={17}/> Fecha: <b>{dateLabel}</b></span><span className="mobile-order-price">{money(o.quoted_amount)}</span><span><Timer size={17}/> Hora: <b>{timeLabel}</b></span><span className="mobile-order-reference"><Phone size={16}/> {o.phone}</span></div><button className={'mobile-details-button '+tone} onClick={()=>setMobileExpanded(v=>!v)}><Search size={17}/>{mobileExpanded?'Ocultar detalles':'Ver detalles'} <ChevronRight size={19}/></button></div>
   <div className={'order-details-content '+(mobileExpanded?'mobile-expanded':'')}>
   {o.assigned_to_name&&<div className="assigned-ribbon"><Users size={14}/> Técnico asignado: <b>{o.assigned_to_name}</b></div>}
-  <div className="detailgrid"><span><Wrench size={15}/>{o.equipment} · {o.service_type||'Reparación'}</span><span><Phone size={15}/>{o.phone}</span><span><MapPin size={15}/>{o.address}</span><span><Clock size={15}/>{o.scheduled_at?new Date(o.scheduled_at).toLocaleString('es-CO'):'Sin fecha'}</span></div>
+  <div className="detailgrid"><span><Wrench size={15}/>{o.equipment} · {o.service_type||'Reparación'}</span><span><Phone size={15}/>{o.phone}</span><span><MapPin size={15}/>{[o.city,o.address].filter(Boolean).join(' · ')}</span><span><Clock size={15}/>{o.scheduled_at?new Date(o.scheduled_at).toLocaleString('es-CO'):'Sin fecha'}</span></div>
   <p className="problem">{o.description}</p>
   <div className="orderfoot"><strong>{money(o.quoted_amount)}</strong><div className="order-controls">
    {admin&&<div className="assign-control"><span className="control-caption">Trabajador asignado</span><button type="button" className="assignment-open" onClick={()=>{setActionError('');openAssignment(o)}}>{o.assigned_to_name?o.assigned_to_name:'＋ Seleccionar trabajador'}</button></div>}
