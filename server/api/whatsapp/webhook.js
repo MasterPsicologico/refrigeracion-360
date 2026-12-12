@@ -140,7 +140,7 @@ export default async function handler(req, res) {
           if (status.status === 'delivered') {
             await sql`update whatsapp_messages set delivery_status='delivered', delivered_at=${stamp} where external_message_id=${status.id} and exists (select 1 from whatsapp_conversations c where c.id=whatsapp_messages.conversation_id and c.organization_id=${account.organization_id})`;
           } else if (status.status === 'read') {
-            await sql`update whatsapp_messages set delivery_status='read', read_at=${stamp}, delivered_at=coalesce(delivered_at,${stamp}) where external_message_id=${status.id}`;
+            await sql`update whatsapp_messages set delivery_status='read', read_at=${stamp}, delivered_at=coalesce(delivered_at,${stamp}) where external_message_id=${status.id} and exists (select 1 from whatsapp_conversations c where c.id=whatsapp_messages.conversation_id and c.organization_id=${account.organization_id})`;
           } else if (status.status === 'sent' || status.status === 'failed') {
             await sql`update whatsapp_messages set delivery_status=${status.status} where external_message_id=${status.id}`;
           }
@@ -194,7 +194,7 @@ export default async function handler(req, res) {
                 await sql`update whatsapp_conversations
                   set service_id=${service.id},service_slug=${service.slug},
                       intake_data=jsonb_build_object('service_slug',${service.slug}),
-                      intake_field='equipment', transactional_consent_at=coalesce(transactional_consent_at,now()),
+                      intake_field='equipment', 
                       handoff_required=false, updated_at=now()
                   where id=${conversation.id} and organization_id=${account.organization_id}`;
                 try {
@@ -229,6 +229,8 @@ export default async function handler(req, res) {
                   if (!service) throw new Error('El servicio seleccionado ya no está disponible.');
                   const trackingToken = randomBytes(32).toString('base64url');
                   const created = await sql.begin(async tx => {
+                    const [locked] = await tx`select related_order_id from whatsapp_conversations where id=${conversation.id} and organization_id=${account.organization_id} for update`;
+                    if (!locked || locked.related_order_id) return null;
                     const [customer] = await tx`insert into customers
                       (organization_id,full_name,phone_e164,address,source,updated_at)
                       values(${account.organization_id},${data.customer_name},${phone},${data.address},'whatsapp',now())
@@ -247,12 +249,17 @@ export default async function handler(req, res) {
                       where id=${conversation.id} and organization_id=${account.organization_id} and related_order_id is null`;
                     return order;
                   });
+                  if (!created) {
+                    try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Tu solicitud ya estaba registrada. Revisa el enlace de seguimiento que te enviamos anteriormente.'}}); }
+                    catch(error) { console.warn('WhatsApp duplicate order reply failed:',error.message); }
+                  } else {
                   const host = process.env.PUBLIC_APP_URL || (process.env.VERCEL_URL ? 'https://'+process.env.VERCEL_URL : '');
                   if (!host) throw new Error('Falta PUBLIC_APP_URL o VERCEL_URL para generar el seguimiento.');
                   const trackingUrl = host.replace(/\/$/,'')+'/?seguimiento='+encodeURIComponent(trackingToken);
                   try {
                     await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'¡Listo, '+data.customer_name+'! Tu solicitud quedó registrada con el código R360-'+created.id.slice(0,8).toUpperCase()+'. La fecha y franja que indicaste son preferencias; el equipo confirmará la cita cuando exista acuerdo. Sigue el avance aquí: '+trackingUrl+'\n\nSi deseas atención humana, escribe “asesor”.'}});
                   } catch(error) { console.warn('WhatsApp tracking link delivery failed:',error.message); }
+                  }
                 }
               } else if (!state?.service_slug && !state?.related_order_id && !conversation.service_menu_sent_at && token && phoneId && version && /^v\d+\.\d+$/.test(version)) {
                 const [claim] = await sql`update whatsapp_conversations set service_menu_sent_at=now()
