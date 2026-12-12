@@ -31,6 +31,7 @@ export default handler(async (req,res)=>{
   }
   if(body.action==='respond'){
     if(!['owner','admin','technician'].includes(me.role))return res.status(403).json({error:'No tienes permiso para responder esta propuesta.'});
+    if(body.response==='accept' && me.role!=='technician')return res.status(403).json({error:'La aceptación técnica debe realizarla el técnico asignado; el administrador no puede sustituir su consentimiento.'});
     const result=await sql.begin(tx=>respondAppointment(tx,{organizationId:me.organization_id,proposalId:body.proposal_id,actor:me.role==='technician'?'technician':'admin',action:body.response,userId:me.id}));
     const delivery=await dispatchPendingNotifications(sql);
     return res.json({result,delivery});
