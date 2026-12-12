@@ -37,8 +37,28 @@ Los datos previamente registrados se pueden reutilizar solo cuando estén asocia
 - El webhook debe validar firma, organización, idempotencia de eventos y estados de entrega.
 - El cliente puede solicitar atención humana en cualquier momento.
 
-## Implementación y límites de esta rama
+## Implementación de esta rama
 
-Esta rama conecta el webhook verificado de Meta con la captura conversacional de datos, la creación idempotente de una orden, el registro del historial y la entrega del enlace seguro de seguimiento. El formulario público también solicita ciudad y preferencia de fecha/franja; la orden registra esa preferencia sin marcarla como cita confirmada. Si el cliente cambia de canal, la conversación se vincula a la misma orden mediante su teléfono y se evita duplicar solicitudes. También se conserva la opción de solicitar atención humana. Las reglas puras de programación bilateral y consentimiento están probadas, pero la persistencia de propuestas de cita y la negociación de horarios desde WhatsApp aún requieren un endpoint transaccional y pruebas integradas con Meta/PostgreSQL.
+### Programación bilateral persistente
 
-No activar automatización autónoma ni desplegar a producción hasta completar esas conexiones y pruebas.
+- La API `POST /api/orders/:id/schedule` permite al administrador o al técnico asignado proponer una fecha y franja.
+- Las propuestas se guardan en `appointment_proposals`, asociadas a organización y orden, con vencimiento de 48 horas, actor, aceptaciones y estado.
+- El cliente puede aceptar, rechazar o pulsar “Cambiar horario” en WhatsApp. Para proponer otra fecha escribe `PROPONER AAAA-MM-DD HH:MM-HH:MM`, usando una de las franjas permitidas: `08:00-12:00`, `12:00-16:00` o `16:00-19:00`.
+- El técnico asignado responde desde la API de programación. Una propuesta del técnico cuenta como aceptación técnica inicial; la del cliente cuenta como aceptación del cliente. La cita solo se confirma cuando la otra parte acepta exactamente esa misma propuesta.
+- Las propuestas vencidas, rechazadas o sustituidas no confirman citas. Cambiar el técnico invalida propuestas y citas anteriores, limpia `scheduled_at` y registra el motivo en el historial.
+- Cada propuesta, respuesta, expiración, rechazo y cambio de técnico se registra en `order_history`.
+
+### Notificaciones y reglas Meta
+
+- Los eventos se escriben en `notification_outbox` dentro de la misma transacción que el cambio de la orden/cita. La clave única por organización, evento y destinatario evita duplicados.
+- El despachador registra intentos, entrega, errores y reintentos. Las notificaciones se guardan también en la conversación de WhatsApp cuando existe una conversación vinculada.
+- Dentro de la ventana de atención se envían mensajes o botones interactivos de Meta. Fuera de la ventana solo se usa una plantilla aprobada y consentimiento explícito del cliente.
+- El cliente puede escribir `ACEPTO NOTIFICACIONES` para activar actualizaciones operativas y `BAJA NOTIFICACIONES` para retirarlo. Esto no activa mensajes comerciales.
+- Variables de despliegue para fuera de ventana: `WHATSAPP_TEMPLATE_SCHEDULE_UPDATE`, `WHATSAPP_TEMPLATE_ORDER_UPDATE` y opcionalmente `WHATSAPP_TEMPLATE_LANGUAGE`. Los nombres deben coincidir con plantillas Utility aprobadas en la cuenta Meta y con tres variables de cuerpo.
+- La firma del webhook, el mapeo de cuenta/organización, la deduplicación del mensaje y el aislamiento de estados de entrega se conservan.
+
+### Pruebas y límites
+
+- Se agregaron pruebas automatizadas con firma HMAC de prueba, mensajes interactivos simulados, respuestas de éxito y rechazo simuladas de Graph API, validación de fechas, reglas de consentimiento, estructura de persistencia y autorización del técnico.
+- Estas pruebas no usan credenciales reales de Meta ni una base PostgreSQL de producción. La integración externa real requiere configurar los secretos, las plantillas aprobadas y probar con un número de WhatsApp de prueba antes de habilitar tráfico de clientes.
+- No se debe fusionar a `main` ni activar el despliegue productivo hasta que las comprobaciones de CI estén verdes y se complete la validación del entorno de Meta.
