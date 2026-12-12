@@ -107,7 +107,7 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
   let sent=0,skipped=0;
   for (const row of rows) {
     const withinWindow=row.last_inbound_at && new Date(row.last_inbound_at).getTime()>Date.now()-24*60*60*1000;
-    const template=process.env.WHATSAPP_TEMPLATE_SCHEDULE_UPDATE;
+    const template=(row.payload?.kind||'').startsWith('appointment_') ? process.env.WHATSAPP_TEMPLATE_SCHEDULE_UPDATE : process.env.WHATSAPP_TEMPLATE_ORDER_UPDATE;
     if (!withinWindow && !(row.whatsapp_service_consent && template)) {
       await sql`update notification_outbox set status='skipped',last_error='Fuera de ventana de 24 horas y sin consentimiento/plantilla aprobada.' where id=${row.id}`;
       skipped++; continue;
@@ -120,7 +120,11 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
       : p.kind==='appointment_confirmed'
       ? 'Refrigeración 360: cita confirmada para '+p.date+' ('+p.time_window+').'
       : p.kind==='appointment_needs_admin'
-      ? 'Refrigeración 360: la propuesta no fue aceptada. Nuestro equipo revisará la programación.'
+      ? 'Refrigeración 360: la propuesta no fue aceptada o la asignación cambió. Nuestro equipo revisará la programación.'
+      : p.kind==='order_assigned'
+      ? 'Refrigeración 360: ya asignamos un técnico a tu solicitud. Te informaremos cuando se confirme la visita.'
+      : p.kind==='order_status'
+      ? 'Refrigeración 360: el estado de tu solicitud cambió a '+p.status+'.'
       : 'Refrigeración 360: recibimos tu respuesta sobre la programación.';
     const payload=withinWindow
       ? (p.kind==='appointment_proposed'
@@ -130,7 +134,7 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
             {type:'reply',reply:{id:'appointment:reject:'+p.proposal_id,title:'Rechazar'}}
           ]}}}
         : {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'text',text:{body:textBody}})
-      : {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'template',template:{name:template,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE||'es_CO'},components:[{type:'body',parameters:[{type:'text',text:String(p.customer_name||'cliente')},{type:'text',text:String(p.date||'por confirmar')},{type:'text',text:String(p.time_window||'por confirmar')}]}]}};
+      : {messaging_product:'whatsapp',to:row.recipient_phone.replace(/[^0-9]/g,''),type:'template',template:{name:template,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE||'es_CO'},components:[{type:'body',parameters:[{type:'text',text:String(p.customer_name||'cliente')},{type:'text',text:String(p.date||p.status||'actualización')},{type:'text',text:String(p.time_window||'Revisa el seguimiento de tu solicitud')}]}]}};
     try {
       const result=await sendMetaMessage({version,phoneNumberId:row.phone_number_id,token,payload});
       if(row.resolved_conversation_id){
