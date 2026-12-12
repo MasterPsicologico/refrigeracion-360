@@ -7,11 +7,11 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 export default handler(async (req, res) => {
   if (!only(req, res, 'POST')) return;
   await ensureSchema();
-  const { customer_name, phone, address, equipment, service_type, description } = req.body || {};
+  const { customer_name, phone, address, city, equipment, service_type, description, service_slug, source_page } = req.body || {};
   const clean = value => typeof value === 'string' ? value.trim() : '';
-  const name = clean(customer_name), contact = clean(phone), place = clean(address);
+  const name = clean(customer_name), contact = clean(phone), place = clean(address), town = clean(city,120), slug = clean(service_slug,80);
   const device = clean(equipment), kind = clean(service_type) || 'Reparación', problem = clean(description);
-  if (name.length < 2 || contact.length < 6 || place.length < 5 || device.length < 2 || kind.length < 3 || problem.length < 10) {
+  if (name.length < 2 || contact.length < 6 || place.length < 5 || town.length < 2 || device.length < 2 || kind.length < 3 || problem.length < 10) {
     return res.status(400).json({ error: 'Revisa los datos: completa nombre, contacto, dirección, equipo y una descripción de al menos 10 caracteres.' });
   }
   if ([name, contact, place, device, problem].some(v => v.length > 1200)) {
@@ -19,6 +19,8 @@ export default handler(async (req, res) => {
   }
   const [organization] = await db()`select id from organizations order by created_at asc limit 1`;
   if (!organization) return res.status(503).json({ error: 'El sistema aún no está configurado. Inténtalo más tarde.' });
+  const [service] = slug ? await db()`select id,slug,name,equipment,service_type from service_catalog where organization_id=${organization.id} and slug=${slug} and active=true and archived=false and landing_enabled=true` : [null];
+  if (slug && !service) return res.status(409).json({ error: 'Este servicio no está disponible para nuevas solicitudes.' });
   const token = randomBytes(32).toString('base64url');
   const [order] = await db()`
     insert into service_orders
