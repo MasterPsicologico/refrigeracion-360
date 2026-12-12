@@ -426,6 +426,50 @@ export async function ensureSchema() {
       await tx`create index if not exists service_payments_org_status on service_payment_records(organization_id,status,created_at desc)`;
       await tx`create index if not exists commissions_technician_status on platform_commission_entries(organization_id,technician_id,status,created_at desc)`;
       await tx`create index if not exists settlements_technician_period on technician_commission_settlements(organization_id,technician_id,period_end desc)`;
+      await tx`
+        create table if not exists role_permissions (
+          id bigserial primary key,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          role text not null check(role in ('admin','technician','customer')),
+          permission_key text not null,
+          allowed boolean not null default false,
+          updated_by uuid references users(id) on delete set null,
+          updated_at timestamptz not null default now(),
+          unique(organization_id,role,permission_key)
+        )
+      `;
+      await tx`
+        create table if not exists user_permission_overrides (
+          id bigserial primary key,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          user_id uuid not null references users(id) on delete cascade,
+          permission_key text not null,
+          allowed boolean not null,
+          updated_by uuid references users(id) on delete set null,
+          updated_at timestamptz not null default now(),
+          unique(organization_id,user_id,permission_key)
+        )
+      `;
+      await tx`create index if not exists role_permissions_lookup on role_permissions(organization_id,role,permission_key)`;
+      await tx`create index if not exists user_permission_overrides_lookup on user_permission_overrides(organization_id,user_id,permission_key)`;
+      const defaults = {
+        admin: ['dashboard.view','orders.view','orders.create','orders.update','orders.assign','team.view','whatsapp.view','whatsapp.reply','whatsapp.manage','allies.view','allies.manage','payments.view','payments.manage','reports.view'],
+        technician: ['dashboard.view','orders.view','orders.update','payments.view'],
+        customer: []
+      };
+      const permissionKeys = ['dashboard.view','orders.view','orders.create','orders.update','orders.assign','team.view','team.manage','whatsapp.view','whatsapp.reply','whatsapp.manage','allies.view','allies.manage','payments.view','payments.manage','reports.view'];
+      const organizations = await tx`select id from organizations`;
+      for (const org of organizations) {
+        for (const role of ['admin','technician','customer']) {
+          for (const key of permissionKeys) {
+            await tx`
+              insert into role_permissions(organization_id,role,permission_key,allowed)
+              values(${org.id},${role},${key},${defaults[role].includes(key)})
+              on conflict(organization_id,role,permission_key) do nothing
+            `;
+          }
+        }
+      }
     });
   })().catch((error) => {
     schemaReady = null;
