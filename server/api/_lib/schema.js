@@ -19,6 +19,29 @@ export async function ensureSchema() {
       `;
 
       await tx`
+        create table if not exists service_catalog (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          slug text not null,
+          name text not null,
+          short_name text not null,
+          description text not null default '',
+          equipment text not null default 'Equipo',
+          service_type text not null default 'Reparación',
+          icon text not null default 'wrench',
+          color text not null default '#0f766e',
+          active boolean not null default true,
+          landing_enabled boolean not null default true,
+          whatsapp_enabled boolean not null default true,
+          archived boolean not null default false,
+          sort_order integer not null default 100,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now(),
+          unique (organization_id, slug)
+        )
+      `;
+
+      await tx`
         create table if not exists users (
           id uuid primary key default gen_random_uuid(),
           organization_id uuid not null references organizations(id) on delete cascade,
@@ -82,6 +105,10 @@ export async function ensureSchema() {
           updated_at timestamptz not null default now()
         )
       `;
+
+      await tx`alter table service_orders add column if not exists service_id uuid references service_catalog(id) on delete set null`;
+      await tx`alter table service_orders add column if not exists service_slug text`;
+      await tx`alter table service_orders add column if not exists source_page text`;
 
       await tx`
         create table if not exists order_history (
@@ -175,6 +202,9 @@ export async function ensureSchema() {
       await tx`
         alter table whatsapp_conversations add column if not exists last_inbound_at timestamptz
       `;
+      await tx`alter table whatsapp_conversations add column if not exists service_id uuid references service_catalog(id) on delete set null`;
+      await tx`alter table whatsapp_conversations add column if not exists service_slug text`;
+      await tx`alter table whatsapp_conversations add column if not exists service_menu_sent_at timestamptz`;
 
       await tx`
         create table if not exists whatsapp_messages (
@@ -452,6 +482,26 @@ export async function ensureSchema() {
       `;
       await tx`create index if not exists role_permissions_lookup on role_permissions(organization_id,role,permission_key)`;
       await tx`create index if not exists user_permission_overrides_lookup on user_permission_overrides(organization_id,user_id,permission_key)`;
+      const defaultServices = [
+        {slug:"alquiler-lavadoras",name:"Alquiler de lavadoras",short_name:"Alquiler",description:"Lavadoras listas para usar, con opciones de duración, entrega y recogida.",equipment:"Lavadora",service_type:"Alquiler",icon:"washing-machine",color:"#0ea5e9",sort_order:10},
+        {slug:"reparacion-lavadoras",name:"Reparación de lavadoras",short_name:"Lavadoras",description:"Diagnóstico y reparación de lavadoras domésticas de diferentes marcas y capacidades.",equipment:"Lavadora",service_type:"Reparación",icon:"washing-machine",color:"#f59e0b",sort_order:20},
+        {slug:"reparacion-neveras",name:"Reparación de neveras y congeladores",short_name:"Neveras",description:"Atención para neveras, nevecones y congeladores domésticos y comerciales.",equipment:"Nevera o congelador",service_type:"Reparación",icon:"refrigerator",color:"#22c55e",sort_order:30},
+        {slug:"aires-acondicionados",name:"Aires acondicionados",short_name:"Aires acondicionados",description:"Instalación, reparación, limpieza y mantenimiento de sistemas de aire acondicionado.",equipment:"Aire acondicionado",service_type:"Mantenimiento",icon:"wind",color:"#06b6d4",sort_order:40},
+        {slug:"refrigeracion-comercial",name:"Refrigeración comercial e industrial",short_name:"Refrigeración comercial",description:"Cuartos fríos, vitrinas, congeladores comerciales, máquinas de hielo y equipos industriales.",equipment:"Equipo de refrigeración comercial o industrial",service_type:"Mantenimiento",icon:"factory",color:"#8b5cf6",sort_order:50},
+        {slug:"mantenimiento-empresarial",name:"Mantenimiento y contratos empresariales",short_name:"Planes empresariales",description:"Planes preventivos, visitas programadas y mantenimiento recurrente para empresas.",equipment:"Sistemas de refrigeración y climatización",service_type:"Mantenimiento",icon:"clipboard-check",color:"#ec4899",sort_order:60}
+      ];
+      for (const org of await tx`select id from organizations`) {
+        for (const service of defaultServices) {
+          await tx`
+            insert into service_catalog
+              (organization_id,slug,name,short_name,description,equipment,service_type,icon,color,sort_order)
+            values
+              (${org.id},${service.slug},${service.name},${service.short_name},${service.description},${service.equipment},${service.service_type},${service.icon},${service.color},${service.sort_order})
+            on conflict (organization_id,slug) do nothing
+          `;
+        }
+      }
+
       const defaults = {
         admin: ['orders.view','orders.create','orders.update','orders.assign','team.view','team.manage','whatsapp.view','whatsapp.reply','whatsapp.manage','allies.view','allies.manage','payments.view','payments.manage'],
         technician: ['orders.view','orders.update','payments.view'],
