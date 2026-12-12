@@ -12,7 +12,9 @@ test('el motor vincula cada categoría del catálogo con competencias obligatori
 test('la elegibilidad considera aprobación, disponibilidad, capacidad y cobertura',async()=>{
  const source=await read('server/api/technicians/recommendations.js');
  for(const field of ['onboarding_status','availability_status','max_active_orders','active_orders','technician_coverage_zones','zone_match','eligible','reasons'])assert.ok(source.includes(field),field);
- assert.match(source,/automatic_assignment:false/);\n assert.match(source,/locationKnown/);\n assert.match(source,/La orden no tiene ciudad registrada/);
+ assert.match(source,/automatic_assignment:false/);
+ assert.match(source,/locationKnown/);
+ assert.match(source,/La orden no tiene ciudad registrada/);
 });
 
 test('la base de datos guarda zonas múltiples y disponibilidad del aliado',async()=>{
