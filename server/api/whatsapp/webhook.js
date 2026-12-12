@@ -244,6 +244,8 @@ export default async function handler(req, res) {
                        'whatsapp',0,'Pendiente',${hashToken(trackingToken)}) returning id,status,created_at`;
                     await tx`insert into order_history(order_id,changed_by,status,event_type,details)
                       values(${order.id},null,${order.status},'created',${tx.json({source:'whatsapp',service_slug:service.slug,preferred_date:data.preferred_date,preferred_time_window:data.preferred_time_window})})`;
+                    await tx`insert into order_history(order_id,changed_by,status,event_type,details)
+                      values(${order.id},null,${order.status},'schedule_requested',${tx.json({preferred_date:data.preferred_date,preferred_time_window:data.preferred_time_window,confirmed:false})})`;
                     await tx`update whatsapp_conversations set related_order_id=${order.id},intake_data=${tx.json(data)},intake_field=null,
                       customer_id=${customer.id},status='pending',updated_at=now()
                       where id=${conversation.id} and organization_id=${account.organization_id} and related_order_id is null`;
