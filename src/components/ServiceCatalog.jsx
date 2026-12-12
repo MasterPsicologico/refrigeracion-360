@@ -4,7 +4,7 @@ import {Plus,Save,X,Power,Trash2,Globe,MessageCircle,ArrowUpDown,WashingMachine,
 import './ServiceCatalog.css';
 const icons={'washing-machine':WashingMachine,refrigerator:Refrigerator,wind:Wind,factory:Factory,'clipboard-check':ClipboardCheck,wrench:Wrench};
 const empty={slug:'',name:'',short_name:'',description:'',equipment:'Equipo',service_type:'Reparación',icon:'wrench',color:'#0f766e',active:true,landing_enabled:true,whatsapp_enabled:true,sort_order:100};
-async function api(path,options={}){const r=await fetch(apiUrl('/api'+path,{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No se pudo completar la operación.');return d}
+async function api(path,options={}){const r=await fetch(apiUrl('/api'+path),{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No se pudo completar la operación.');return d}
 export default function ServiceCatalog(){
  const [services,setServices]=useState([]),[form,setForm]=useState(empty),[editing,setEditing]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const load=async()=>{try{const d=await api('/services');setServices(d.services||[])}catch(e){setError(e.message)}};
