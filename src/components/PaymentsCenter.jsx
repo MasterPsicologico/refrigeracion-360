@@ -2,7 +2,7 @@ import { apiUrl } from '../lib/api-url.js';
 import React,{useEffect,useState} from 'react';
 import {Wallet,QrCode,Upload,RefreshCw,CheckCircle2,Clock,ShieldCheck,ClipboardList,Receipt,Users,AlertCircle,Save,CalendarDays} from 'lucide-react';
 import './PaymentsCenter.css';
-const api=async(path,options={})=>{const r=await fetch(apiUrl('/api'+path,{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible completar la operación');return d};
+const api=async(path,options={})=>{const r=await fetch(apiUrl('/api'+path),{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible completar la operación');return d};
 const money=v=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(v)||0);
 const date=v=>v?new Date(v).toLocaleDateString('es-CO'):'—';
 const imageData=file=>new Promise((resolve,reject)=>{if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>1024*1024)return reject(new Error('El QR debe ser PNG, JPG o WEBP y pesar máximo 1 MB.'));const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('No se pudo leer el QR.'));reader.readAsDataURL(file)});
