@@ -16,12 +16,12 @@ export default function RentalLaundryLanding({loading,service,error,busy,form,se
   <section className="rental-poster">
    <div className="rental-headline"><span>ALQUILER DE</span><strong>LAVADORAS</strong><b>A DOMICILIO</b></div>
    <div className="rental-machine-wrap"><img src="/lavadora-semiautomatica.webp" alt="Lavadora semiautomática blanca de dos tinas"/></div>
-   <div className="rental-contact-lines"><div><MapPin/><b>AGUACHICA, CÉSAR</b></div><a href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle/><strong>318 951 7239</strong></a></div>
+   <div className="rental-contact-lines"><div><MapPin/><b>AGUACHICA, CESAR</b></div><a href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle/><strong>318 951 7239</strong></a></div>
    <div className="rental-steps">
     <article><span><CheckCircle2/></span><b>1. ELIGE</b><small>Tu lavadora</small></article>
     <article><span><CalendarDays/></span><b>2. RESERVA</b><small>El tiempo que necesitas</small></article>
     <article><span><Truck/></span><b>3. LLEVAMOS</b><small>A tu domicilio</small></article>
-    <article><span><Shirt/></span><b>4. DISFRUTA</b><small>Nosotros la llevamos</small></article>
+    <article><span><Shirt/></span><b>4. DISFRUTA</b><small>Y despreocúpate</small></article>
    </div>
    <a className="rental-main-cta" href="#rental-request"><MessageCircle/> SOLICITAR POR WHATSAPP <ArrowRight/></a>
   </section>
@@ -39,7 +39,7 @@ export default function RentalLaundryLanding({loading,service,error,busy,form,se
     {sent&&<p className="rental-success">¡Solicitud recibida! Código: {sent.code}</p>}
    </form>
   </section>
-  <footer className="rental-footer">ALQUILER DE LAVADORAS A DOMICILIO · AGUACHICA, CÉSAR · <a href={whatsappUrl} target="_blank" rel="noreferrer">318 951 7239</a></footer>
+  <footer className="rental-footer">ALQUILER DE LAVADORAS A DOMICILIO · AGUACHICA, CESAR · <a href={whatsappUrl} target="_blank" rel="noreferrer">318 951 7239</a></footer>
   <a className="rental-mobile-wa" href={whatsappUrl} target="_blank" rel="noreferrer"><MessageCircle/> SOLICITAR</a>
  </main>;
 }
