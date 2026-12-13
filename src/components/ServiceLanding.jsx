@@ -2,6 +2,7 @@ import { apiUrl } from '../lib/api-url.js';
 import React,{useEffect,useMemo,useState} from 'react';
 import {Snowflake,WashingMachine,Refrigerator,Wind,Factory,ClipboardCheck,Wrench,MapPin,Phone,ArrowRight,ShieldCheck,Clock,CheckCircle2,ChevronLeft,CalendarDays,Building2,Camera,MessageCircle} from 'lucide-react';
 import './ServiceLanding.css';
+import RentalLaundryLanding from './RentalLaundryLanding.jsx';
 
 const icons={'washing-machine':WashingMachine,refrigerator:Refrigerator,wind:Wind,factory:Factory,'clipboard-check':ClipboardCheck,wrench:Wrench};
 const content={
@@ -20,6 +21,7 @@ export default function ServiceLanding({slug,onLogin}){
  useEffect(()=>{let live=true;fetch(apiUrl('/api/services')).then(r=>r.json().then(d=>({ok:r.ok,data:d}))).then(({ok,data})=>{if(!live)return;if(!ok)throw new Error('No se pudo cargar el catálogo.');const found=(data.services||[]).find(item=>item.slug===slug);if(!found)throw new Error('Este servicio no está disponible actualmente.');setService(found);setForm(v=>({...v,equipment:found.equipment,service_type:found.service_type}))}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[slug]);
  const Icon=icons[service?.icon]||Wrench;
  const submit=async e=>{e.preventDefault();if(!service)return;setBusy(true);setError('');try{const d=await submitRequest({...form,service_slug:service.slug,source_page:window.location.pathname});setSent({...d.request,tracking_token:d.tracking_token});setForm(v=>({...v,customer_name:'',phone:'',city:'',address:'',description:''}))}catch(e){setError(e.message)}finally{setBusy(false)}};
+ if(slug==='alquiler-lavadoras')return <RentalLaundryLanding loading={loading} service={service} error={error} busy={busy} form={form} setForm={setForm} onSubmit={submit} sent={sent} setSent={setSent}/>;
  return <main className="service-page" style={{'--service-accent':service?.color||'#0f766e'}}>
   <header className="service-nav"><a href="/" className="service-brand"><span><Snowflake size={31}/></span><b>REFRIGERACIÓN <strong>360°</strong><small>Tus equipos en buenas manos</small></b></a><div className="service-nav-actions"><a href="/">Página principal</a><button onClick={onLogin}>Acceso aliados</button></div></header>
   {loading?<div className="service-state">Cargando servicio…</div>:!service?<div className="service-state"><h1>Servicio no disponible</h1><p>{error}</p><a href="/">Volver a Refrigeración 360</a></div>:<>
