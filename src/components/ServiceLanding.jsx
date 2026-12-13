@@ -48,10 +48,21 @@ export default function ServiceLanding({slug}){
  if(slug==='alquiler-lavadoras')return <RentalLaundryLanding loading={loading} service={service} error={error} busy={busy} form={form} setForm={setForm} onSubmit={submit} sent={sent} setSent={setSent}/>;
  return <main className="service-page" style={{'--service-accent':service?.color||'#0f766e'}}>
   {loading?<div className="service-state">Cargando servicio…</div>:!service?<div className="service-state"><h1>Servicio no disponible</h1><p>{error}</p><a href="/">Volver a Refrigeración 360</a></div>:<>
-   <section className="service-hero">
+   {slug==='reparacion-lavadoras'?<section className="washer-repair-hero">
+    <div className="washer-repair-copy">
+     <div className="washer-repair-brand"><span><Snowflake size={35}/></span><div><b>Refrigeración <strong>360°</strong></b><small>SERVICIO TÉCNICO ESPECIALIZADO</small></div></div>
+     <span className="washer-repair-eyebrow">SERVICIO TÉCNICO PARA LAVADORAS</span>
+     <h1>Tu lavadora puede <em>volver a funcionar.</em></h1>
+     <p>Describe la falla, dinos la marca y la ubicación. Recibimos tu solicitud para coordinar el diagnóstico.</p>
+     <a href={whatsappUrl(slug)} target="_blank" rel="noreferrer" className="washer-repair-wa"><MessageCircle size={27}/> <span>Solicitar por WhatsApp</span><ArrowRight size={25}/></a>
+     <div className="washer-repair-points"><span><ShieldCheck/> Atención coordinada</span><span><MapPin/> Cobertura por zonas</span><span><Clock/> Seguimiento</span></div>
+    </div>
+    <div className="washer-repair-technician"><img src="/reparacion-lavadoras-tecnico.webp" alt="Técnico de Refrigeración 360° sonriendo y dando el pulgar arriba, en un taller de lavadoras"/><div className="washer-repair-stamp"><CheckCircle2/><span><b>Atención especializada</b><small>Tu solicitud, bien encaminada</small></span></div></div>
+    <a href={whatsappUrl(slug)} target="_blank" rel="noreferrer" className="washer-repair-mobile-wa"><MessageCircle/> SOLICITAR POR WHATSAPP <ArrowRight/></a>
+   </section>:<section className="service-hero">
     <div className="service-hero-copy"><span className="service-eyebrow"><i/> {theme.eyebrow}</span><h1>{theme.headline}</h1><p>{theme.sub}</p><div className="service-hero-actions"><a href={whatsappUrl(slug)} target="_blank" rel="noreferrer" className="service-cta service-whatsapp-cta"><MessageCircle size={20}/> Solicitar por WhatsApp <ArrowRight size={19}/></a><span><ShieldCheck size={17}/> Solicitud directa y seguimiento</span></div><div className="service-trust-row"><span><CheckCircle2/> Atención coordinada</span><span><MapPin/> Cobertura por zonas</span><span><Clock/> Seguimiento</span></div></div>
     <div className="service-visual"><div className="service-orbit orbit-one"/><div className="service-orbit orbit-two"/><div className="service-art-glow"/><div className="service-machine"><div className="service-machine-top"><span/><span/><span/></div><div className="service-machine-face"><Icon size={112} strokeWidth={1.15}/></div><div className="service-machine-foot"/></div><div className="service-float-card"><span><CheckCircle2 size={17}/></span><div><b>Solicitud especializada</b><small>Clasificada por servicio</small></div></div><div className="service-snow"><Snowflake size={46}/></div></div>
-   </section>
+   </section>}
    <section className="service-benefits"><div className="service-section-title"><span>REFRIGERACIÓN 360°</span><h2>Una solución enfocada en lo que necesitas</h2><p>{service.description}</p></div><div className="service-benefit-grid">{theme.benefits.map((item,i)=><article key={item}><span>{i===0?<ShieldCheck/>:i===1?<Wrench/>:<Clock/>}</span><b>{item}</b><small>Servicio gestionado desde nuestro centro de operaciones.</small></article>)}</div></section>
    <section className="service-process"><div><span className="service-eyebrow">ASÍ FUNCIONA</span><h2>Solicitar es sencillo</h2><p>Tu solicitud llega con esta categoría identificada para que podamos gestionarla correctamente.</p></div><div className="service-steps">{theme.steps.map((step,i)=><article key={step}><i>0{i+1}</i><b>{step}</b></article>)}</div></section>
    <section className="service-request-section" id="solicitud"><div className="service-request-intro"><span className="service-eyebrow">EMPECEMOS</span><h2>Solicita {serviceName.toLowerCase()}</h2><p>Completa tus datos. Nuestro equipo recibirá tu solicitud con la categoría <b>{serviceName}</b>.</p><div className="service-category-pill"><Icon size={21}/><span><b>{serviceName}</b><small>La categoría se asigna automáticamente</small></span></div><small className="service-privacy">Tus datos se utilizarán únicamente para gestionar y dar seguimiento a esta solicitud.</small></div>
