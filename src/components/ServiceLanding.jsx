@@ -37,7 +37,7 @@ const serviceNames={
 };
 const whatsappUrl=slug=>'https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(whatsappMessages[slug]||'Hola, quisiera información sobre sus servicios. Gracias.');
 async function submitRequest(payload){const response=await fetch(apiUrl('/api/public/request'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'No se pudo registrar la solicitud.');return data}
-export default function ServiceLanding({slug,onLogin}){
+export default function ServiceLanding({slug}){
  const [service,setService]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[sent,setSent]=useState(null);
  const [form,setForm]=useState({customer_name:'',phone:'',city:'',address:'',equipment:'',service_type:'',description:''});
  const theme=content[slug]||content['reparacion-lavadoras'];
