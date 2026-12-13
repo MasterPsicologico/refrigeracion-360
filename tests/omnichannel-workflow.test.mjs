@@ -42,6 +42,7 @@ test('los mensajes proactivos requieren consentimiento y ventana o plantilla apr
   assert.equal(maySendProactiveWhatsApp({consent:true,templateApproved:false,withinServiceWindow:false}),false);
   assert.equal(maySendProactiveWhatsApp({consent:true,templateApproved:true,withinServiceWindow:false}),true);
   assert.equal(maySendProactiveWhatsApp({consent:true,templateApproved:false,withinServiceWindow:true}),true);
+  assert.equal(maySendProactiveWhatsApp({consent:false,templateApproved:false,withinServiceWindow:true}),true);
 });
 
 test('si el cliente propone una fecha, el técnico debe aceptarla antes de confirmar',()=>{

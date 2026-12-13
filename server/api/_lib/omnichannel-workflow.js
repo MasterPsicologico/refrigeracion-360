@@ -108,6 +108,6 @@ export function respondToSchedule(proposal, { actor, accepted }) {
 }
 
 export function maySendProactiveWhatsApp({ consent, templateApproved, withinServiceWindow }) {
-  if (!consent) return false;
-  return Boolean(withinServiceWindow || templateApproved);
+  if (withinServiceWindow) return true;
+  return Boolean(consent && templateApproved);
 }
