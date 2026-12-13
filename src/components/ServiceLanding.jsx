@@ -42,7 +42,8 @@ export default function ServiceLanding({slug,onLogin}){
  const [form,setForm]=useState({customer_name:'',phone:'',city:'',address:'',equipment:'',service_type:'',description:''});
  const theme=content[slug]||content['reparacion-lavadoras'];
  useEffect(()=>{let live=true;fetch(apiUrl('/api/services')).then(r=>r.json().then(d=>({ok:r.ok,data:d}))).then(({ok,data})=>{if(!live)return;if(!ok)throw new Error('No se pudo cargar el catálogo.');const found=(data.services||[]).find(item=>item.slug===slug);if(!found)throw new Error('Este servicio no está disponible actualmente.');setService(found);setForm(v=>({...v,...(serviceDefaults[slug]||{equipment:found.equipment,service_type:found.service_type})}))}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[slug]);
- const Icon=icons[service?.icon]||Wrench;\n const serviceName=serviceNames[slug]||service?.name||'este servicio';
+ const Icon=icons[service?.icon]||Wrench;
+ const serviceName=serviceNames[slug]||service?.name||'este servicio';
  const submit=async(e,extra={})=>{e.preventDefault();if(!service)return;setBusy(true);setError('');try{const d=await submitRequest({...form,...extra,service_slug:slug,source_page:window.location.pathname});setSent({...d.request,tracking_token:d.tracking_token});setForm(v=>({...v,customer_name:'',phone:'',city:'',address:'',description:''}))}catch(e){setError(e.message)}finally{setBusy(false)}};
  if(slug==='alquiler-lavadoras')return <RentalLaundryLanding loading={loading} service={service} error={error} busy={busy} form={form} setForm={setForm} onSubmit={submit} sent={sent} setSent={setSent}/>;
  return <main className="service-page" style={{'--service-accent':service?.color||'#0f766e'}}>
