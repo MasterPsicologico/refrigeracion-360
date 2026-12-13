@@ -32,12 +32,18 @@ export default handler(async (req, res) => {
     insert into service_orders
       (organization_id,customer_name,phone,address,city,equipment,service_type,description,service_id,service_slug,source_page,scheduled_at,quoted_amount,created_by)
     values
-      (${me.organization_id},${customer_name},${phone},${address},${city||''},${service?.equipment||equipment||'Equipo'},${service?.service_type||service_type||'Reparación'},${description},${service?.id||null},${service?.slug||null},'admin',${scheduled_at || null},${Number(quoted_amount) || 0},${me.id})
+      (${me.organization_id},${customer_name},${phone},${address},${city||''},${service?.equipment||equipment||'Equipo'},${service?.service_type||service_type||'Reparación'},${description},${service?.id||null},${service?.slug||null},'admin',null,${Number(quoted_amount) || 0},${me.id})
     returning *
   `;
   await db()`
     insert into order_history(order_id,changed_by,status,event_type,details)
     values(${order.id},${me.id},${order.status},'created',${db().json({ source: 'admin', service_slug: service?.slug || null })})
   `;
+  if(scheduled_at){
+    await db()`
+      insert into order_history(order_id,changed_by,status,event_type,details)
+      values(${order.id},${me.id},${order.status},'schedule_requested',${db().json({preferred_datetime:scheduled_at,confirmed:false,source:'admin'})})
+    `;
+  }
   return res.status(201).json({ order });
 });
