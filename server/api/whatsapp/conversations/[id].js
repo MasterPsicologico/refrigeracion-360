@@ -84,7 +84,9 @@ export default handler(async (req, res) => {
       set status=coalesce(${updates.status ?? null}, status),
           handoff_required=coalesce(${updates.handoff_required ?? null}, handoff_required),
           assigned_to=case when ${Object.prototype.hasOwnProperty.call(updates,'assigned_to')} then ${updates.assigned_to ?? null}::uuid else assigned_to end,
-          customer_id=coalesce(${updates.customer_id ?? null}, customer_id),\n          service_id=case when ${Object.prototype.hasOwnProperty.call(updates,'service_id')} then ${updates.service_id ?? null}::uuid else service_id end,\n          service_slug=case when ${Object.prototype.hasOwnProperty.call(updates,'service_slug')} then ${updates.service_slug ?? null} else service_slug end,
+          customer_id=coalesce(${updates.customer_id ?? null}, customer_id),
+          service_id=case when ${Object.prototype.hasOwnProperty.call(updates,'service_id')} then ${updates.service_id ?? null}::uuid else service_id end,
+          service_slug=case when ${Object.prototype.hasOwnProperty.call(updates,'service_slug')} then ${updates.service_slug ?? null} else service_slug end,
           last_assigned_at=case when ${Object.prototype.hasOwnProperty.call(updates,'assigned_to')} then now() else last_assigned_at end,
           updated_at=now()
       where id=${id} and organization_id=${user.organization_id}

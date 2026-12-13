@@ -206,6 +206,9 @@ export async function ensureSchema() {
       await tx`alter table whatsapp_conversations add column if not exists service_id uuid references service_catalog(id) on delete set null`;
       await tx`alter table whatsapp_conversations add column if not exists service_slug text`;
       await tx`alter table whatsapp_conversations add column if not exists service_menu_sent_at timestamptz`;
+      await tx`alter table whatsapp_conversations add column if not exists intake_data jsonb not null default '{}'::jsonb`;
+      await tx`alter table whatsapp_conversations add column if not exists intake_field text`;
+
 
       await tx`
         create table if not exists whatsapp_messages (
@@ -301,6 +304,45 @@ export async function ensureSchema() {
         on whatsapp_conversations(customer_id)
       `;
 
+      await tx`
+        create table if not exists appointment_proposals (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          order_id uuid not null references service_orders(id) on delete cascade,
+          proposed_by text not null check (proposed_by in ('technician','customer','admin')),
+          proposed_date date not null,
+          time_window text not null,
+          state text not null check (state in ('waiting_customer','waiting_technician','confirmed','needs_admin','expired','superseded')),
+          customer_accepted_at timestamptz,
+          technician_accepted_at timestamptz,
+          expires_at timestamptz not null,
+          responded_at timestamptz,
+          created_by uuid references users(id) on delete set null,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now()
+        )
+      `;
+      await tx`create index if not exists appointment_proposals_order_recent on appointment_proposals(organization_id,order_id,created_at desc)`;
+      await tx`
+        create table if not exists notification_outbox (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          order_id uuid references service_orders(id) on delete cascade,
+          conversation_id uuid references whatsapp_conversations(id) on delete cascade,
+          event_key text not null,
+          recipient_phone text not null,
+          payload jsonb not null default '{}'::jsonb,
+          status text not null default 'pending' check(status in ('pending','sending','sent','skipped','failed')),
+          attempts integer not null default 0,
+          available_at timestamptz not null default now(),
+          sent_at timestamptz,
+          last_error text,
+          created_at timestamptz not null default now(),
+          unique(organization_id,event_key,recipient_phone)
+        )
+      `;
+      await tx`create index if not exists notification_outbox_pending on notification_outbox(status,available_at) where status in ('pending','failed')`;
+      await tx`alter table customers add column if not exists whatsapp_service_consent boolean not null default false`;
       await tx`
         create table if not exists technician_profiles (
           user_id uuid primary key references users(id) on delete cascade,
