@@ -21,6 +21,13 @@ const whatsappMessages={
  'refrigeracion-comercial':'Hola, buenas. Necesito atención para un equipo de refrigeración comercial o industrial. ¿Podemos conversar sobre el equipo, la ubicación y el tipo de servicio que requiero? Gracias.',
  'mantenimiento-empresarial':'Hola, buenas. Estoy interesado en un servicio de mantenimiento para los equipos de mi empresa. Quisiera conversar sobre las instalaciones y coordinar una evaluación o propuesta. Gracias.'
 };
+const serviceDefaults={
+ 'reparacion-lavadoras':{equipment:'Lavadora',service_type:'Reparación'},
+ 'reparacion-neveras':{equipment:'Nevera o congelador',service_type:'Reparación'},
+ 'aires-acondicionados':{equipment:'Aire acondicionado',service_type:'Reparación / mantenimiento / instalación'},
+ 'refrigeracion-comercial':{equipment:'Equipo de refrigeración comercial o industrial',service_type:'Diagnóstico / mantenimiento / reparación'},
+ 'mantenimiento-empresarial':{equipment:'Equipos de la empresa',service_type:'Mantenimiento preventivo'}
+};
 const serviceNames={
  'reparacion-lavadoras':'Reparación de lavadoras',
  'reparacion-neveras':'Reparación de neveras y congeladores',
@@ -34,7 +41,7 @@ export default function ServiceLanding({slug,onLogin}){
  const [service,setService]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[sent,setSent]=useState(null);
  const [form,setForm]=useState({customer_name:'',phone:'',city:'',address:'',equipment:'',service_type:'',description:''});
  const theme=content[slug]||content['reparacion-lavadoras'];
- useEffect(()=>{let live=true;fetch(apiUrl('/api/services')).then(r=>r.json().then(d=>({ok:r.ok,data:d}))).then(({ok,data})=>{if(!live)return;if(!ok)throw new Error('No se pudo cargar el catálogo.');const found=(data.services||[]).find(item=>item.slug===slug);if(!found)throw new Error('Este servicio no está disponible actualmente.');setService(found);setForm(v=>({...v,equipment:found.equipment,service_type:found.service_type}))}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[slug]);
+ useEffect(()=>{let live=true;fetch(apiUrl('/api/services')).then(r=>r.json().then(d=>({ok:r.ok,data:d}))).then(({ok,data})=>{if(!live)return;if(!ok)throw new Error('No se pudo cargar el catálogo.');const found=(data.services||[]).find(item=>item.slug===slug);if(!found)throw new Error('Este servicio no está disponible actualmente.');setService(found);setForm(v=>({...v,...(serviceDefaults[slug]||{equipment:found.equipment,service_type:found.service_type})}))}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[slug]);
  const Icon=icons[service?.icon]||Wrench;\n const serviceName=serviceNames[slug]||service?.name||'este servicio';
  const submit=async(e,extra={})=>{e.preventDefault();if(!service)return;setBusy(true);setError('');try{const d=await submitRequest({...form,...extra,service_slug:slug,source_page:window.location.pathname});setSent({...d.request,tracking_token:d.tracking_token});setForm(v=>({...v,customer_name:'',phone:'',city:'',address:'',description:''}))}catch(e){setError(e.message)}finally{setBusy(false)}};
  if(slug==='alquiler-lavadoras')return <RentalLaundryLanding loading={loading} service={service} error={error} busy={busy} form={form} setForm={setForm} onSubmit={submit} sent={sent} setSent={setSent}/>;
