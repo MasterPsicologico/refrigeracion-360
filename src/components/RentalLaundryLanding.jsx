@@ -8,12 +8,7 @@ const whatsappUrl='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent('Hola, q
 export default function RentalLaundryLanding({loading,service,error,busy,form,setForm,onSubmit,sent,setSent}){
  const [duration,setDuration]=useState('4 horas');
  const [details,setDetails]=useState('');
- const submit=e=>{
-  e.preventDefault();
-  setForm(v=>({...v,equipment:'Lavadora semiautomática',service_type:'Alquiler',description:'Duración solicitada: '+duration+'. '+details}));
-  // The request is sent on the next event loop after React applies the form update.
-  requestAnimationFrame(()=>onSubmit({preventDefault(){}}));
- };
+ const submit=e=>onSubmit(e,{city:'Aguachica',equipment:'Lavadora semiautomática',service_type:'Alquiler',description:'Duración solicitada: '+duration+'. '+details});
  if(loading)return <main className="rental-page"><div className="rental-loading">Cargando alquiler…</div></main>;
  if(!service)return <main className="rental-page"><div className="rental-loading"><h1>Alquiler no disponible</h1><p>{error||'Intenta nuevamente más tarde.'}</p><a href="/">Volver a Refrigeración 360</a></div></main>;
  return <main className="rental-page">
