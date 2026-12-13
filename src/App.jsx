@@ -235,6 +235,8 @@ function OrderCard({o,admin,technician,members,states,changeStatus,assignOrder,o
 
 
 function PublicLanding({onLogin,onSubmitRequest,busy,trackingToken,tracked,trackingError,onRefreshTracking}){
+ const [otherServicesOpen,setOtherServicesOpen]=useState(false);
+ const otherServiceLinks=[['Reparación de lavadoras','reparacion-lavadoras'],['Reparación de neveras y congeladores','reparacion-neveras'],['Aires acondicionados','aires-acondicionados'],['Refrigeración comercial e industrial','refrigeracion-comercial'],['Mantenimiento empresarial','mantenimiento-empresarial']];
  const [form,setForm]=useState({customer_name:'',phone:'',address:'',city:'',equipment:'Nevera',service_type:'Reparación',description:'',preferred_date:'',preferred_time_window:'08:00-12:00',whatsapp_service_consent:false});
  const [localError,setLocalError]=useState(''),[sent,setSent]=useState(false),[requestOpen,setRequestOpen]=useState(false),[trackingOpen,setTrackingOpen]=useState(Boolean(trackingToken)),[infoOpen,setInfoOpen]=useState(''),[reviewOpen,setReviewOpen]=useState(false),[reviewForm,setReviewForm]=useState({rating:5,quality:5,punctuality:5,communication:5,comment:''}),[reviewBusy,setReviewBusy]=useState(false),[reviewMessage,setReviewMessage]=useState(''),[publicTechnician,setPublicTechnician]=useState(null);
  const [appointmentBusy,setAppointmentBusy]=useState(false),[appointmentError,setAppointmentError]=useState(''),[appointmentDate,setAppointmentDate]=useState(()=>new Date().toISOString().slice(0,10)),[appointmentWindow,setAppointmentWindow]=useState('08:00-12:00');
@@ -249,7 +251,7 @@ function PublicLanding({onLogin,onSubmitRequest,busy,trackingToken,tracked,track
  return <div className="landing-exact">
   <header className="landing-nav">
    <a className="landing-brand" href="#" aria-label="Refrigeración 360 inicio"><span className="landing-logo-mark"><Snowflake size={58} strokeWidth={2.1}/></span><span><b>Refrigeración</b><strong>360</strong></span></a>
-   <nav aria-label="Navegación principal"><button className="active" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><Home size={17} fill="currentColor"/> Inicio</button><button onClick={()=>goTo('landing-services')}>Servicios</button><button onClick={()=>setInfoOpen('about')}>Nosotros</button><button onClick={()=>goTo('landing-contact')}>Contacto</button></nav>
+   <nav aria-label="Navegación principal"><button className="active" onClick={()=>window.scrollTo({top:0,behavior:'smooth'})}><Home size={17} fill="currentColor"/> Inicio</button><button onClick={()=>goTo('landing-services')}>Servicios</button><button onClick={()=>setInfoOpen('about')}>Nosotros</button><button onClick={()=>goTo('landing-contact')}>Contacto</button><div className="landing-other-services"><button type="button" className="landing-other-services-toggle" aria-expanded={otherServicesOpen} aria-controls="landing-other-services-panel" onClick={()=>setOtherServicesOpen(value=>!value)}>Otros servicios <ChevronDown size={15}/></button>{otherServicesOpen&&<div className="landing-other-services-panel" id="landing-other-services-panel">{otherServiceLinks.map(([label,slug])=><a key={slug} href={'/servicios/'+slug} onClick={()=>setOtherServicesOpen(false)}>{label}<ArrowUpRight size={14}/></a>)}</div>}</div></nav>
    <button className="login-link" onClick={onLogin}><Users size={19} fill="currentColor"/> Iniciar sesión</button>
   </header>
   <main>
