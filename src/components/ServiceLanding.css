@@ -7,16 +7,16 @@
 
 
 /* Hero editorial exclusivo: reparación de lavadoras */
-.washer-repair-hero{position:relative;isolation:isolate;min-height:760px;max-width:1500px;margin:0 auto;padding:clamp(34px,5vw,76px) clamp(22px,6vw,88px) 112px;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:clamp(22px,4vw,64px);overflow:hidden;color:#fff;background:radial-gradient(ellipse at 78% 48%,#075a9b 0%,#062b54 36%,transparent 68%),linear-gradient(125deg,#020918 0%,#061a35 52%,#020b1d 100%);border-radius:0 0 28px 28px}
+.washer-repair-hero{position:relative;isolation:isolate;min-height:760px;max-width:1500px;margin:0 auto;padding:clamp(34px,5vw,76px) clamp(22px,6vw,88px) 112px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(280px,.92fr);align-items:center;gap:clamp(22px,4vw,64px);overflow:hidden;color:#fff;background:radial-gradient(ellipse at 78% 48%,#075a9b 0%,#062b54 36%,transparent 68%),linear-gradient(125deg,#020918 0%,#061a35 52%,#020b1d 100%);border-radius:0 0 28px 28px}
 .washer-repair-hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(125deg,transparent 0 110px,#087bdb12 112px 114px,transparent 116px 210px),radial-gradient(ellipse at 12% 90%,#007bff35,transparent 36%)}
-.washer-repair-copy{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto}
+.washer-repair-copy{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;min-width:0}
 .washer-repair-brand{display:flex;align-items:center;gap:13px;margin-bottom:38px}
 .washer-repair-brand>span{width:62px;height:62px;display:grid;place-items:center;border:2px solid #04a9ff;border-radius:50%;color:#16baff;box-shadow:0 0 18px #008dff99,inset 0 0 15px #008dff55}
 .washer-repair-brand b{display:block;font:900 clamp(22px,3vw,36px)/1 Manrope,sans-serif;color:#fff;letter-spacing:-1px}
 .washer-repair-brand strong{color:#ffd21a;font-size:1.25em}
 .washer-repair-brand small{display:block;margin-top:8px;color:#d7eaff;font-size:10px;font-weight:900;letter-spacing:2.4px}
 .washer-repair-eyebrow{display:inline-flex;color:#ffd21a;font-size:12px;font-weight:900;letter-spacing:3px;text-transform:uppercase}
-.washer-repair-copy h1{max-width:660px;margin:18px 0 20px;color:#fff;font:900 clamp(42px,5.4vw,76px)/.99 Manrope,sans-serif;letter-spacing:-3px}
+.washer-repair-copy h1{max-width:720px;margin:18px 0 20px;color:#fff;font:900 clamp(42px,5.4vw,76px)/.99 Manrope,sans-serif;letter-spacing:-3px}
 .washer-repair-copy h1 em{color:#ffd21a;font-style:normal;text-shadow:0 0 22px #ffc40030}
 .washer-repair-copy>p{max-width:560px;margin:0;color:#d5e6f7;font-size:clamp(16px,1.55vw,20px);line-height:1.65}
 .washer-repair-wa{display:inline-flex;align-items:center;justify-content:center;gap:15px;margin-top:30px;padding:18px 27px;border:1px solid #8bffb4;border-radius:60px;background:linear-gradient(180deg,#30ed79,#08b94e 65%,#07943e);color:#fff;text-decoration:none;font-size:clamp(16px,1.5vw,20px);font-weight:1000;box-shadow:0 0 0 4px #21d66c25,0 12px 32px #00d65a55,inset 0 2px 2px #ffffff80;transition:transform .2s,filter .2s}
@@ -24,21 +24,42 @@
 .washer-repair-points{display:flex;flex-wrap:wrap;gap:16px 22px;margin-top:28px}
 .washer-repair-points span{display:flex;align-items:center;gap:8px;color:#d6e8f8;font-size:12px;font-weight:800}
 .washer-repair-points svg{width:19px;color:#ffd21a}
+
+.washer-repair-secondary{margin:0 0 12px!important;color:#ffd21a!important;font-size:clamp(18px,2vw,25px)!important;font-weight:850;line-height:1.25!important}
+.washer-repair-visual{position:relative;z-index:1;width:100%;min-height:430px;display:grid;place-items:center;isolation:isolate}
+.washer-repair-visual-glow{position:absolute;z-index:-1;width:88%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#078eea55 0%,#0878c533 38%,transparent 72%);filter:blur(12px)}
+.washer-repair-machine-card{position:relative;width:min(100%,390px);padding:22px 24px 20px;border:1px solid #55c9ff75;border-radius:30px;background:linear-gradient(145deg,#0c3762ed,#03162df2);box-shadow:0 24px 70px #0008,0 0 36px #008dff55,inset 0 1px #ffffff30;transform:rotate(-3deg)}
+.washer-repair-machine-head{display:flex;align-items:center;justify-content:space-between;color:#ffd21a;font-size:11px;font-weight:950;letter-spacing:2px}
+.washer-repair-machine-head svg{color:#50caff}
+.washer-repair-machine-body{margin:18px auto 14px;width:82%;padding:15px 15px 19px;border:2px solid #a9dff7;border-radius:22px;background:linear-gradient(135deg,#f8fdff,#b6d5e7 58%,#effaff);box-shadow:inset 0 0 20px #5a9cba55,0 10px 22px #0006}
+.washer-repair-machine-controls{height:23px;display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:0 5px 9px;border-bottom:1px solid #759db3}
+.washer-repair-machine-controls i{width:8px;height:8px;border-radius:50%;background:#53758a;box-shadow:inset 0 1px 2px #0006}
+.washer-repair-machine-door{width:160px;height:160px;max-width:100%;margin:16px auto 0;display:grid;place-items:center;border:9px solid #e9f6fc;border-radius:50%;color:#54bde9;background:radial-gradient(circle at 35% 28%,#d9f7ff,#3c7798 65%,#0c2d49);box-shadow:inset 0 0 0 5px #527f99,0 0 18px #008bff66}
+.washer-repair-machine-door svg{width:88px;height:88px;color:#e8faff;filter:drop-shadow(0 2px 5px #001b35)}
+.washer-repair-machine-caption{text-align:center;color:#fff}
+.washer-repair-machine-caption b{display:block;font-size:17px;font-weight:950}
+.washer-repair-machine-caption small{display:block;margin-top:7px;color:#b9d9ee;font-size:11px}
+.washer-repair-visual-tag{position:absolute;display:flex;align-items:center;gap:10px;padding:12px 15px;border:1px solid #45baff8c;border-radius:16px;background:#031a31ed;box-shadow:0 10px 30px #0006;color:#ffd21a}
+.washer-repair-visual-tag svg{width:24px;height:24px}
+.washer-repair-visual-tag span{display:grid;gap:3px;color:#fff}
+.washer-repair-visual-tag b{font-size:13px}
+.washer-repair-visual-tag small{font-size:10px;color:#a9cce3}
+.washer-repair-tag-one{top:13%;right:-2%}
+.washer-repair-tag-two{bottom:12%;left:-4%}
+
 .washer-repair-mobile-wa{display:none}
 @media(max-width:800px){
- .washer-repair-hero{min-height:0;padding:30px 22px 105px;grid-template-columns:1fr;gap:16px;border-radius:0}
+ .washer-repair-hero{min-height:0;padding:30px 22px 72px;grid-template-columns:minmax(0,1fr);gap:12px;border-radius:0}
  .washer-repair-brand{margin-bottom:27px}.washer-repair-brand>span{width:48px;height:48px}.washer-repair-brand>span svg{width:28px}
  .washer-repair-brand b{font-size:25px}.washer-repair-brand small{font-size:8px;letter-spacing:1.7px}
  .washer-repair-eyebrow{font-size:10px;letter-spacing:2px}
- .washer-repair-copy h1{font-size:clamp(43px,11vw,66px);letter-spacing:-2px;margin:16px 0}
+ .washer-repair-copy h1{font-size:clamp(40px,10vw,62px);letter-spacing:-2px;margin:16px 0}
  .washer-repair-copy>p{font-size:16px;line-height:1.55}
  .washer-repair-wa{display:none}
  .washer-repair-points{gap:12px 16px;margin-top:20px}.washer-repair-points span{font-size:10px}
- .washer-repair-technician{width:min(100%,460px);min-height:0;margin:0 auto}
- .washer-repair-technician>img{width:100%;max-height:570px}
- .washer-repair-stamp{right:0;bottom:18px;padding:10px 12px}.washer-repair-stamp b{font-size:11px}
+ .washer-repair-visual{min-height:340px;margin:4px auto 0;max-width:480px}.washer-repair-machine-card{width:min(78%,340px);padding:18px 18px 16px}.washer-repair-machine-body{width:78%}.washer-repair-machine-door{width:135px;height:135px}.washer-repair-tag-one{right:0;top:10%}.washer-repair-tag-two{left:0;bottom:8%}
  .washer-repair-mobile-wa{position:relative;z-index:2;left:auto;right:auto;bottom:auto;transform:none;width:100%;max-width:430px;min-width:0;box-sizing:border-box;margin:28px auto 0;display:flex;align-items:center;justify-content:center;gap:12px;padding:17px 20px;border:1px solid #9cffbd;border-radius:60px;background:linear-gradient(180deg,#31ed7a,#05b94c);color:#fff;text-decoration:none;font-size:15px;font-weight:1000;white-space:normal;text-align:center;overflow-wrap:anywhere;box-shadow:0 0 0 4px #20d66b30,0 9px 28px #0007}
  .washer-repair-mobile-wa:active{transform:scale(.985)}
 }
-@media(max-width:390px){.washer-repair-hero{padding-left:17px;padding-right:17px}.washer-repair-copy h1{font-size:42px}.washer-repair-brand b{font-size:22px}.washer-repair-mobile-wa{max-width:100%;padding:16px 12px;font-size:13px;gap:8px}}
+@media(max-width:390px){.washer-repair-hero{padding-left:17px;padding-right:17px}.washer-repair-copy h1{font-size:39px}.washer-repair-brand b{font-size:22px}.washer-repair-visual{min-height:300px}.washer-repair-machine-card{width:76%;padding:15px}.washer-repair-machine-door{width:118px;height:118px}.washer-repair-visual-tag{padding:9px 10px}.washer-repair-visual-tag b{font-size:11px}.washer-repair-visual-tag small{font-size:9px}.washer-repair-mobile-wa{max-width:100%;padding:16px 12px;font-size:13px;gap:8px}}
 
