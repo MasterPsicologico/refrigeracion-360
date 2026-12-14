@@ -37,3 +37,19 @@
   border-radius:16px;
  }
 }
+
+
+/* Sección de exploración de servicios al pie de todas las páginas públicas */
+.service-explore-access{position:relative;border-top:3px solid #f2c94c;background:linear-gradient(145deg,#082f50 0%,#0b3d62 100%);color:#f4f8fc;padding:42px clamp(18px,5vw,64px) 48px;margin-top:0}
+.service-explore-access .landing-direct-heading{max-width:1180px;margin:0 auto 22px}
+.service-explore-access .landing-direct-heading>span{font-size:10px;font-weight:900;letter-spacing:.18em;color:#f2c94c}
+.service-explore-access .landing-direct-heading h2{margin:8px 0 6px;color:#fff;font-size:clamp(22px,3vw,29px);font-weight:850;letter-spacing:-.4px}
+.service-explore-access .landing-direct-heading p{margin:0;color:#c1d4e3;font-size:13px;line-height:1.5}
+.service-explore-access .landing-direct-grid{max-width:1180px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.service-explore-access .landing-direct-grid a{min-width:0;display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:3px 10px;padding:14px 15px;border:1px solid rgba(201,224,245,.22);border-radius:13px;background:rgba(255,255,255,.06);color:#fff;text-decoration:none;transition:background .16s,border-color .16s,transform .16s}
+.service-explore-access .landing-direct-grid a:hover,.service-explore-access .landing-direct-grid a:focus-visible{background:rgba(255,255,255,.12);border-color:#f2c94c;transform:translateY(-1px);outline:none}
+.service-explore-access .landing-direct-grid a>span{grid-row:1/3;color:#f2c94c;font-size:11px;font-weight:900}
+.service-explore-access .landing-direct-grid a>b{font-size:13px;line-height:1.35;font-weight:800}
+.service-explore-access .landing-direct-grid a>i{font-size:11px;font-style:normal;color:#b8d2e7}
+@media(max-width:700px){.service-explore-access{padding:32px 18px 38px}.service-explore-access .landing-direct-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.service-explore-access .landing-direct-grid a{padding:12px 10px;grid-template-columns:24px minmax(0,1fr);gap:3px 7px}.service-explore-access .landing-direct-grid a>b{font-size:11px}.service-explore-access .landing-direct-grid a>i{font-size:10px}}
+@media(max-width:380px){.service-explore-access .landing-direct-grid{grid-template-columns:1fr}}
