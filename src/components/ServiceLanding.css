@@ -50,10 +50,3 @@
 }
 @media(max-width:390px){.washer-repair-hero{padding-left:17px;padding-right:17px}.washer-repair-copy h1{font-size:42px}.washer-repair-brand b{font-size:22px}.washer-repair-stamp{right:-4px;bottom:12px}}
 
-/* Afiche original como pieza única; el enlace de WhatsApp queda anclado al botón impreso */
-.washer-poster-hero{width:100%;margin:0 auto;padding:0;background:#020918;overflow:hidden}
-.washer-poster-wrap{position:relative;width:100%;max-width:1024px;margin:0 auto;line-height:0;isolation:isolate}
-.washer-poster-image{display:block;width:100%;height:auto;max-width:100%;object-fit:contain}
-.washer-poster-whatsapp-hotspot{position:absolute;z-index:3;left:13.5%;top:85.1%;width:73%;height:11.8%;display:block;border:0;border-radius:999px;background:transparent;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.washer-poster-whatsapp-hotspot:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media(max-width:600px){.washer-poster-wrap{width:100%}.washer-poster-whatsapp-hotspot{left:13.5%;top:85.1%;width:73%;height:11.8%}}
