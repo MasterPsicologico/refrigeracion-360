@@ -7,7 +7,7 @@ import RentalLaundryLanding from './RentalLaundryLanding.jsx';
 const icons={'washing-machine':WashingMachine,refrigerator:Refrigerator,wind:Wind,factory:Factory,'clipboard-check':ClipboardCheck,wrench:Wrench};
 const content={
  'alquiler-lavadoras':{eyebrow:'ALQUILER FLEXIBLE',headline:'Una lavadora lista para tu hogar, sin comprarla.',sub:'Consulta disponibilidad, duración y entrega. Cuéntanos dónde la necesitas y te contactaremos.',benefits:['Opciones de alquiler por tiempo','Entrega y recogida coordinadas','Atención según disponibilidad'],steps:['Cuéntanos dónde la necesitas','Confirmamos disponibilidad y tarifa','Coordinamos entrega y devolución']},
- 'reparacion-lavadoras':{eyebrow:'SERVICIO TÉCNICO',headline:'Tu lavadora puede volver a funcionar.',sub:'Describe la falla, dinos la marca y la ubicación. Recibimos tu solicitud para coordinar el diagnóstico.',benefits:['Diagnóstico según el tipo de falla','Atención para distintas marcas','Seguimiento de tu solicitud'],steps:['Describe el daño','Revisamos cobertura y disponibilidad','Coordinamos la visita técnica']},
+ 'reparacion-lavadoras':{eyebrow:'SERVICIO TÉCNICO',headline:'Mantenimiento y reparación de lavadoras.',sub:'Describe la falla, dinos la marca y la ubicación. Recibimos tu solicitud para coordinar el diagnóstico.',benefits:['Diagnóstico según el tipo de falla','Atención para distintas marcas','Seguimiento de tu solicitud'],steps:['Describe el daño','Revisamos cobertura y disponibilidad','Coordinamos la visita técnica']},
  'reparacion-neveras':{eyebrow:'NEVERAS Y CONGELADORES',headline:'Recupera el frío y protege tus alimentos.',sub:'Atendemos solicitudes para neveras, nevecones y congeladores domésticos o comerciales.',benefits:['Neveras y congeladores','Diagnóstico técnico','Seguimiento del servicio'],steps:['Indica el equipo y la falla','Confirmamos cobertura','Coordinamos diagnóstico y atención']},
  'aires-acondicionados':{eyebrow:'CLIMATIZACIÓN',headline:'Disfruta un ambiente fresco y confortable.',sub:'Solicita instalación, reparación, limpieza o mantenimiento de tu aire acondicionado.',benefits:['Instalación y puesta en marcha','Mantenimiento y limpieza','Diagnóstico y reparación'],steps:['Selecciona el tipo de atención','Indica ubicación y equipo','Coordinamos la visita']},
  'refrigeracion-comercial':{eyebrow:'SOLUCIONES PARA NEGOCIOS',headline:'La refrigeración de tu negocio no puede detenerse.',sub:'Solicita atención para cuartos fríos, vitrinas, congeladores comerciales, máquinas de hielo y sistemas industriales.',benefits:['Equipos comerciales e industriales','Diagnóstico y mantenimiento','Atención según cobertura y capacidad'],steps:['Describe el equipo y operación','Evaluamos alcance y ubicación','Coordinamos atención especializada']},
@@ -51,11 +51,22 @@ export default function ServiceLanding({slug}){
    {slug==='reparacion-lavadoras'?<section className="washer-repair-hero">
     <div className="washer-repair-copy">
      <div className="washer-repair-brand"><span><Snowflake size={35}/></span><div><b>Refrigeración <strong>360°</strong></b><small>SERVICIO TÉCNICO ESPECIALIZADO</small></div></div>
-     <span className="washer-repair-eyebrow">SERVICIO TÉCNICO PARA LAVADORAS</span>
-     <h1>Tu lavadora puede <em>volver a funcionar.</em></h1>
-     <p>Describe la falla, dinos la marca y la ubicación. Recibimos tu solicitud para coordinar el diagnóstico.</p>
+     <span className="washer-repair-eyebrow">SERVICIO TÉCNICO ESPECIALIZADO</span>
+     <h1>Mantenimiento y reparación <em>de lavadoras.</em></h1>
+     <p className="washer-repair-secondary">Tu lavadora puede volver a funcionar.</p>
+     <p>Atendemos diagnóstico, mantenimiento y reparación de lavadoras. Cuéntanos la falla, la marca y tu ubicación para coordinar el servicio.</p>
      <a href={whatsappUrl(slug)} target="_blank" rel="noreferrer" className="washer-repair-wa"><MessageCircle size={27}/> <span>Solicitar por WhatsApp</span><ArrowRight size={25}/></a>
      <div className="washer-repair-points"><span><ShieldCheck/> Atención coordinada</span><span><MapPin/> Cobertura por zonas</span><span><Clock/> Seguimiento</span></div>
+    </div>
+    <div className="washer-repair-visual" aria-label="Ilustración de lavadora para servicio de mantenimiento y reparación">
+     <div className="washer-repair-visual-glow"/>
+     <div className="washer-repair-machine-card">
+      <div className="washer-repair-machine-head"><span>REFRIGERACIÓN 360°</span><Wrench size={18}/></div>
+      <div className="washer-repair-machine-body"><div className="washer-repair-machine-controls"><i/><i/><i/></div><div className="washer-repair-machine-door"><WashingMachine size={112} strokeWidth={1.1}/></div></div>
+      <div className="washer-repair-machine-caption"><b>Servicio técnico de lavadoras</b><small>Mantenimiento · Diagnóstico · Reparación</small></div>
+     </div>
+     <div className="washer-repair-visual-tag washer-repair-tag-one"><Wrench/><span><b>Reparación</b><small>Solución de fallas</small></span></div>
+     <div className="washer-repair-visual-tag washer-repair-tag-two"><ShieldCheck/><span><b>Mantenimiento</b><small>Cuidado preventivo</small></span></div>
     </div>
     <a href={whatsappUrl(slug)} target="_blank" rel="noreferrer" className="washer-repair-mobile-wa"><MessageCircle/> SOLICITAR POR WHATSAPP <ArrowRight/></a>
    </section>:<section className="service-hero">
