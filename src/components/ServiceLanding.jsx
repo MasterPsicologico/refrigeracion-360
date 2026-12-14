@@ -50,7 +50,7 @@ export default function ServiceLanding({slug}){
   {loading?<div className="service-state">Cargando servicio…</div>:!service?<div className="service-state"><h1>Servicio no disponible</h1><p>{error}</p><a href="/">Volver a Refrigeración 360</a></div>:<>
    {slug==='reparacion-lavadoras'?<section className="washer-poster-hero" aria-label="Servicio de reparación de lavadoras">
     <div className="washer-poster-wrap">
-     <img className="washer-poster-image" src="/reparacion-lavadoras-afiche.png" alt="Refrigeración 360: tu lavadora puede volver a funcionar. Servicio técnico especializado, atención coordinada, cobertura por zonas y seguimiento."/>
+     <img className="washer-poster-image" src="/reparacion-lavadoras-afiche.webp" alt="Refrigeración 360: tu lavadora puede volver a funcionar. Servicio técnico especializado, atención coordinada, cobertura por zonas y seguimiento."/>
      <a className="washer-poster-whatsapp-hotspot" href={whatsappUrl(slug)} target="_blank" rel="noopener noreferrer" aria-label="Solicitar reparación de lavadora por WhatsApp"/>
     </div>
    </section>:<section className="service-hero">
