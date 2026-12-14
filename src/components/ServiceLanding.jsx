@@ -1,41 +1,71 @@
-import { apiUrl } from '../lib/api-url.js';
-import React,{useEffect,useMemo,useState} from 'react';
-import {Snowflake,WashingMachine,Refrigerator,Wind,Factory,ClipboardCheck,Wrench,MapPin,Phone,ArrowRight,ShieldCheck,Clock,CheckCircle2,ChevronLeft,CalendarDays,Building2,Camera,MessageCircle} from 'lucide-react';
-import './ServiceLanding.css';
-import RentalLaundryLanding from './RentalLaundryLanding.jsx';
+import React from 'react';
+import {MapPin,CalendarDays,Truck,CheckCircle2,WashingMachine,Refrigerator,Wind,Wrench,ShieldCheck,Building2,ClipboardCheck,Snowflake} from 'lucide-react';
+import './RentalLaundryLanding.css';
 
-const icons={'washing-machine':WashingMachine,refrigerator:Refrigerator,wind:Wind,factory:Factory,'clipboard-check':ClipboardCheck,wrench:Wrench};
-const content={
- 'alquiler-lavadoras':{eyebrow:'ALQUILER FLEXIBLE',headline:'Una lavadora lista para tu hogar, sin comprarla.',sub:'Consulta disponibilidad, duración y entrega. Cuéntanos dónde la necesitas y te contactaremos.',benefits:['Opciones de alquiler por tiempo','Entrega y recogida coordinadas','Atención según disponibilidad'],steps:['Cuéntanos dónde la necesitas','Confirmamos disponibilidad y tarifa','Coordinamos entrega y devolución']},
- 'reparacion-lavadoras':{eyebrow:'SERVICIO TÉCNICO',headline:'Tu lavadora puede volver a funcionar.',sub:'Describe la falla, dinos la marca y la ubicación. Recibimos tu solicitud para coordinar el diagnóstico.',benefits:['Diagnóstico según el tipo de falla','Atención para distintas marcas','Seguimiento de tu solicitud'],steps:['Describe el daño','Revisamos cobertura y disponibilidad','Coordinamos la visita técnica']},
- 'reparacion-neveras':{eyebrow:'NEVERAS Y CONGELADORES',headline:'Recupera el frío y protege tus alimentos.',sub:'Atendemos solicitudes para neveras, nevecones y congeladores domésticos o comerciales.',benefits:['Neveras y congeladores','Diagnóstico técnico','Seguimiento del servicio'],steps:['Indica el equipo y la falla','Confirmamos cobertura','Coordinamos diagnóstico y atención']},
- 'aires-acondicionados':{eyebrow:'CLIMATIZACIÓN',headline:'Disfruta un ambiente fresco y confortable.',sub:'Solicita instalación, reparación, limpieza o mantenimiento de tu aire acondicionado.',benefits:['Instalación y puesta en marcha','Mantenimiento y limpieza','Diagnóstico y reparación'],steps:['Selecciona el tipo de atención','Indica ubicación y equipo','Coordinamos la visita']},
- 'refrigeracion-comercial':{eyebrow:'SOLUCIONES PARA NEGOCIOS',headline:'La refrigeración de tu negocio no puede detenerse.',sub:'Solicita atención para cuartos fríos, vitrinas, congeladores comerciales, máquinas de hielo y sistemas industriales.',benefits:['Equipos comerciales e industriales','Diagnóstico y mantenimiento','Atención según cobertura y capacidad'],steps:['Describe el equipo y operación','Evaluamos alcance y ubicación','Coordinamos atención especializada']},
- 'mantenimiento-empresarial':{eyebrow:'PLANES PARA EMPRESAS',headline:'Anticípate a las fallas con mantenimiento programado.',sub:'Cuéntanos sobre tus instalaciones y equipos para preparar una propuesta de mantenimiento preventivo.',benefits:['Visitas programadas','Planes preventivos recurrentes','Registro y seguimiento de equipos'],steps:['Registra tu empresa y equipos','Revisamos tus necesidades','Coordinamos una propuesta']},
+const WHATSAPP='573189517239';
+
+const SERVICES={
+ 'reparacion-lavadoras':{
+  top:'MANTENIMIENTO Y',middle:'REPARACIÓN DE',bottom:'LAVADORAS',
+  description:'Mantenimiento preventivo, diagnóstico y reparación de lavadoras de diferentes marcas. Cuéntanos qué le sucede a tu equipo y coordinamos la atención.',
+  image:'https://egiteknik.com/assets/images/teknisi-asia-2.png',imagePosition:'62% center',alt:'Lavadora de carga frontal abierta mientras se realiza una reparación con herramientas',
+  steps:[['Cuéntanos','Qué falla presenta'],['Indica','La marca de tu lavadora'],['Coordinamos','El diagnóstico técnico'],['Solucionamos','Mantenimiento o reparación']],
+  message:'Hola, buenas. Necesito mantenimiento o reparación para mi lavadora. Quisiera contarles qué problema presenta, decirles la marca y coordinar una revisión. ¿Me pueden ayudar? Gracias.'
+ },
+ 'reparacion-neveras':{
+  top:'MANTENIMIENTO Y',middle:'REPARACIÓN DE',bottom:'NEVERAS',
+  description:'Servicio técnico para neveras, nevecones y congeladores. Revisamos fallas de enfriamiento, funcionamiento y conservación para coordinar el diagnóstico.',
+  image:'https://srianjaneyahomecare.in/images/fr-g1.webp',imagePosition:'34% center',alt:'Nevera con el compartimento del compresor abierto durante una reparación técnica',
+  steps:[['Cuéntanos','Qué sucede con el equipo'],['Indica','Tipo y marca de nevera'],['Coordinamos','La revisión técnica'],['Recuperamos','El frío de tu equipo']],
+  message:'Hola, buenas. Necesito mantenimiento o reparación para una nevera o congelador. Quisiera explicarles qué falla presenta el equipo y coordinar una revisión. ¿Me pueden ayudar? Gracias.'
+ },
+ 'aires-acondicionados':{
+  top:'SERVICIO TÉCNICO PARA',middle:'AIRES',bottom:'ACONDICIONADOS',
+  description:'Instalación, limpieza, mantenimiento preventivo y reparación de aires acondicionados. Cuéntanos qué equipo tienes y qué servicio necesitas.',
+  image:'https://hindservice.com/media/service_jet_wash.png',imagePosition:'66% center',alt:'Aire acondicionado tipo split abierto mientras se limpian sus serpentines',
+  steps:[['Cuéntanos','Qué servicio necesitas'],['Indica','Tipo y ubicación del equipo'],['Coordinamos','La visita técnica'],['Disfruta','Un ambiente confortable']],
+  message:'Hola, buenas. Necesito servicio para un aire acondicionado. Quisiera consultar por instalación, limpieza, mantenimiento o reparación y coordinar la atención. ¿Me pueden orientar? Gracias.'
+ },
+ 'refrigeracion-comercial':{
+  top:'REFRIGERACIÓN',middle:'COMERCIAL',bottom:'E INDUSTRIAL',
+  description:'Atención para cuartos fríos, vitrinas, congeladores comerciales, máquinas de hielo y sistemas de refrigeración para negocios e industrias.',
+  image:'https://www.rapidpromemphis.com/assets/images/memphis-walk-in-cooler-repair-rpm-technician.png',imagePosition:'70% center',alt:'Unidad evaporadora y sistema de refrigeración de un cuarto frío durante mantenimiento',
+  steps:[['Identifica','El equipo que necesitas'],['Cuéntanos','La falla o necesidad'],['Evaluamos','Ubicación y alcance'],['Coordinamos','La atención especializada']],
+  message:'Hola, buenas. Necesito servicio técnico para un equipo de refrigeración comercial o industrial. Quisiera contarles qué equipo tengo, qué necesita y dónde está ubicado para coordinar la atención. Gracias.'
+ },
+ 'mantenimiento-empresarial':{
+  top:'PLANES DE',middle:'MANTENIMIENTO',bottom:'EMPRESARIAL',
+  description:'Mantenimiento preventivo y atención programada para los equipos de refrigeración y climatización de empresas, comercios e instituciones.',
+  image:'https://images.squarespace-cdn.com/content/v1/666c66ae610e1120fbbe32ee/aad8d825-450d-4d18-8ae0-7f1c48c3c947/Gemini_Generated_Image_2y0rqf2y0rqf2y0r.png',imagePosition:'65% center',alt:'Vitrina refrigerada comercial con sus componentes de enfriamiento en revisión técnica',
+  steps:[['Cuéntanos','Sobre tu empresa'],['Identificamos','Tus equipos'],['Organizamos','Un plan preventivo'],['Programamos','Las visitas técnicas']],
+  message:'Hola, buenas. Estoy interesado en organizar el mantenimiento preventivo de los equipos de mi empresa. Quisiera contarles qué equipos tenemos y conversar sobre un plan de atención. ¿Me pueden orientar? Gracias.'
+ }
 };
-async function submitRequest(payload){const response=await fetch(apiUrl('/api/public/request'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'No se pudo registrar la solicitud.');return data}
-export default function ServiceLanding({slug,onLogin}){
- const [service,setService]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[sent,setSent]=useState(null);
- const [form,setForm]=useState({customer_name:'',phone:'',city:'',address:'',equipment:'',service_type:'',description:''});
- const theme=content[slug]||content['reparacion-lavadoras'];
- useEffect(()=>{let live=true;fetch(apiUrl('/api/services')).then(r=>r.json().then(d=>({ok:r.ok,data:d}))).then(({ok,data})=>{if(!live)return;if(!ok)throw new Error('No se pudo cargar el catálogo.');const found=(data.services||[]).find(item=>item.slug===slug);if(!found)throw new Error('Este servicio no está disponible actualmente.');setService(found);setForm(v=>({...v,equipment:found.equipment,service_type:found.service_type}))}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[slug]);
- const Icon=icons[service?.icon]||Wrench;
- const submit=async(e,extra={})=>{e.preventDefault();if(!service)return;setBusy(true);setError('');try{const d=await submitRequest({...form,...extra,service_slug:service.slug,source_page:window.location.pathname});setSent({...d.request,tracking_token:d.tracking_token});setForm(v=>({...v,customer_name:'',phone:'',city:'',address:'',description:''}))}catch(e){setError(e.message)}finally{setBusy(false)}};
- if(slug==='alquiler-lavadoras')return <RentalLaundryLanding loading={loading} service={service} error={error} busy={busy} form={form} setForm={setForm} onSubmit={submit} sent={sent} setSent={setSent}/>;
- return <main className="service-page" style={{'--service-accent':service?.color||'#0f766e'}}>
-  <header className="service-nav"><a href="/" className="service-brand"><span><Snowflake size={31}/></span><b>REFRIGERACIÓN <strong>360°</strong><small>Tus equipos en buenas manos</small></b></a><div className="service-nav-actions"><a href="/">Página principal</a><button onClick={onLogin}>Acceso aliados</button></div></header>
-  {loading?<div className="service-state">Cargando servicio…</div>:!service?<div className="service-state"><h1>Servicio no disponible</h1><p>{error}</p><a href="/">Volver a Refrigeración 360</a></div>:<>
-   <section className="service-hero">
-    <div className="service-hero-copy"><span className="service-eyebrow"><i/> {theme.eyebrow}</span><h1>{theme.headline}</h1><p>{theme.sub}</p><div className="service-hero-actions"><a href="#solicitud" className="service-cta">Solicitar este servicio <ArrowRight size={19}/></a><span><ShieldCheck size={17}/> Solicitud directa y seguimiento</span></div><div className="service-trust-row"><span><CheckCircle2/> Atención coordinada</span><span><MapPin/> Cobertura por zonas</span><span><Clock/> Seguimiento</span></div></div>
-    <div className="service-visual"><div className="service-orbit orbit-one"/><div className="service-orbit orbit-two"/><div className="service-art-glow"/><div className="service-machine"><div className="service-machine-top"><span/><span/><span/></div><div className="service-machine-face"><Icon size={112} strokeWidth={1.15}/></div><div className="service-machine-foot"/></div><div className="service-float-card"><span><CheckCircle2 size={17}/></span><div><b>Solicitud especializada</b><small>Clasificada por servicio</small></div></div><div className="service-snow"><Snowflake size={46}/></div></div>
-   </section>
-   <section className="service-benefits"><div className="service-section-title"><span>REFRIGERACIÓN 360°</span><h2>Una solución enfocada en lo que necesitas</h2><p>{service.description}</p></div><div className="service-benefit-grid">{theme.benefits.map((item,i)=><article key={item}><span>{i===0?<ShieldCheck/>:i===1?<Wrench/>:<Clock/>}</span><b>{item}</b><small>Servicio gestionado desde nuestro centro de operaciones.</small></article>)}</div></section>
-   <section className="service-process"><div><span className="service-eyebrow">ASÍ FUNCIONA</span><h2>Solicitar es sencillo</h2><p>Tu solicitud llega con esta categoría identificada para que podamos gestionarla correctamente.</p></div><div className="service-steps">{theme.steps.map((step,i)=><article key={step}><i>0{i+1}</i><b>{step}</b></article>)}</div></section>
-   <section className="service-request-section" id="solicitud"><div className="service-request-intro"><span className="service-eyebrow">EMPECEMOS</span><h2>Solicita {service.short_name.toLowerCase()}</h2><p>Completa tus datos. Nuestro equipo recibirá tu solicitud con la categoría <b>{service.name}</b>.</p><div className="service-category-pill"><Icon size={21}/><span><b>{service.name}</b><small>La categoría se asigna automáticamente</small></span></div><small className="service-privacy">Tus datos se utilizarán únicamente para gestionar y dar seguimiento a esta solicitud.</small></div>
-    <form className="service-form" onSubmit={submit}><div className="service-form-heading"><h3>Datos de tu solicitud</h3><span>Formulario seguro</span></div><label>Nombre completo<input required minLength="2" maxLength="120" value={form.customer_name} onChange={e=>setForm({...form,customer_name:e.target.value})} placeholder="¿Cómo te llamas?"/></label><div className="service-form-grid"><label>WhatsApp / Teléfono<input required minLength="6" maxLength="40" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="Tu número de contacto"/></label><label>Ciudad o municipio<input required minLength="2" maxLength="120" value={form.city} onChange={e=>setForm({...form,city:e.target.value})} placeholder="Ej. Aguachica"/></label></div><label>Dirección del servicio<input required minLength="5" maxLength="300" value={form.address} onChange={e=>setForm({...form,address:e.target.value})} placeholder="Barrio, calle, número o indicaciones"/></label><label>Equipo<input value={form.equipment} readOnly/></label><label>Cuéntanos qué necesitas<textarea required minLength="10" maxLength="1200" value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="Describe el servicio, la falla o lo que necesitas…"/></label>{error&&<div className="service-error">{error}</div>}<button disabled={busy} className="service-submit">{busy?'Enviando solicitud…':'Enviar solicitud'} <ArrowRight size={18}/></button><small>Al enviar, tu pedido se registra en el sistema y queda asociado a esta página.</small></form>
-   </section>
-   <footer className="service-footer"><a href="/">← Volver a la página principal</a><span>Refrigeración 360° · Tu talento, nuestro motor</span></footer>
-   {sent&&<div className="service-success-overlay"><section><span><CheckCircle2 size={32}/></span><h2>¡Solicitud recibida!</h2><p>Tu solicitud <b>{sent.code}</b> quedó registrada como <b>{service.name}</b>.</p><p>Conserva este código para consultar el seguimiento desde nuestra página principal.</p><a href={'/?seguimiento='+encodeURIComponent(sent.tracking_token||'')}>Volver al inicio</a><button onClick={()=>setSent(null)}>Cerrar</button></section></div>}
-  </>}
- </main>
+
+function WhatsAppMark(){
+ return <svg className="rental-wa-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.52 0 .18 5.34.18 11.9c0 2.1.55 4.15 1.6 5.96L.08 24l6.3-1.65a11.9 11.9 0 0 0 5.7 1.45h.01c6.56 0 11.9-5.34 11.9-11.9c0-3.18-1.24-6.17-3.47-8.42ZM12.09 21.8h-.01a9.9 9.9 0 0 1-5.04-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.87 9.87 0 0 1-1.52-5.27c0-5.46 4.45-9.9 9.92-9.9a9.84 9.84 0 0 1 7.01 2.91a9.84 9.84 0 0 1 2.9 7.02c0 5.47-4.45 9.92-9.92 9.92Zm5.44-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.5 1.69.64.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.08-.13-.27-.2-.57-.35Z"/></svg>;
+}
+
+export default function ServiceLanding({slug}){
+ const service=SERVICES[slug] ? {...SERVICES[slug],slug} : null;
+ if(!service)return <main className="rental-page"><div className="rental-loading"><h1>Servicio no disponible</h1><p>Este servicio no está disponible actualmente.</p><a href="/">Volver a Refrigeración 360</a></div></main>;
+ const requestContext = typeof window !== 'undefined' ? {
+  service_slug:service.slug,
+  source_page:window.location.pathname,
+  city:'Aguachica'
+ } : {service_slug:service.slug,source_page:'',city:'Aguachica'};
+ const whatsappUrl='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(service.message);
+ return <main className="rental-page">
+  <header className="rental-topbar"><a href="/" className="rental-brand">REFRIGERACIÓN <b>360°</b></a></header>
+  <section className="rental-poster rental-service-poster">
+   <div className="rental-headline"><span>{service.top}</span><strong>{service.middle}</strong><b>{service.bottom}</b></div>
+   <div className="rental-machine-wrap"><img src={service.image} alt={service.alt} style={{objectPosition:service.imagePosition||"center"}} loading="eager" decoding="async"/></div>
+   <p className="rental-service-description">{service.description}</p>
+   <div className="rental-contact-lines"><div><MapPin/><b>AGUACHICA, CESAR</b></div><a href={whatsappUrl} target="_blank" rel="noreferrer"><WhatsAppMark/><strong>318 951 7239</strong></a></div>
+   <div className="rental-steps">
+    {service.steps.map(([title,detail],i)=><article key={title}><span>{i===0?<CheckCircle2/>:i===1?<ClipboardCheck/>:i===2?<CalendarDays/>:<ShieldCheck/>}</span><b>{i+1}. {title.toUpperCase()}</b><small>{detail}</small></article>)}
+   </div>
+  </section>
+  <a className="rental-mobile-wa" href={whatsappUrl} target="_blank" rel="noreferrer"><WhatsAppMark/><span>SOLICITAR POR WHATSAPP</span></a>
+ </main>;
 }
