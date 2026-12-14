@@ -20,14 +20,14 @@ const SERVICES={
   message:'Hola, buenas. Necesito mantenimiento o reparación para una nevera o congelador. Quisiera explicarles qué falla presenta el equipo y coordinar una revisión. ¿Me pueden ayudar? Gracias.'
  },
  'aires-acondicionados':{
-  top:'INSTALACIÓN, LIMPIEZA Y',middle:'MANTENIMIENTO DE',bottom:'AIRES ACONDICIONADOS',
+  top:'SERVICIO TÉCNICO PARA',middle:'AIRES',bottom:'ACONDICIONADOS',
   description:'Instalación, limpieza, mantenimiento preventivo y reparación de aires acondicionados. Cuéntanos qué equipo tienes y qué servicio necesitas.',
   image:'/tecnico-refrigeracion.webp',alt:'Técnico especializado en refrigeración y climatización',
   steps:[['Cuéntanos','Qué servicio necesitas'],['Indica','Tipo y ubicación del equipo'],['Coordinamos','La visita técnica'],['Disfruta','Un ambiente confortable']],
   message:'Hola, buenas. Necesito servicio para un aire acondicionado. Quisiera consultar por instalación, limpieza, mantenimiento o reparación y coordinar la atención. ¿Me pueden orientar? Gracias.'
  },
  'refrigeracion-comercial':{
-  top:'SERVICIO TÉCNICO PARA',middle:'REFRIGERACIÓN',bottom:'COMERCIAL E INDUSTRIAL',
+  top:'REFRIGERACIÓN',middle:'COMERCIAL',bottom:'E INDUSTRIAL',
   description:'Atención para cuartos fríos, vitrinas, congeladores comerciales, máquinas de hielo y sistemas de refrigeración para negocios e industrias.',
   image:'/tecnico-refrigeracion.webp',alt:'Técnico especializado en sistemas de refrigeración comercial',
   steps:[['Identifica','El equipo que necesitas'],['Cuéntanos','La falla o necesidad'],['Evaluamos','Ubicación y alcance'],['Coordinamos','La atención especializada']],
@@ -52,7 +52,7 @@ export default function ServiceLanding({slug}){
  const whatsappUrl='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(service.message);
  return <main className="rental-page">
   <header className="rental-topbar"><a href="/" className="rental-brand">REFRIGERACIÓN <b>360°</b></a></header>
-  <section className="rental-poster">
+  <section className="rental-poster rental-service-poster">
    <div className="rental-headline"><span>{service.top}</span><strong>{service.middle}</strong><b>{service.bottom}</b></div>
    <div className="rental-machine-wrap"><img src={service.image} alt={service.alt}/></div>
    <p className="rental-service-description">{service.description}</p>
