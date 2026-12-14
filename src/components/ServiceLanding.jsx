@@ -8,35 +8,35 @@ const SERVICES={
  'reparacion-lavadoras':{
   top:'MANTENIMIENTO Y',middle:'REPARACIÓN DE',bottom:'LAVADORAS',
   description:'Mantenimiento preventivo, diagnóstico y reparación de lavadoras de diferentes marcas. Cuéntanos qué le sucede a tu equipo y coordinamos la atención.',
-  image:'/lavadora-semiautomatica.webp',alt:'Lavadora semiautomática para servicio de mantenimiento y reparación',
+  image:'https://egiteknik.com/assets/images/teknisi-asia-2.png',imagePosition:'62% center',alt:'Lavadora de carga frontal abierta mientras se realiza una reparación con herramientas',
   steps:[['Cuéntanos','Qué falla presenta'],['Indica','La marca de tu lavadora'],['Coordinamos','El diagnóstico técnico'],['Solucionamos','Mantenimiento o reparación']],
   message:'Hola, buenas. Necesito mantenimiento o reparación para mi lavadora. Quisiera contarles qué problema presenta, decirles la marca y coordinar una revisión. ¿Me pueden ayudar? Gracias.'
  },
  'reparacion-neveras':{
   top:'MANTENIMIENTO Y',middle:'REPARACIÓN DE',bottom:'NEVERAS',
   description:'Servicio técnico para neveras, nevecones y congeladores. Revisamos fallas de enfriamiento, funcionamiento y conservación para coordinar el diagnóstico.',
-  image:'/tecnico-refrigeracion.webp',alt:'Técnico especializado en refrigeración atendiendo equipos de frío',
+  image:'https://srianjaneyahomecare.in/images/fr-g1.webp',imagePosition:'34% center',alt:'Nevera con el compartimento del compresor abierto durante una reparación técnica',
   steps:[['Cuéntanos','Qué sucede con el equipo'],['Indica','Tipo y marca de nevera'],['Coordinamos','La revisión técnica'],['Recuperamos','El frío de tu equipo']],
   message:'Hola, buenas. Necesito mantenimiento o reparación para una nevera o congelador. Quisiera explicarles qué falla presenta el equipo y coordinar una revisión. ¿Me pueden ayudar? Gracias.'
  },
  'aires-acondicionados':{
   top:'SERVICIO TÉCNICO PARA',middle:'AIRES',bottom:'ACONDICIONADOS',
   description:'Instalación, limpieza, mantenimiento preventivo y reparación de aires acondicionados. Cuéntanos qué equipo tienes y qué servicio necesitas.',
-  image:'/tecnico-refrigeracion.webp',alt:'Técnico especializado en refrigeración y climatización',
+  image:'https://hindservice.com/media/service_jet_wash.png',imagePosition:'66% center',alt:'Aire acondicionado tipo split abierto mientras se limpian sus serpentines',
   steps:[['Cuéntanos','Qué servicio necesitas'],['Indica','Tipo y ubicación del equipo'],['Coordinamos','La visita técnica'],['Disfruta','Un ambiente confortable']],
   message:'Hola, buenas. Necesito servicio para un aire acondicionado. Quisiera consultar por instalación, limpieza, mantenimiento o reparación y coordinar la atención. ¿Me pueden orientar? Gracias.'
  },
  'refrigeracion-comercial':{
   top:'REFRIGERACIÓN',middle:'COMERCIAL',bottom:'E INDUSTRIAL',
   description:'Atención para cuartos fríos, vitrinas, congeladores comerciales, máquinas de hielo y sistemas de refrigeración para negocios e industrias.',
-  image:'/tecnico-refrigeracion.webp',alt:'Técnico especializado en sistemas de refrigeración comercial',
+  image:'https://www.rapidpromemphis.com/assets/images/memphis-walk-in-cooler-repair-rpm-technician.png',imagePosition:'70% center',alt:'Unidad evaporadora y sistema de refrigeración de un cuarto frío durante mantenimiento',
   steps:[['Identifica','El equipo que necesitas'],['Cuéntanos','La falla o necesidad'],['Evaluamos','Ubicación y alcance'],['Coordinamos','La atención especializada']],
   message:'Hola, buenas. Necesito servicio técnico para un equipo de refrigeración comercial o industrial. Quisiera contarles qué equipo tengo, qué necesita y dónde está ubicado para coordinar la atención. Gracias.'
  },
  'mantenimiento-empresarial':{
   top:'PLANES DE',middle:'MANTENIMIENTO',bottom:'EMPRESARIAL',
   description:'Mantenimiento preventivo y atención programada para los equipos de refrigeración y climatización de empresas, comercios e instituciones.',
-  image:'/tecnico-refrigeracion.webp',alt:'Técnico de Refrigeración 360 especializado en mantenimiento empresarial',
+  image:'https://images.squarespace-cdn.com/content/v1/666c66ae610e1120fbbe32ee/aad8d825-450d-4d18-8ae0-7f1c48c3c947/Gemini_Generated_Image_2y0rqf2y0rqf2y0r.png',imagePosition:'65% center',alt:'Vitrina refrigerada comercial con sus componentes de enfriamiento en revisión técnica',
   steps:[['Cuéntanos','Sobre tu empresa'],['Identificamos','Tus equipos'],['Organizamos','Un plan preventivo'],['Programamos','Las visitas técnicas']],
   message:'Hola, buenas. Estoy interesado en organizar el mantenimiento preventivo de los equipos de mi empresa. Quisiera contarles qué equipos tenemos y conversar sobre un plan de atención. ¿Me pueden orientar? Gracias.'
  }
@@ -59,7 +59,7 @@ export default function ServiceLanding({slug}){
   <header className="rental-topbar"><a href="/" className="rental-brand">REFRIGERACIÓN <b>360°</b></a></header>
   <section className="rental-poster rental-service-poster">
    <div className="rental-headline"><span>{service.top}</span><strong>{service.middle}</strong><b>{service.bottom}</b></div>
-   <div className="rental-machine-wrap"><img src={service.image} alt={service.alt}/></div>
+   <div className="rental-machine-wrap"><img src={service.image} alt={service.alt} style={{objectPosition:service.imagePosition||"center"}} loading="eager" decoding="async"/></div>
    <p className="rental-service-description">{service.description}</p>
    <div className="rental-contact-lines"><div><MapPin/><b>AGUACHICA, CESAR</b></div><a href={whatsappUrl} target="_blank" rel="noreferrer"><WhatsAppMark/><strong>318 951 7239</strong></a></div>
    <div className="rental-steps">
