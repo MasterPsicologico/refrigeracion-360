@@ -48,11 +48,17 @@ export default function ServiceLanding({slug}){
  if(slug==='alquiler-lavadoras')return <RentalLaundryLanding loading={loading} service={service} error={error} busy={busy} form={form} setForm={setForm} onSubmit={submit} sent={sent} setSent={setSent}/>;
  return <main className="service-page" style={{'--service-accent':service?.color||'#0f766e'}}>
   {loading?<div className="service-state">Cargando servicio…</div>:!service?<div className="service-state"><h1>Servicio no disponible</h1><p>{error}</p><a href="/">Volver a Refrigeración 360</a></div>:<>
-   {slug==='reparacion-lavadoras'?<section className="washer-poster-hero" aria-label="Servicio de reparación de lavadoras">
-    <div className="washer-poster-wrap">
-     <img className="washer-poster-image" src="/reparacion-lavadoras-afiche.webp" alt="Refrigeración 360: tu lavadora puede volver a funcionar. Servicio técnico especializado, atención coordinada, cobertura por zonas y seguimiento."/>
-     <a className="washer-poster-whatsapp-hotspot" href={whatsappUrl(slug)} target="_blank" rel="noopener noreferrer" aria-label="Solicitar reparación de lavadora por WhatsApp"/>
+   {slug==='reparacion-lavadoras'?<section className="washer-repair-hero">
+    <div className="washer-repair-copy">
+     <div className="washer-repair-brand"><span><Snowflake size={35}/></span><div><b>Refrigeración <strong>360°</strong></b><small>SERVICIO TÉCNICO ESPECIALIZADO</small></div></div>
+     <span className="washer-repair-eyebrow">SERVICIO TÉCNICO PARA LAVADORAS</span>
+     <h1>Tu lavadora puede <em>volver a funcionar.</em></h1>
+     <p>Describe la falla, dinos la marca y la ubicación. Recibimos tu solicitud para coordinar el diagnóstico.</p>
+     <a href={whatsappUrl(slug)} target="_blank" rel="noreferrer" className="washer-repair-wa"><MessageCircle size={27}/> <span>Solicitar por WhatsApp</span><ArrowRight size={25}/></a>
+     <div className="washer-repair-points"><span><ShieldCheck/> Atención coordinada</span><span><MapPin/> Cobertura por zonas</span><span><Clock/> Seguimiento</span></div>
     </div>
+    <div className="washer-repair-technician"><img src="/reparacion-lavadoras-tecnico.webp" alt="Técnico de Refrigeración 360° sonriendo y dando el pulgar arriba, en un taller de lavadoras"/><div className="washer-repair-stamp"><CheckCircle2/><span><b>Atención especializada</b><small>Tu solicitud, bien encaminada</small></span></div></div>
+    <a href={whatsappUrl(slug)} target="_blank" rel="noreferrer" className="washer-repair-mobile-wa"><MessageCircle/> SOLICITAR POR WHATSAPP <ArrowRight/></a>
    </section>:<section className="service-hero">
     <div className="service-hero-copy"><span className="service-eyebrow"><i/> {theme.eyebrow}</span><h1>{theme.headline}</h1><p>{theme.sub}</p><div className="service-hero-actions"><a href={whatsappUrl(slug)} target="_blank" rel="noreferrer" className="service-cta service-whatsapp-cta"><MessageCircle size={20}/> Solicitar por WhatsApp <ArrowRight size={19}/></a><span><ShieldCheck size={17}/> Solicitud directa y seguimiento</span></div><div className="service-trust-row"><span><CheckCircle2/> Atención coordinada</span><span><MapPin/> Cobertura por zonas</span><span><Clock/> Seguimiento</span></div></div>
     <div className="service-visual"><div className="service-orbit orbit-one"/><div className="service-orbit orbit-two"/><div className="service-art-glow"/><div className="service-machine"><div className="service-machine-top"><span/><span/><span/></div><div className="service-machine-face"><Icon size={112} strokeWidth={1.15}/></div><div className="service-machine-foot"/></div><div className="service-float-card"><span><CheckCircle2 size={17}/></span><div><b>Solicitud especializada</b><small>Clasificada por servicio</small></div></div><div className="service-snow"><Snowflake size={46}/></div></div>
