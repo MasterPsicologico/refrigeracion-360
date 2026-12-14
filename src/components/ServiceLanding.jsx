@@ -47,8 +47,13 @@ function WhatsAppMark(){
 }
 
 export default function ServiceLanding({slug}){
- const service=SERVICES[slug];
+ const service=SERVICES[slug] ? {...SERVICES[slug],slug} : null;
  if(!service)return <main className="rental-page"><div className="rental-loading"><h1>Servicio no disponible</h1><p>Este servicio no está disponible actualmente.</p><a href="/">Volver a Refrigeración 360</a></div></main>;
+ const requestContext = typeof window !== 'undefined' ? {
+  service_slug:service.slug,
+  source_page:window.location.pathname,
+  city:'Aguachica'
+ } : {service_slug:service.slug,source_page:'',city:'Aguachica'};
  const whatsappUrl='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(service.message);
  return <main className="rental-page">
   <header className="rental-topbar"><a href="/" className="rental-brand">REFRIGERACIÓN <b>360°</b></a></header>
