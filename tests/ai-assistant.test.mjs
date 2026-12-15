@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAssistantJson, normalizeAssistantTurn, redactForModel } from '../server/api/_lib/ai-assistant.js';
+import { parseAssistantJson, normalizeAssistantTurn, redactForModel, redactContactDetails } from '../server/api/_lib/ai-assistant.js';
 
 const services = [
   { slug:'reparacion-lavadoras', name:'Reparación de lavadoras' },
@@ -60,4 +60,12 @@ test('el backend puede conservar nombre y dirección mientras la modalidad por d
  const result=normalizeAssistantTurn({reply:'Gracias',extracted:{customer_name:'Ana Pérez',address:'Calle 12 # 8-20'}},services,{});
  assert.equal(result.data.customer_name,'Ana Pérez');
  assert.equal(result.data.address,'Calle 12 # 8-20');
+});
+
+test('la modalidad autorizada puede compartir nombre y dirección pero nunca teléfono ni correo',()=>{
+ const safe=redactContactDetails('Ana Pérez, Calle 12 # 8-20, teléfono 3001234567, correo ana@example.com');
+ assert.match(safe,/Ana Pérez/);
+ assert.match(safe,/Calle 12 # 8-20/);
+ assert.match(safe,/teléfono omitido/);
+ assert.match(safe,/correo omitido/);
 });
