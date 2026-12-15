@@ -14,6 +14,9 @@ const routes = [
   ["/api/ai/playground", () => import("../server/api/ai/playground.js")],
   ["/api/ai/meta-readiness", () => import("../server/api/ai/meta-readiness.js")],
   ["/api/orders", () => import("../server/api/orders/index.js")],
+  ["/api/rentals", () => import("../server/api/rentals/index.js")],
+  ["/api/rentals/settings", () => import("../server/api/rentals/settings.js")],
+  ["/api/rentals/machines", () => import("../server/api/rentals/machines.js")],
   ["/api/services", () => import("../server/api/services/index.js")],
   ["/api/payments", () => import("../server/api/payments/index.js")],
   ["/api/permissions", () => import("../server/api/permissions/index.js")],
@@ -49,6 +52,25 @@ async function readJsonBody(req) {
 }
 
 export default async function apiRouter(req, res) {
+  // GitHub Pages and Vercel are separate origins. Only allow the published
+  // Pages origin and an explicitly configured frontend origin.
+  const allowedOrigins = new Set([
+    process.env.GITHUB_PAGES_ORIGIN || "https://masterpsicologico.github.io",
+    process.env.FRONTEND_ORIGIN
+  ].filter(Boolean));
+  const origin = req.headers.origin;
+  res.setHeader("Vary", "Origin");
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+  if (req.method === "OPTIONS") {
+    if (origin && !allowedOrigins.has(origin)) return res.status(403).json({ error: "Origen no autorizado." });
+    return res.status(204).end();
+  }
   try {
     const url = new URL(req.url, "http://localhost");
     const rewrittenPath = Array.isArray(req.query?.path) ? req.query.path.join("/") : req.query?.path;
