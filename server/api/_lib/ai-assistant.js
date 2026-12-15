@@ -18,7 +18,7 @@ function clean(value, max = 1200) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
-function redactForModel(value) {
+export function redactForModel(value) {
   return clean(value, 3000)
     .replace(/\b(?:me llamo|mi nombre es|soy)\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?/gi, '[nombre omitido]')
     .replace(/\b[\w.+-]+@[\w.-]+\.[A-Z]{2,}\b/gi, '[correo omitido]')
