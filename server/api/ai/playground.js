@@ -29,8 +29,7 @@ export default handler(async(req,res)=>{
    const body=await response.json().catch(()=>({}));
    if(!response.ok){const e=new Error('NVIDIA HTTP '+response.status);e.status=response.status;throw e;}
    const msg=body?.choices?.[0]?.message;
-   const answer=typeof msg?.content==='string'?msg.content.trim():Array.isArray(msg?.content)?msg.content.map(x=>x?.text||'').join('
-').trim():'';
+   const answer=typeof msg?.content==='string'?msg.content.trim():Array.isArray(msg?.content)?msg.content.map(x=>x?.text||'').join('\n').trim():'';
    if(!answer)throw new Error('NVIDIA_EMPTY_RESPONSE');
    const latency=Date.now()-t;
    await sql`insert into ai_assistant_events(organization_id,provider,model,event_type,latency_ms,success,metadata)
