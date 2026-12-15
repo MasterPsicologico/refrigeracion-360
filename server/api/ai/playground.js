@@ -8,7 +8,7 @@ const clean=(v,n=1000)=>typeof v==='string'?v.trim().slice(0,n):'';
 export default handler(async(req,res)=>{
  if(!only(req,res,'POST'))return;
  await ensureSchema();const me=await requireUser(req);await admin(me);
- const apiKey=process.env.NVIDIA_API_KEY;if(!apiKey)return res.status(503).json({ok:false,code:'NVIDIA_API_KEY_MISSING',error:'NVIDIA_API_KEY no está configurada en este entorno.'});
+ const apiKey=process.env.NVIDIA_API_KEY;if(!apiKey)return res.status(503).json({ok:false,code:'NVIDIA_API_KEY_MISSING',error:'NVIDIA_API_KEY no está configurada en este entorno.'});\n if(process.env.VERCEL_ENV==='production'&&process.env.NVIDIA_AI_LIVE_ENABLED!=='true')return res.status(409).json({ok:false,code:'NVIDIA_PRODUCTION_GATED',error:'La prueba NVIDIA está habilitada en Preview/Development. Producción permanece protegida hasta autorizar el proveedor para datos operativos.'});\n const sql=db();
  const prompt=clean(req.body?.message,1200);
  if(!prompt)return res.status(400).json({ok:false,error:'Escribe un mensaje de prueba.'});
  const modelList=[process.env.NVIDIA_MODEL,...(process.env.NVIDIA_FALLBACK_MODELS||'').split(','),...DEFAULTS].map(x=>clean(x,160)).filter(Boolean);
@@ -29,12 +29,12 @@ export default handler(async(req,res)=>{
    const answer=typeof msg?.content==='string'?msg.content.trim():Array.isArray(msg?.content)?msg.content.map(x=>x?.text||'').join('\n').trim():'';
    if(!answer)throw new Error('NVIDIA_EMPTY_RESPONSE');
    const latency=Date.now()-t;
-   await db()`insert into ai_assistant_events(organization_id,provider,model,event_type,latency_ms,success,metadata)
-    values(${me.organization_id},'nvidia',${body.model||model},'playground',${latency},true,${db().json({synthetic:true})})`;
+   await sql`insert into ai_assistant_events(organization_id,provider,model,event_type,latency_ms,success,metadata)
+    values(${me.organization_id},'nvidia',${body.model||model},'playground',${latency},true,${sql.json({synthetic:true})})`;
    return res.json({ok:true,provider:'NVIDIA NIM',model:body.model||model,reply:answer,latency_ms:latency,attempts:[...attempts,{model,ok:true,latency_ms:latency}]});
   }catch(error){last=error;attempts.push({model,ok:false,error:String(error.status||error.message||'MODEL_ERROR').slice(0,80)});if([401,403].includes(error.status))break;}
  }
- await db()`insert into ai_assistant_events(organization_id,provider,model,event_type,success,error_code,metadata)
-  values(${me.organization_id},'nvidia',${models[0]||'unknown'},'playground',false,${String(last?.status||last?.message||'MODEL_ERROR').slice(0,80)},${db().json({synthetic:true,attempts:attempts.length})})`;
+ await sql`insert into ai_assistant_events(organization_id,provider,model,event_type,success,error_code,metadata)
+  values(${me.organization_id},'nvidia',${models[0]||'unknown'},'playground',false,${String(last?.status||last?.message||'MODEL_ERROR').slice(0,80)},${sql.json({synthetic:true,attempts:attempts.length})})`;
  return res.status(502).json({ok:false,error:'No se obtuvo una respuesta válida de los modelos probados.',attempts});
 });
