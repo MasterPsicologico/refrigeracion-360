@@ -18,11 +18,15 @@ function clean(value, max = 1200) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
-export function redactForModel(value) {
+export function redactContactDetails(value) {
   return clean(value, 3000)
-    .replace(/\b(?:me llamo|mi nombre es|soy)\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?/gi, '[nombre omitido]')
     .replace(/\b[\w.+-]+@[\w.-]+\.[A-Z]{2,}\b/gi, '[correo omitido]')
-    .replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, '[teléfono omitido]')
+    .replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, '[teléfono omitido]');
+}
+
+export function redactForModel(value) {
+  return redactContactDetails(value)
+    .replace(/\b(?:me llamo|mi nombre es|soy)\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?/gi, '[nombre omitido]')
     .replace(/\b(?:calle|cll|carrera|cra|carr|avenida|av|diagonal|diag|transversal|tv)\s+[^,.;]{1,70}/gi, '[dirección omitida]');
 }
 
@@ -135,7 +139,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
   }));
   const safeHistory = history.reverse().filter(row => row.direction === 'outbound').slice(-6).map(row => ({
     role: 'assistant',
-    content: clean(row.body, 600)
+    content: redactContactDetails(clean(row.body, 600))
   }));
   const allowCustomerData = process.env.NVIDIA_SEND_CUSTOMER_PII === 'true';
   const excludedFields = allowCustomerData ? ['phone','phone_e164'] : ['address','customer_name','phone','phone_e164'];
@@ -166,7 +170,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
   const messages = [
     { role: 'system', content: system + (allowCustomerData ? '\nPuedes utilizar nombre y dirección proporcionados por el cliente para registrar y verificar la solicitud. No repitas la dirección completa salvo para confirmar que la entendiste. Nunca inventes una ubicación.' : '\nLos datos personales se gestionan en el backend y no se envían al modelo en esta modalidad.') },
     ...safeHistory,
-    { role: 'user', content: allowCustomerData ? clean(incoming,3000) : redactForModel(incoming) }
+    { role: 'user', content: allowCustomerData ? redactContactDetails(incoming) : redactForModel(incoming) }
   ];
 
   let lastError;
