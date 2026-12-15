@@ -139,7 +139,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
   }));
   const safeHistory = history.reverse().filter(row => row.direction === 'outbound').slice(-6).map(row => ({
     role: 'assistant',
-    content: redactContactDetails(clean(row.body, 600))
+    content: process.env.NVIDIA_SEND_CUSTOMER_PII === 'true' ? redactContactDetails(clean(row.body, 600)) : redactForModel(clean(row.body, 600))
   }));
   const allowCustomerData = process.env.NVIDIA_SEND_CUSTOMER_PII === 'true';
   const excludedFields = allowCustomerData ? ['phone','phone_e164','email','email_address'] : ['address','customer_name','phone','phone_e164','email','email_address'];
