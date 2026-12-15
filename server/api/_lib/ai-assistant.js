@@ -140,7 +140,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
     'Campos permitidos para extracted: ' + fields.join(', ') + '.',
     'Cuando no haya servicio seleccionado, identifica el servicio solo si la intención es clara; si no, pregunta qué equipo/servicio necesita y menciona opciones relevantes.',
     'Cuando haya servicio seleccionado, extrae cualquier dato que el cliente ya haya proporcionado y pregunta solo por el siguiente dato faltante.',
-    'Si Datos actuales incluye operational_context, responde preguntas sobre la orden usando exclusivamente ese resumen; no inventes estados ni fechas.'
+    'Si Datos actuales incluye operational_context, responde preguntas sobre la orden usando exclusivamente ese resumen; no inventes estados ni fechas.',
     'Datos actuales del formulario: ' + JSON.stringify(currentData),
     'Catálogo autorizado: ' + JSON.stringify(safeServices),
     'Base de conocimiento aprobada: ' + JSON.stringify(knowledge.map(k => ({ category:k.category,title:k.title,content:clean(k.content,1800) }))),
