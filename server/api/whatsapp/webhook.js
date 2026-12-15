@@ -263,7 +263,27 @@ export default async function handler(req, res) {
                 try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Claro. He solicitado que una persona del equipo continúe tu atención. Conservamos la información que ya compartiste.'}}); }
                 catch(error) { console.warn('WhatsApp handoff reply failed:',error.message); }
               } else if (state?.related_order_id) {
-                try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Tu solicitud ya está registrada. Puedes consultar su estado desde el enlace de seguimiento que te enviamos. Si necesitas cambiar algún dato, escribe “asesor”.'}}); }
+                let reply = 'Tu solicitud ya está registrada. Puedes consultar su estado desde el enlace de seguimiento que te enviamos. Si necesitas cambiar algún dato, escribe “asesor”.';
+                try {
+                  const [order] = await sql`select id,status,equipment,service_type,description,scheduled_at,created_at
+                    from service_orders where id=${state.related_order_id} and organization_id=${account.organization_id}`;
+                  if (order && incoming) {
+                    const aiTurn = await runWhatsAppAssistant({
+                      sql,organizationId:account.organization_id,conversationId:conversation.id,incoming,
+                      currentData:{service_slug:state.service_slug || null,operational_context:{
+                        order_code:'R360-'+String(order.id).slice(0,8).toUpperCase(),
+                        status:order.status,equipment:order.equipment,service_type:order.service_type,
+                        description:order.description,scheduled_at:order.scheduled_at
+                      }}
+                    });
+                    reply = aiTurn.reply;
+                    if (aiTurn.handoff) {
+                      await sql`update whatsapp_conversations set handoff_required=true,status='pending',updated_at=now()
+                        where id=${conversation.id} and organization_id=${account.organization_id}`;
+                    }
+                  }
+                } catch(error) { console.warn('WhatsApp AI order-context reply failed:',error.message); }
+                try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:reply}}); }
                 catch(error) { console.warn('WhatsApp existing order reply failed:',error.message); }
               } else if (state?.service_slug && incoming) {
                 const data = state.intake_data && typeof state.intake_data === 'object' ? {...state.intake_data} : {service_slug:state.service_slug};
