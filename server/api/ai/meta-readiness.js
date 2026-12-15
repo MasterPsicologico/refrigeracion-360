@@ -1,12 +1,15 @@
 import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import { db } from '../_lib/db.js';
+import { ensureSchema } from '../_lib/schema.js';
 export default handler(async(req,res)=>{
  if(!only(req,res,'GET'))return;
+ await ensureSchema();
  const me=await requireUser(req);await admin(me);
  if(req.query?.mode==='verify-inbound'){
   const recipient=String(req.query.recipient||'').replace(/\D/g,'');
   const allowed=String(process.env.META_TEST_RECIPIENT||'').replace(/\D/g,'');
   if(!recipient||!allowed||recipient!==allowed)return res.status(403).json({ok:false,error:'Solo se permite consultar el número QA configurado en META_TEST_RECIPIENT.'});
-  const sql=(await import('../_lib/db.js')).db();
+  const sql=db();
   const [row]=await sql`select c.id,c.last_inbound_at,
    (select m.external_message_id from whatsapp_messages m where m.conversation_id=c.id and m.direction='inbound' order by m.created_at desc limit 1) as inbound_id,
    (select m.body from whatsapp_messages m where m.conversation_id=c.id and m.direction='inbound' order by m.created_at desc limit 1) as inbound_body,
