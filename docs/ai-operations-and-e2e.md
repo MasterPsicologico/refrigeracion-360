@@ -17,7 +17,7 @@
 ## 3. Prueba real NVIDIA
 - UI Centro de control > Probar conversación llama POST /api/ai/playground.
 - Prueba inferencia real con NVIDIA_API_KEY en el entorno actual, hasta tres modelos configurados/candidatos, y registra modelo, resultado y latencia.
-- Solo usar texto sintético. No introducir nombres, teléfonos, direcciones ni información de clientes.
+- Solo usar texto sintético. No introducir nombres, teléfonos, direcciones ni información de clientes.\n- NVIDIA_SEND_CUSTOMER_PII permanece desactivado por defecto. El backend guarda nombre y dirección exactos; si se autoriza la transmisión al proveedor, la variable permite enviar esos campos para tareas que los requieran. El teléfono nunca se envía al modelo.
 - Esta prueba valida inferencia y respuesta conversacional; no demuestra autorización comercial del endpoint ni prueba todos los caminos del webhook de WhatsApp.
 
 ## 4. Prueba Meta de extremo a extremo
