@@ -4,7 +4,7 @@ const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
 const NVIDIA_CHAT_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 
 export default handler(async (req, res) => {
-  if (!only(req, res, 'POST')) return;
+  if (!only(req, res, 'GET')) return;
 
   const user = await requireUser(req);
   await admin(user);
