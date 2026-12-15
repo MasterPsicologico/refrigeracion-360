@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual, randomBytes, createHash } from 'node:crypt
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { respondAppointment, proposeAppointment, dispatchPendingNotifications } from '../_lib/appointment-service.js';
+import { runWhatsAppAssistant } from '../_lib/ai-assistant.js';
 
 export const config = { api: { bodyParser: false } };
 
@@ -262,17 +263,51 @@ export default async function handler(req, res) {
                 try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Claro. He solicitado que una persona del equipo continúe tu atención. Conservamos la información que ya compartiste.'}}); }
                 catch(error) { console.warn('WhatsApp handoff reply failed:',error.message); }
               } else if (state?.related_order_id) {
-                try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'Tu solicitud ya está registrada. Puedes consultar su estado desde el enlace de seguimiento que te enviamos. Si necesitas cambiar algún dato, escribe “asesor”.'}}); }
+                let reply = 'Tu solicitud ya está registrada. Puedes consultar su estado desde el enlace de seguimiento que te enviamos. Si necesitas cambiar algún dato, escribe “asesor”.';
+                try {
+                  const [order] = await sql`select id,status,equipment,service_type,description,scheduled_at,created_at
+                    from service_orders where id=${state.related_order_id} and organization_id=${account.organization_id}`;
+                  if (order && incoming) {
+                    const aiTurn = await runWhatsAppAssistant({
+                      sql,organizationId:account.organization_id,conversationId:conversation.id,incoming,
+                      currentData:{service_slug:state.service_slug || null,operational_context:{
+                        order_code:'R360-'+String(order.id).slice(0,8).toUpperCase(),
+                        status:order.status,equipment:order.equipment,service_type:order.service_type,
+                        description:order.description,scheduled_at:order.scheduled_at
+                      }}
+                    });
+                    reply = aiTurn.reply;
+                    if (aiTurn.handoff) {
+                      await sql`update whatsapp_conversations set handoff_required=true,status='pending',updated_at=now()
+                        where id=${conversation.id} and organization_id=${account.organization_id}`;
+                    }
+                  }
+                } catch(error) { console.warn('WhatsApp AI order-context reply failed:',error.message); }
+                try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:reply}}); }
                 catch(error) { console.warn('WhatsApp existing order reply failed:',error.message); }
               } else if (state?.service_slug && incoming) {
                 const data = state.intake_data && typeof state.intake_data === 'object' ? {...state.intake_data} : {service_slug:state.service_slug};
+                let aiTurn = null;
+                try {
+                  aiTurn = await runWhatsAppAssistant({sql,organizationId:account.organization_id,conversationId:conversation.id,incoming,currentData:data});
+                  Object.assign(data,aiTurn.extracted);
+                  if (aiTurn?.handoff) {
+                    await sql`update whatsapp_conversations set handoff_required=true,status='pending',updated_at=now()
+                      where id=${conversation.id} and organization_id=${account.organization_id}`;
+                    await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:aiTurn.reply}});
+                    continue;
+                  }
+                } catch(error) {
+                  console.warn('WhatsApp AI assistant unavailable; using deterministic intake:',error.message);
+                }
                 const field = intakeFields.find(key => !String(data[key] || '').trim());
-                if (field) data[field] = incoming;
+                if (['address','customer_name'].includes(state.intake_field) && !aiTurn?.extracted?.[state.intake_field]) data[state.intake_field] = incoming;
+                 else if (field && (!aiTurn || Object.keys(aiTurn.extracted).length === 0)) data[field] = incoming;
                 const nextField = intakeFields.find(key => !String(data[key] || '').trim());
                 if (nextField) {
                   await sql`update whatsapp_conversations set intake_data=${sql.json(data)},intake_field=${nextField},updated_at=now()
                     where id=${conversation.id} and organization_id=${account.organization_id}`;
-                  try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:intakePrompts[nextField]}}); }
+                  try { await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:aiTurn?.reply || intakePrompts[nextField]}}); }
                   catch(error) { console.warn('WhatsApp next intake prompt failed:',error.message); }
                 } else {
                   const [service] = await sql`select id,slug,equipment,service_type from service_catalog
@@ -312,6 +347,42 @@ export default async function handler(req, res) {
                   try {
                     await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:'¡Listo, '+data.customer_name+'! Tu solicitud quedó registrada con el código R360-'+created.id.slice(0,8).toUpperCase()+'. La fecha y franja que indicaste son preferencias; el equipo confirmará la cita cuando exista acuerdo. Sigue el avance aquí: '+trackingUrl+'\n\nSi deseas atención humana, escribe “asesor”.'}});
                   } catch(error) { console.warn('WhatsApp tracking link delivery failed:',error.message); }
+                  }
+                }
+              } else if (!state?.service_slug && !state?.related_order_id && incoming && !selectedReply.startsWith('service:')) {
+                let firstTurn = null;
+                try {
+                  firstTurn = await runWhatsAppAssistant({sql,organizationId:account.organization_id,conversationId:conversation.id,incoming,currentData:{}});
+                  const aiTurn = firstTurn;
+                  if (aiTurn.handoff) {
+                    await sql`update whatsapp_conversations set handoff_required=true,status='pending',updated_at=now()
+                      where id=${conversation.id} and organization_id=${account.organization_id}`;
+                  }
+                  if (aiTurn.service_slug) {
+                    const [service] = await sql`select id,slug,name from service_catalog
+                      where organization_id=${account.organization_id} and slug=${aiTurn.service_slug}
+                        and active=true and archived=false and whatsapp_enabled=true`;
+                    if (service) {
+                      await sql`update whatsapp_conversations set service_id=${service.id},service_slug=${service.slug},
+                        intake_data=${sql.json({...aiTurn.data,service_slug:service.slug})},
+                        intake_field=${aiTurn.next_field},updated_at=now()
+                        where id=${conversation.id} and organization_id=${account.organization_id}`;
+                    }
+                  }
+                  await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:aiTurn.reply}});
+                  if (aiTurn.handoff) continue;
+                } catch(error) {
+                  console.warn('WhatsApp AI first-turn failed; preserving service menu fallback:',error.message);
+                }
+                if (!firstTurn?.service_slug && !conversation.service_menu_sent_at && token && phoneId && version && /^v\d+\.\d+$/.test(version)) {
+                  const [claim] = await sql`update whatsapp_conversations set service_menu_sent_at=now()
+                    where id=${conversation.id} and service_menu_sent_at is null returning id`;
+                  if (claim) {
+                    const services = await sql`select slug,name,short_name,description from service_catalog
+                      where organization_id=${account.organization_id} and active=true and archived=false and whatsapp_enabled=true
+                      order by sort_order,name limit 10`;
+                    try { await sendServiceMenu(sql,conversation.id,waId,phoneId,version,token,services); }
+                    catch(error) { await sql`update whatsapp_conversations set service_menu_sent_at=null where id=${conversation.id}`; console.warn('WhatsApp service menu failed:',error.message); }
                   }
                 }
               } else if (!state?.service_slug && !state?.related_order_id && !conversation.service_menu_sent_at && token && phoneId && version && /^v\d+\.\d+$/.test(version)) {
