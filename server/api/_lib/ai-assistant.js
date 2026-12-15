@@ -137,9 +137,9 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
     role: 'assistant',
     content: clean(row.body, 600)
   }));
-  const modelData = Object.fromEntries(Object.entries(currentData).filter(([key]) => !['address','customer_name','phone','phone_e164'].includes(key)));
+  const allowCustomerData = process.env.NVIDIA_SEND_CUSTOMER_PII === 'true';\n  const excludedFields = allowCustomerData ? ['phone','phone_e164'] : ['address','customer_name','phone','phone_e164'];\n  const modelData = Object.fromEntries(Object.entries(currentData).filter(([key]) => !excludedFields.includes(key)));
   if (modelData.operational_context && typeof modelData.operational_context === 'object') {
-    modelData.operational_context = Object.fromEntries(Object.entries(modelData.operational_context).filter(([key]) => !['address','phone','customer_name'].includes(key)));
+    modelData.operational_context = Object.fromEntries(Object.entries(modelData.operational_context).filter(([key]) => allowCustomerData ? !['phone'].includes(key) : !['address','phone','customer_name'].includes(key)));
   }
   const fields = Object.keys(FIELD_LIMITS);
   const system = [
