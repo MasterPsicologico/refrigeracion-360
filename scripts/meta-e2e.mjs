@@ -26,7 +26,10 @@ if(process.env.META_E2E_SEND!=='true'){
 console.log('3/4 Enviando plantilla de prueba al destinatario autorizado…');
 const recipient=process.env.META_TEST_RECIPIENT.replace(/\D/g,'');
 assert.ok(recipient.length>=10,'META_TEST_RECIPIENT no parece un número válido');
-let components=[];\nif(process.env.META_TEST_TEMPLATE_COMPONENTS){components=JSON.parse(process.env.META_TEST_TEMPLATE_COMPONENTS);assert.ok(Array.isArray(components),'META_TEST_TEMPLATE_COMPONENTS debe ser un arreglo JSON');}\nconst payload=buildTemplateMessage({recipient,templateName:template.name,language:template.language,components});\nconst send=await graph('/'+phoneId+'/messages',{method:'POST',body:JSON.stringify(payload)});
+let components=[];
+if(process.env.META_TEST_TEMPLATE_COMPONENTS){components=JSON.parse(process.env.META_TEST_TEMPLATE_COMPONENTS);assert.ok(Array.isArray(components),'META_TEST_TEMPLATE_COMPONENTS debe ser un arreglo JSON');}
+const payload=buildTemplateMessage({recipient,templateName:template.name,language:template.language,components});
+const send=await graph('/'+phoneId+'/messages',{method:'POST',body:JSON.stringify(payload)});
 assert.ok(send.messages?.[0]?.id,'Meta no devolvió wamid');
 console.log('Mensaje aceptado por Meta:',send.messages[0].id);
 console.log('4/4 Mensaje encolado. La recepción real debe comprobarse en el webhook de Preview usando el mismo wamid; este script no simula ni falsifica una entrega entrante.');
