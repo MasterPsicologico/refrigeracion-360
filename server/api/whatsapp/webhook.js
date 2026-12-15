@@ -294,12 +294,14 @@ export default async function handler(req, res) {
                   if (aiTurn.handoff) {
                     await sql`update whatsapp_conversations set handoff_required=true,status='pending',updated_at=now()
                       where id=${conversation.id} and organization_id=${account.organization_id}`;
+                    await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:aiTurn.reply}});
+                    continue;
                   }
                 } catch(error) {
                   console.warn('WhatsApp AI assistant unavailable; using deterministic intake:',error.message);
                 }
                 const field = intakeFields.find(key => !String(data[key] || '').trim());
-                if (field) data[field] = incoming;
+                if (field && !aiTurn) data[field] = incoming;
                 const nextField = intakeFields.find(key => !String(data[key] || '').trim());
                 if (nextField) {
                   await sql`update whatsapp_conversations set intake_data=${sql.json(data)},intake_field=${nextField},updated_at=now()
@@ -347,8 +349,10 @@ export default async function handler(req, res) {
                   }
                 }
               } else if (!state?.service_slug && !state?.related_order_id && incoming && !selectedReply.startsWith('service:')) {
+                let firstTurn = null;
                 try {
-                  const aiTurn = await runWhatsAppAssistant({sql,organizationId:account.organization_id,conversationId:conversation.id,incoming,currentData:{}});
+                  firstTurn = await runWhatsAppAssistant({sql,organizationId:account.organization_id,conversationId:conversation.id,incoming,currentData:{}});
+                  const aiTurn = firstTurn;
                   if (aiTurn.handoff) {
                     await sql`update whatsapp_conversations set handoff_required=true,status='pending',updated_at=now()
                       where id=${conversation.id} and organization_id=${account.organization_id}`;
@@ -365,6 +369,7 @@ export default async function handler(req, res) {
                     }
                   }
                   await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:aiTurn.reply}});
+                  if (aiTurn.handoff) continue;
                 } catch(error) {
                   console.warn('WhatsApp AI first-turn failed; preserving service menu fallback:',error.message);
                 }
