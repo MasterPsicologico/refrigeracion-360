@@ -373,7 +373,7 @@ export default async function handler(req, res) {
                 } catch(error) {
                   console.warn('WhatsApp AI first-turn failed; preserving service menu fallback:',error.message);
                 }
-                if (!conversation.service_menu_sent_at && token && phoneId && version && /^v\d+\.\d+$/.test(version)) {
+                if (!firstTurn?.service_slug && !conversation.service_menu_sent_at && token && phoneId && version && /^v\d+\.\d+$/.test(version)) {
                   const [claim] = await sql`update whatsapp_conversations set service_menu_sent_at=now()
                     where id=${conversation.id} and service_menu_sent_at is null returning id`;
                   if (claim) {
