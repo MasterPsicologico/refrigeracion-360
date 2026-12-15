@@ -8,7 +8,9 @@ const clean=(v,n=1000)=>typeof v==='string'?v.trim().slice(0,n):'';
 export default handler(async(req,res)=>{
  if(!only(req,res,'POST'))return;
  await ensureSchema();const me=await requireUser(req);await admin(me);
- const apiKey=process.env.NVIDIA_API_KEY;if(!apiKey)return res.status(503).json({ok:false,code:'NVIDIA_API_KEY_MISSING',error:'NVIDIA_API_KEY no está configurada en este entorno.'});\n if(process.env.VERCEL_ENV==='production'&&process.env.NVIDIA_AI_LIVE_ENABLED!=='true')return res.status(409).json({ok:false,code:'NVIDIA_PRODUCTION_GATED',error:'La prueba NVIDIA está habilitada en Preview/Development. Producción permanece protegida hasta autorizar el proveedor para datos operativos.'});\n const sql=db();
+ const apiKey=process.env.NVIDIA_API_KEY;if(!apiKey)return res.status(503).json({ok:false,code:'NVIDIA_API_KEY_MISSING',error:'NVIDIA_API_KEY no está configurada en este entorno.'});
+ if(process.env.VERCEL_ENV==='production'&&process.env.NVIDIA_AI_LIVE_ENABLED!=='true')return res.status(409).json({ok:false,code:'NVIDIA_PRODUCTION_GATED',error:'La prueba NVIDIA está habilitada en Preview/Development. Producción permanece protegida hasta autorizar el proveedor para datos operativos.'});
+ const sql=db();
  const prompt=clean(req.body?.message,1200);
  if(!prompt)return res.status(400).json({ok:false,error:'Escribe un mensaje de prueba.'});
  const modelList=[process.env.NVIDIA_MODEL,...(process.env.NVIDIA_FALLBACK_MODELS||'').split(','),...DEFAULTS].map(x=>clean(x,160)).filter(Boolean);
@@ -26,7 +28,8 @@ export default handler(async(req,res)=>{
    const body=await response.json().catch(()=>({}));
    if(!response.ok){const e=new Error('NVIDIA HTTP '+response.status);e.status=response.status;throw e;}
    const msg=body?.choices?.[0]?.message;
-   const answer=typeof msg?.content==='string'?msg.content.trim():Array.isArray(msg?.content)?msg.content.map(x=>x?.text||'').join('\n').trim():'';
+   const answer=typeof msg?.content==='string'?msg.content.trim():Array.isArray(msg?.content)?msg.content.map(x=>x?.text||'').join('
+').trim():'';
    if(!answer)throw new Error('NVIDIA_EMPTY_RESPONSE');
    const latency=Date.now()-t;
    await sql`insert into ai_assistant_events(organization_id,provider,model,event_type,latency_ms,success,metadata)
