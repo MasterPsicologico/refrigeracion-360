@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAssistantJson, normalizeAssistantTurn } from '../server/api/_lib/ai-assistant.js';
+import { parseAssistantJson, normalizeAssistantTurn, redactForModel } from '../server/api/_lib/ai-assistant.js';
 
 const services = [
   { slug:'reparacion-lavadoras', name:'Reparación de lavadoras' },
@@ -50,4 +50,14 @@ test('el siguiente campo se calcula desde los datos faltantes sin inventarlos', 
   });
   assert.equal(result.next_field, 'city');
   assert.equal(result.data.city, undefined);
+});
+
+test('el backend puede conservar nombre y dirección mientras la modalidad por defecto los oculta al modelo',()=>{
+ const safe=redactForModel('Me llamo Ana Pérez, vivo en la Calle 12 # 8-20 y mi teléfono es 3001234567.');
+ assert.match(safe,/nombre omitido/);
+ assert.match(safe,/dirección omitida/);
+ assert.match(safe,/teléfono omitido/);
+ const result=normalizeAssistantTurn({reply:'Gracias',extracted:{customer_name:'Ana Pérez',address:'Calle 12 # 8-20'}},services,{});
+ assert.equal(result.data.customer_name,'Ana Pérez');
+ assert.equal(result.data.address,'Calle 12 # 8-20');
 });
