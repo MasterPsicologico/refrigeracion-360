@@ -11,6 +11,47 @@ export async function ensureSchema() {
       await tx`select pg_advisory_xact_lock(36020261123)`;
 
       await tx`
+        create table if not exists ai_knowledge_entries (
+          id uuid primary key default gen_random_uuid(),
+          organization_id uuid not null references organizations(id) on delete cascade,
+          service_slug text,
+          category text not null default 'general',
+          title text not null,
+          content text not null,
+          approval_status text not null default 'pending' check (approval_status in ('pending','approved','rejected')),
+          active boolean not null default true,
+          created_by uuid references users(id) on delete set null,
+          approved_by uuid references users(id) on delete set null,
+          approved_at timestamptz,
+          created_at timestamptz not null default now(),
+          updated_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create index if not exists ai_knowledge_org_status
+        on ai_knowledge_entries(organization_id,approval_status,active,service_slug)
+      `;
+      await tx`
+        create table if not exists ai_assistant_events (
+          id bigserial primary key,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          conversation_id uuid references whatsapp_conversations(id) on delete set null,
+          provider text not null,
+          model text not null,
+          event_type text not null,
+          latency_ms integer,
+          success boolean not null default false,
+          error_code text,
+          metadata jsonb not null default '{}'::jsonb,
+          created_at timestamptz not null default now()
+        )
+      `;
+      await tx`
+        create index if not exists ai_assistant_events_org_recent
+        on ai_assistant_events(organization_id,created_at desc)
+      `;
+
+      await tx`
         create table if not exists organizations (
           id uuid primary key default gen_random_uuid(),
           name text not null,
