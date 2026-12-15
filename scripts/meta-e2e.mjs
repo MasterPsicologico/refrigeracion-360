@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 
-const required=['META_ACCESS_TOKEN','META_PHONE_NUMBER_ID','META_WABA_ID','META_VERIFY_TOKEN','META_APP_SECRET','META_TEST_RECIPIENT','META_TEST_TEMPLATE'];
+const required=['WHATSAPP_ACCESS_TOKEN','WHATSAPP_PHONE_NUMBER_ID','WHATSAPP_WABA_ID','WHATSAPP_VERIFY_TOKEN','META_APP_SECRET','META_TEST_RECIPIENT','META_TEST_TEMPLATE','WHATSAPP_API_VERSION'];
 const missing=required.filter(key=>!process.env[key]);
 if(missing.length){console.error('META_E2E_BLOCKED: faltan variables: '+missing.join(', '));process.exit(2);}
-const token=process.env.META_ACCESS_TOKEN,phoneId=process.env.META_PHONE_NUMBER_ID,wabaId=process.env.META_WABA_ID;
-const version=(process.env.META_GRAPH_VERSION||'v23.0').replace(/^v/,'v');
+const token=process.env.WHATSAPP_ACCESS_TOKEN,phoneId=process.env.WHATSAPP_PHONE_NUMBER_ID,wabaId=process.env.WHATSAPP_WABA_ID;
+const version=(process.env.WHATSAPP_API_VERSION||'v23.0').replace(/^v/,'v');
 const base='https://graph.facebook.com/'+version;
 async function graph(path,options={}){const response=await fetch(base+path,{...options,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',...(options.headers||{})}});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error('Graph API '+response.status+': '+JSON.stringify(body.error||body).slice(0,500));return body;}
 console.log('1/4 Validando acceso y número de WhatsApp…');
