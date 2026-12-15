@@ -23,7 +23,7 @@ export default handler(async(req,res)=>{
    const response=await fetch(URL,{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({
     model,messages:[
      {role:'system',content:'Eres el asistente conversacional de Refrigeración 360 en Colombia. Responde en español natural, breve y útil. Esta es una simulación con datos ficticios: nunca confirmes citas, pagos, asignaciones ni órdenes. No solicites ni incluyas datos personales reales. Responde como conversación natural y termina con una pregunta útil si faltan datos.'},
-     {role:'user',content:prompt}
+     ...history,{role:'user',content:prompt}
     ],temperature:.3,max_tokens:700,stream:false,chat_template_kwargs:{enable_thinking:false}
    }),signal:AbortSignal.timeout(25000)});
    const body=await response.json().catch(()=>({}));
