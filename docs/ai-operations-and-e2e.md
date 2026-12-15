@@ -24,7 +24,7 @@
 - GET /api/ai/meta-readiness revisa presencia de variables (no prueba validez).
 - scripts/meta-e2e.mjs consulta el número, la WABA y una plantilla aprobada con Graph API.
 - El envío requiere META_E2E_SEND=true y un META_TEST_RECIPIENT autorizado; por defecto solo hace preflight.
-- Variables requeridas: META_ACCESS_TOKEN, META_PHONE_NUMBER_ID, META_WABA_ID, META_VERIFY_TOKEN, META_APP_SECRET, META_TEST_RECIPIENT, META_TEST_TEMPLATE; META_GRAPH_VERSION opcional.
+- Variables requeridas: WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_WABA_ID, WHATSAPP_VERIFY_TOKEN, META_APP_SECRET, META_TEST_RECIPIENT, META_TEST_TEMPLATE y WHATSAPP_API_VERSION.
 - La prueba de entrega entrante requiere Meta real: enviar el mensaje desde el destinatario de prueba, comprobar la firma X-Hub-Signature-256, verificar deduplicación por wamid y confirmar la respuesta del webhook en logs/base de datos. No puede declararse completada hasta que Meta entregue el webhook real.
 - Nunca usar números de clientes reales para pruebas; usar número de QA autorizado y plantilla aprobada.
 
