@@ -164,9 +164,9 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
     'Si no encuentras una respuesta en el catálogo o conocimiento aprobado, dilo con honestidad y ofrece transferir a una persona.'
   ].join('\n');
   const messages = [
-    { role: 'system', content: system },
+    { role: 'system', content: system + (allowCustomerData ? '\nPuedes utilizar nombre y dirección proporcionados por el cliente para registrar y verificar la solicitud. No repitas la dirección completa salvo para confirmar que la entendiste. Nunca inventes una ubicación.' : '\nLos datos personales se gestionan en el backend y no se envían al modelo en esta modalidad.') },
     ...safeHistory,
-    { role: 'user', content: redactForModel(incoming) }
+    { role: 'user', content: allowCustomerData ? clean(incoming,3000) : redactForModel(incoming) }
   ];
 
   let lastError;
