@@ -3,6 +3,18 @@ import { handler, requireUser, admin, only } from '../_lib/auth.js';
 const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
 const NVIDIA_CHAT_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
 
+function extractText(content) {
+  if (typeof content === 'string') return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .filter((part) => part && (part.type === 'text' || typeof part.text === 'string'))
+      .map((part) => typeof part.text === 'string' ? part.text : '')
+      .join('\n')
+      .trim();
+  }
+  return '';
+}
+
 export default handler(async (req, res) => {
   if (!only(req, res, 'GET')) return;
 
@@ -44,7 +56,8 @@ export default handler(async (req, res) => {
           }
         ],
         temperature: 0.2,
-        max_tokens: 100,
+        max_tokens: 512,
+        chat_template_kwargs: { enable_thinking: false },
         stream: false
       }),
       signal: AbortSignal.timeout(25000)
@@ -85,12 +98,26 @@ export default handler(async (req, res) => {
     });
   }
 
-  const message = result?.choices?.[0]?.message?.content;
-  if (typeof message !== 'string' || !message.trim()) {
+  const choice = result?.choices?.[0];
+  const message = choice?.message;
+  const text = extractText(message?.content);
+
+  if (!text) {
+    const exhaustedByReasoning = choice?.finish_reason === 'length';
     return res.status(502).json({
       ok: false,
-      code: 'NVIDIA_EMPTY_RESPONSE',
-      error: 'NVIDIA respondió, pero no devolvió texto utilizable.'
+      code: exhaustedByReasoning ? 'NVIDIA_OUTPUT_LIMIT' : 'NVIDIA_EMPTY_RESPONSE',
+      error: exhaustedByReasoning
+        ? 'Nemotron agotó el límite de salida antes de generar la respuesta. La prueba ya solicita respuesta directa sin razonamiento; revisa el modelo configurado.'
+        : 'NVIDIA respondió sin contenido de texto. Revisa el diagnóstico técnico devuelto.',
+      diagnostic: {
+        model: result?.model || model,
+        finish_reason: choice?.finish_reason || null,
+        choices_count: Array.isArray(result?.choices) ? result.choices.length : 0,
+        message_fields: message && typeof message === 'object' ? Object.keys(message) : [],
+        reasoning_present: Boolean(message?.reasoning || message?.reasoning_content),
+        usage: result?.usage || null
+      }
     });
   }
 
@@ -98,7 +125,7 @@ export default handler(async (req, res) => {
     ok: true,
     provider: 'NVIDIA NIM',
     model: result.model || model,
-    message: message.trim(),
+    message: text,
     latency_ms: Date.now() - startedAt,
     usage: result.usage || null
   });
