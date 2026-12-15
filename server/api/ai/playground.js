@@ -11,7 +11,7 @@ export default handler(async(req,res)=>{
  const apiKey=process.env.NVIDIA_API_KEY;if(!apiKey)return res.status(503).json({ok:false,code:'NVIDIA_API_KEY_MISSING',error:'NVIDIA_API_KEY no está configurada en este entorno.'});
  if(process.env.VERCEL_ENV==='production'&&process.env.NVIDIA_AI_LIVE_ENABLED!=='true')return res.status(409).json({ok:false,code:'NVIDIA_PRODUCTION_GATED',error:'La prueba NVIDIA está habilitada en Preview/Development. Producción permanece protegida hasta autorizar el proveedor para datos operativos.'});
  const sql=db();
- const prompt=clean(req.body?.message,1200);
+ const prompt=clean(req.body?.message,1200);\n const history=Array.isArray(req.body?.history)?req.body.history.slice(-8).map(item=>({role:item?.role==='assistant'?'assistant':'user',content:clean(item?.content,1000)})).filter(item=>item.content):[];
  if(!prompt)return res.status(400).json({ok:false,error:'Escribe un mensaje de prueba.'});
  const modelList=[process.env.NVIDIA_MODEL,...(process.env.NVIDIA_FALLBACK_MODELS||'').split(','),...DEFAULTS].map(x=>clean(x,160)).filter(Boolean);
  const models=[...new Set(modelList)].slice(0,3),started=Date.now(),attempts=[];
