@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
+import { missingMetaE2E, buildTemplateMessage } from './meta-e2e-lib.mjs';
 
-const required=['WHATSAPP_ACCESS_TOKEN','WHATSAPP_PHONE_NUMBER_ID','WHATSAPP_WABA_ID','WHATSAPP_VERIFY_TOKEN','META_APP_SECRET','META_TEST_RECIPIENT','META_TEST_TEMPLATE','WHATSAPP_API_VERSION'];
-const missing=required.filter(key=>!process.env[key]);
+const missing=missingMetaE2E(process.env);
 if(missing.length){console.error('META_E2E_BLOCKED: faltan variables: '+missing.join(', '));process.exit(2);}
 const token=process.env.WHATSAPP_ACCESS_TOKEN,phoneId=process.env.WHATSAPP_PHONE_NUMBER_ID,wabaId=process.env.WHATSAPP_WABA_ID;
 const version=(process.env.WHATSAPP_API_VERSION||'v23.0').replace(/^v/,'v');
@@ -26,7 +26,7 @@ if(process.env.META_E2E_SEND!=='true'){
 console.log('3/4 Enviando plantilla de prueba al destinatario autorizado…');
 const recipient=process.env.META_TEST_RECIPIENT.replace(/\D/g,'');
 assert.ok(recipient.length>=10,'META_TEST_RECIPIENT no parece un número válido');
-const send=await graph('/'+phoneId+'/messages',{method:'POST',body:JSON.stringify({messaging_product:'whatsapp',to:recipient,type:'template',template:{name:template.name,language:{code:template.language}}})});
+let components=[];\nif(process.env.META_TEST_TEMPLATE_COMPONENTS){components=JSON.parse(process.env.META_TEST_TEMPLATE_COMPONENTS);assert.ok(Array.isArray(components),'META_TEST_TEMPLATE_COMPONENTS debe ser un arreglo JSON');}\nconst payload=buildTemplateMessage({recipient,templateName:template.name,language:template.language,components});\nconst send=await graph('/'+phoneId+'/messages',{method:'POST',body:JSON.stringify(payload)});
 assert.ok(send.messages?.[0]?.id,'Meta no devolvió wamid');
 console.log('Mensaje aceptado por Meta:',send.messages[0].id);
 console.log('4/4 Mensaje encolado. La recepción real debe comprobarse en el webhook de Preview usando el mismo wamid; este script no simula ni falsifica una entrega entrante.');
