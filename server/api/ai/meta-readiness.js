@@ -11,10 +11,10 @@ export default handler(async(req,res)=>{
   if(!recipient||!allowed||recipient!==allowed)return res.status(403).json({ok:false,error:'Solo se permite consultar el número QA configurado en META_TEST_RECIPIENT.'});
   const sql=db();
   const [row]=await sql`select c.id,c.last_inbound_at,
-   (select m.external_message_id from whatsapp_messages m where m.conversation_id=c.id and m.direction='inbound' order by m.created_at desc limit 1) as inbound_id,
+   (select m.external_message_id from whatsapp_messages m where m.conversation_id=c.id and m.direction='inbound' and m.created_at>now()-interval '15 minutes' order by m.created_at desc limit 1) as inbound_id,
    (select m.body from whatsapp_messages m where m.conversation_id=c.id and m.direction='inbound' order by m.created_at desc limit 1) as inbound_body,
    (select m.body from whatsapp_messages m where m.conversation_id=c.id and m.direction='outbound' and m.created_at>(select max(i.created_at) from whatsapp_messages i where i.conversation_id=c.id and i.direction='inbound') order by m.created_at desc limit 1) as assistant_reply
-   from whatsapp_conversations c where c.organization_id=${me.organization_id} and c.wa_id=${recipient} limit 1`;
+   from whatsapp_conversations c where c.organization_id=${me.organization_id} and c.wa_id=${recipient} and c.last_inbound_at>now()-interval '15 minutes' limit 1`;
   return res.json({ok:Boolean(row?.inbound_id&&row?.assistant_reply),conversation_found:Boolean(row),inbound_received:Boolean(row?.inbound_id),assistant_replied:Boolean(row?.assistant_reply),inbound_id:row?.inbound_id||null,inbound_at:row?.last_inbound_at||null,assistant_reply:row?.assistant_reply||null});
  }
  const checks=[
