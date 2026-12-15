@@ -303,7 +303,7 @@ export default async function handler(req, res) {
                   console.warn('WhatsApp AI assistant unavailable; using deterministic intake:',error.message);
                 }
                 const field = intakeFields.find(key => !String(data[key] || '').trim());
-                if (field && (!aiTurn || Object.keys(aiTurn.extracted).length === 0)) data[field] = incoming;
+                if (['address','customer_name'].includes(state.intake_field)) data[state.intake_field] = incoming;\n                 else if (field && (!aiTurn || Object.keys(aiTurn.extracted).length === 0)) data[field] = incoming;
                 const nextField = intakeFields.find(key => !String(data[key] || '').trim());
                 if (nextField) {
                   await sql`update whatsapp_conversations set intake_data=${sql.json(data)},intake_field=${nextField},updated_at=now()
