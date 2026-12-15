@@ -122,7 +122,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
   const safeServices = services.map(({ slug, name, description, equipment, service_type }) => ({
     slug, name, description, equipment, service_type
   }));
-  const safeHistory = history.reverse().map(row => ({
+  const safeHistory = history.reverse().slice(0, -1).map(row => ({
     role: row.direction === 'inbound' ? 'user' : 'assistant',
     content: clean(row.body, 1200)
   }));
@@ -152,6 +152,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
   ];
 
   let lastError;
+  const startedAt = Date.now();
   for (const model of models.slice(0, 3)) {
     try {
       const result = await requestModel(model, messages, apiKey);
@@ -159,7 +160,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
       await sql`insert into ai_assistant_events
         (organization_id,conversation_id,provider,model,event_type,latency_ms,success,metadata)
         values(${organizationId},${conversationId},'nvidia',${result.model},'conversation',
-          0,true,${sql.json({ handoff:turn.handoff, service_slug:turn.service_slug || currentData.service_slug || null, extracted_fields:Object.keys(turn.extracted) })})`;
+          ${Date.now() - startedAt},true,${sql.json({ handoff:turn.handoff, service_slug:turn.service_slug || currentData.service_slug || null, extracted_fields:Object.keys(turn.extracted) })})`;
       return { ...turn, model: result.model };
     } catch (error) {
       lastError = error;
