@@ -301,7 +301,7 @@ export default async function handler(req, res) {
                   console.warn('WhatsApp AI assistant unavailable; using deterministic intake:',error.message);
                 }
                 const field = intakeFields.find(key => !String(data[key] || '').trim());
-                if (['address','customer_name'].includes(state.intake_field)) data[state.intake_field] = incoming;
+                if (['address','customer_name'].includes(state.intake_field) && !aiTurn?.extracted?.[state.intake_field]) data[state.intake_field] = incoming;
                  else if (field && (!aiTurn || Object.keys(aiTurn.extracted).length === 0)) data[field] = incoming;
                 const nextField = intakeFields.find(key => !String(data[key] || '').trim());
                 if (nextField) {
