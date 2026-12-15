@@ -18,7 +18,7 @@ function clean(value, max = 1200) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
-function parseAssistantJson(raw) {
+export function parseAssistantJson(raw) {
   const text = typeof raw === 'string' ? raw.trim() : '';
   if (!text) throw new Error('El modelo no devolvió contenido.');
   const normalized = text.replace(/^\`\`\`(?:json)?\s*/i, '').replace(/\s*\`\`\`$/, '');
@@ -61,7 +61,7 @@ async function requestModel(model, messages, apiKey) {
   return { parsed: parseAssistantJson(raw), model: result.model || model };
 }
 
-function normalizeTurn(value, services, currentData) {
+export function normalizeAssistantTurn(value, services, currentData) {
   const allowedSlugs = new Set(services.map(service => service.slug));
   const requestedSlug = clean(value?.service_slug, 80);
   const serviceSlug = allowedSlugs.has(requestedSlug) ? requestedSlug : '';
@@ -140,6 +140,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
     'Campos permitidos para extracted: ' + fields.join(', ') + '.',
     'Cuando no haya servicio seleccionado, identifica el servicio solo si la intención es clara; si no, pregunta qué equipo/servicio necesita y menciona opciones relevantes.',
     'Cuando haya servicio seleccionado, extrae cualquier dato que el cliente ya haya proporcionado y pregunta solo por el siguiente dato faltante.',
+    'Si Datos actuales incluye operational_context, responde preguntas sobre la orden usando exclusivamente ese resumen; no inventes estados ni fechas.'
     'Datos actuales del formulario: ' + JSON.stringify(currentData),
     'Catálogo autorizado: ' + JSON.stringify(safeServices),
     'Base de conocimiento aprobada: ' + JSON.stringify(knowledge.map(k => ({ category:k.category,title:k.title,content:clean(k.content,1800) }))),
@@ -156,7 +157,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
   for (const model of models.slice(0, 3)) {
     try {
       const result = await requestModel(model, messages, apiKey);
-      const turn = normalizeTurn(result.parsed, safeServices, currentData);
+      const turn = normalizeAssistantTurn(result.parsed, safeServices, currentData);
       await sql`insert into ai_assistant_events
         (organization_id,conversation_id,provider,model,event_type,latency_ms,success,metadata)
         values(${organizationId},${conversationId},'nvidia',${result.model},'conversation',
