@@ -30,6 +30,7 @@ Se puede establecer NVIDIA_MODEL para fijar el primero y NVIDIA_FALLBACK_MODELS 
 - NVIDIA_API_KEY: clave privada NVIDIA ya utilizada por la prueba de conectividad.
 - NVIDIA_MODEL: opcional, modelo principal.
 - NVIDIA_FALLBACK_MODELS: opcional, IDs separados por comas.
+- NVIDIA_AI_LIVE_ENABLED: solo habilitar en Production cuando el proveedor autorice el uso comercial y se haya aprobado el tratamiento de datos reales. Si no está en `true`, el webhook de Production conserva el flujo determinista y no llama a NVIDIA.
 
 No guardar claves en GitHub ni incluirlas en registros. No hace falta compartirlas por chat.
 
@@ -53,6 +54,7 @@ La aprobación es explícita. La IA no puede editar por sí sola su base de cono
 - La transferencia humana marca handoff_required y detiene la recopilación automática.
 - Las respuestas fallidas del proveedor no deben detener el webhook: se conserva el flujo determinista anterior.
 - Las conversaciones con orden reciben solo un resumen operativo mínimo; no se exponen direcciones ni datos sensibles al prompt.
+- Se minimizan datos personales enviados al modelo y se excluye del historial del prompt el texto entrante previo. El endpoint de prueba gratuito de NVIDIA advierte que puede registrar entradas/salidas; no enviar información personal o confidencial sin permiso expreso.
 - La base de conocimiento debe contener información revisada por la empresa.
 
 ## Pendiente antes de activar WhatsApp real
