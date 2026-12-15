@@ -74,6 +74,9 @@ export default handler(async(req,res)=>{
   if(['rented','assigned'].includes((await sql`select status from rental_machines where id=${current.machine_id} and organization_id=${user.organization_id}`)[0]?.status))return res.status(409).json({error:'No puedes liberar una lavadora que está asignada o alquilada.'});
   return res.status(400).json({error:'Actualiza el estado desde el inventario de lavadoras.'});
  }
+ if(['dispatch','arrive','deliver'].includes(action)&&!current.delivery_worker_id)return res.status(409).json({error:'Asigna un trabajador de entrega antes de avanzar.'});
+ if(['dispatch','arrive','deliver'].includes(action)&&!current.machine_id)return res.status(409).json({error:'Asigna una lavadora antes de programar la entrega.'});
+ if(['dispatch_pickup','arrive_pickup','collect'].includes(action)&&!current.pickup_worker_id)return res.status(409).json({error:'Asigna un trabajador para la recogida.'});
  let next;try{next=nextRentalStatus(current.status,action)}catch(e){return res.status(409).json({error:e.message})}
  const [updated]=await sql`update rental_orders set status=${next},delivered_at=case when ${next}='delivered' then now() else delivered_at end,pickup_at=case when ${next}='pickup_scheduled' then now() else pickup_at end,collected_at=case when ${next}='collected' then now() else collected_at end,updated_at=now() where id=${id} and organization_id=${user.organization_id} returning *`;
  if(next==='delivered'&&current.machine_id)await sql`update rental_machines set status='rented',updated_at=now() where id=${current.machine_id} and organization_id=${user.organization_id} and status='assigned'`;
