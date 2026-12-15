@@ -289,9 +289,11 @@ export default async function handler(req, res) {
                 const data = state.intake_data && typeof state.intake_data === 'object' ? {...state.intake_data} : {service_slug:state.service_slug};
                 let aiTurn = null;
                 try {
-                  aiTurn = await runWhatsAppAssistant({sql,organizationId:account.organization_id,conversationId:conversation.id,incoming,currentData:data});
-                  Object.assign(data,aiTurn.extracted);
-                  if (aiTurn.handoff) {
+                  if (!['address','customer_name'].includes(state.intake_field)) {
+                    aiTurn = await runWhatsAppAssistant({sql,organizationId:account.organization_id,conversationId:conversation.id,incoming,currentData:data});
+                    Object.assign(data,aiTurn.extracted);
+                  }
+                  if (aiTurn?.handoff) {
                     await sql`update whatsapp_conversations set handoff_required=true,status='pending',updated_at=now()
                       where id=${conversation.id} and organization_id=${account.organization_id}`;
                     await sendBotMessage(sql,conversation.id,waId,phoneId,version,token,{type:'text',text:{body:aiTurn.reply}});
