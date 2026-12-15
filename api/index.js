@@ -8,6 +8,7 @@ const routes = [
   ["/api/auth/me", () => import("../server/api/auth/me.js")],
   ["/api/auth/register-owner", () => import("../server/api/auth/register-owner.js")],
   ["/api/health", () => import("../server/api/health.js")],
+  ["/api/ai/test", () => import("../server/api/ai/test.js")],
   ["/api/orders", () => import("../server/api/orders/index.js")],
   ["/api/services", () => import("../server/api/services/index.js")],
   ["/api/payments", () => import("../server/api/payments/index.js")],
