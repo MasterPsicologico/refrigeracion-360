@@ -53,7 +53,7 @@ test('el siguiente campo se calcula desde los datos faltantes sin inventarlos', 
 });
 
 test('el backend puede conservar nombre y dirección mientras la modalidad por defecto los oculta al modelo',()=>{
- const safe=redactForModel('Me llamo Ana Pérez, vivo en la Calle 12 # 8-20 y mi teléfono es 3001234567.');
+ const safe=redactForModel('Me llamo Ana Pérez, vivo en la Calle 12 # 8-20, y mi teléfono es 3001234567.');
  assert.match(safe,/nombre omitido/);
  assert.match(safe,/dirección omitida/);
  assert.match(safe,/teléfono omitido/);
