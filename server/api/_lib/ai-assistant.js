@@ -18,6 +18,14 @@ function clean(value, max = 1200) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
+function redactForModel(value) {
+  return clean(value, 3000)
+    .replace(/\\b(?:me llamo|mi nombre es|soy)\\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?/gi, '[nombre omitido]')
+    .replace(/\\b[\\w.+-]+@[\\w.-]+\\.[A-Z]{2,}\\b/gi, '[correo omitido]')
+    .replace(/(?:\\+?\\d[\\d\\s().-]{7,}\\d)/g, '[teléfono omitido]')
+    .replace(/\\b(?:calle|cll|carrera|cra|carr|avenida|av|diagonal|diag|transversal|tv)\\s+[^,.;]{1,70}/gi, '[dirección omitida]');
+}
+
 export function parseAssistantJson(raw) {
   const text = typeof raw === 'string' ? raw.trim() : '';
   if (!text) throw new Error('El modelo no devolvió contenido.');
@@ -103,6 +111,9 @@ export function normalizeAssistantTurn(value, services, currentData) {
 export async function runWhatsAppAssistant({ sql, organizationId, conversationId, incoming, currentData = {} }) {
   const apiKey = process.env.NVIDIA_API_KEY;
   if (!apiKey) throw new Error('NVIDIA_API_KEY no está configurada.');
+  if (process.env.VERCEL_ENV === 'production' && process.env.NVIDIA_AI_LIVE_ENABLED !== 'true') {
+    throw new Error('La IA NVIDIA está protegida en producción hasta autorizar su uso con datos reales.');
+  }
   const [services, history, knowledge] = await Promise.all([
     sql`select slug,name,description,equipment,service_type
       from service_catalog
@@ -122,10 +133,14 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
   const safeServices = services.map(({ slug, name, description, equipment, service_type }) => ({
     slug, name, description, equipment, service_type
   }));
-  const safeHistory = history.reverse().slice(0, -1).map(row => ({
-    role: row.direction === 'inbound' ? 'user' : 'assistant',
-    content: clean(row.body, 1200)
+  const safeHistory = history.reverse().filter(row => row.direction === 'outbound').slice(-6).map(row => ({
+    role: 'assistant',
+    content: clean(row.body, 600)
   }));
+  const modelData = Object.fromEntries(Object.entries(currentData).filter(([key]) => !['address','customer_name','phone','phone_e164'].includes(key)));
+  if (modelData.operational_context && typeof modelData.operational_context === 'object') {
+    modelData.operational_context = Object.fromEntries(Object.entries(modelData.operational_context).filter(([key]) => !['address','phone','customer_name'].includes(key)));
+  }
   const fields = Object.keys(FIELD_LIMITS);
   const system = [
     'Eres el asistente conversacional oficial de Refrigeración 360, empresa de servicios de refrigeración, lavadoras y aire acondicionado en Colombia.',
@@ -141,7 +156,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
     'Cuando no haya servicio seleccionado, identifica el servicio solo si la intención es clara; si no, pregunta qué equipo/servicio necesita y menciona opciones relevantes.',
     'Cuando haya servicio seleccionado, extrae cualquier dato que el cliente ya haya proporcionado y pregunta solo por el siguiente dato faltante.',
     'Si Datos actuales incluye operational_context, responde preguntas sobre la orden usando exclusivamente ese resumen; no inventes estados ni fechas.',
-    'Datos actuales del formulario: ' + JSON.stringify(currentData),
+    'Datos no sensibles del formulario: ' + JSON.stringify(modelData),
     'Catálogo autorizado: ' + JSON.stringify(safeServices),
     'Base de conocimiento aprobada: ' + JSON.stringify(knowledge.map(k => ({ category:k.category,title:k.title,content:clean(k.content,1800) }))),
     'Si no encuentras una respuesta en el catálogo o conocimiento aprobado, dilo con honestidad y ofrece transferir a una persona.'
@@ -149,7 +164,7 @@ export async function runWhatsAppAssistant({ sql, organizationId, conversationId
   const messages = [
     { role: 'system', content: system },
     ...safeHistory,
-    { role: 'user', content: clean(incoming, 3000) }
+    { role: 'user', content: redactForModel(incoming) }
   ];
 
   let lastError;
