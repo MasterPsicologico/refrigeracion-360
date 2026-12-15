@@ -12,7 +12,7 @@ export default handler(async(req,res)=>{
   const [settings]=await sql`select * from rental_settings where organization_id=${user.organization_id}`;
   const machines=await sql`select * from rental_machines where organization_id=${user.organization_id} order by asset_code`;
   const orders=await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name
-   from rental_orders r left join rental_machines m on m.id=r.machine_id
+    ,(select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at asc),'[]'::json) from rental_order_events e where e.rental_order_id=r.id and e.organization_id=r.organization_id) as events\n   from rental_orders r left join rental_machines m on m.id=r.machine_id
    left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id
    where r.organization_id=${user.organization_id} order by r.created_at desc limit 250`;
   return res.status(200).json({settings,machines,orders});
