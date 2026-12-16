@@ -34,29 +34,29 @@ export default handler(async(req,res)=>{
   const code=clean(body.code);
   if(!/^\d{6}$/.test(code))return res.status(400).json({error:'El código debe contener exactamente seis dígitos.'});
   const [business]=await sql`select id,name,organization_id from rental_businesses where access_code=${code} and active=true`;
-  if(!business||business.organization_id!==user.organization_id)return res.status(404).json({error:'No se encontró una empresa disponible para vincular esta cuenta.'});
+  if(!business)return res.status(404).json({error:'No se encontró una empresa disponible para vincular esta cuenta.'});
   if(user.role==='customer')return res.status(403).json({error:'Las cuentas de cliente no pueden vincularse como personal de una empresa.'});
   await sql`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
-   values(${business.id},${user.organization_id},${user.id},'worker')
+   values(${business.id},${business.organization_id},${user.id},'worker')
    on conflict(rental_business_id,user_id) do update set active=true`;
   return res.status(200).json({business:{id:business.id,name:business.name,membership_role:'worker'},message:'Tu cuenta quedó vinculada como trabajador.'});
  }
  const businessId=clean(body.business_id);
  const access=await rentalBusinessAccess(user,businessId);
  if(action==='rotate_code'){
-  if(user.role!=='owner')return res.status(403).json({error:'Solo el propietario principal puede renovar el código.'});
+  if(access.role!=='owner')return res.status(403).json({error:'Solo el propietario principal de la plataforma puede renovar el código.'});
   const [updated]=await sql`update rental_businesses set access_code=lpad((floor(random()*1000000))::int::text,6,'0'),updated_at=now()
    where id=${businessId} and organization_id=${user.organization_id} returning id,name,access_code`;
   return res.json({business:updated,message:'Código de acceso renovado.'});
  }
  if(action==='set_member_role'){
-  if(user.role!=='owner')return res.status(403).json({error:'Solo el propietario principal puede nombrar o retirar administradores de empresa.'});
+  if(access.role!=='owner')return res.status(403).json({error:'Solo el propietario principal de la plataforma puede nombrar administradores de empresa.'});
   const targetId=clean(body.user_id),role=clean(body.role);
   if(!['admin','worker'].includes(role))return res.status(400).json({error:'Rol de empresa no válido.'});
   const [target]=await sql`select id,role from users where id=${targetId} and organization_id=${user.organization_id} and active=true`;
   if(!target||target.role==='owner')return res.status(404).json({error:'No se encontró un trabajador válido para este cambio.'});
   const [member]=await sql`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
-   values(${businessId},${user.organization_id},${targetId},${role})
+   values(${businessId},${business.organization_id},${targetId},${role})
    on conflict(rental_business_id,user_id) do update set role=excluded.role,active=true
    returning user_id,role,active`;
   return res.json({member,message:role==='admin'?'Ahora administra esta empresa, sin convertirse en propietario de la plataforma.':'El acceso quedó configurado como trabajador.'});
