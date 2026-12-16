@@ -81,7 +81,7 @@ export default handler(async(req,res)=>{
   if(!canManage)return res.status(403).json({error:'Acción exclusiva del administrador.'});
   const workerId=cleanText(body.worker_id,64),pickup=action==='assign_pickup_worker';
   const [worker]=await sql`select u.id from users u join rental_business_members bm on bm.user_id=u.id
-   where u.id=${workerId} and u.organization_id=${business.organization_id} and u.active=true
+   where u.id=${workerId} and u.active=true
     and bm.rental_business_id=${businessId} and bm.active=true and bm.role in ('worker','admin')`;
   if(!worker)return res.status(400).json({error:'El trabajador debe estar vinculado a esta empresa antes de recibir pedidos.'});
   const next=pickup?'pickup_worker_assigned':current.status;
