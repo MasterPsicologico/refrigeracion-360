@@ -116,7 +116,9 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
     const [claimed]=await sql`update notification_outbox set status='sending',attempts=attempts+1,locked_at=now() where id=${row.id} and status in ('pending','failed') and available_at<=now() and attempts<5 returning id`;
     if (!claimed) continue;
     const p=row.payload||{};
-    const textBody=p.kind==='appointment_proposed'
+    const textBody=p.kind==='request_received'
+      ? 'Refrigeración 360: '+p.customer_name+', recibimos tu solicitud '+p.order_code+'. Nuestro equipo revisará la disponibilidad y te contactará para confirmar la visita.'
+      : p.kind==='appointment_proposed'
       ? 'Refrigeración 360: '+p.customer_name+', el técnico propone '+p.date+' ('+p.time_window+'). Responde desde este chat: ACEPTAR o RECHAZAR. Código '+p.proposal_id
       : p.kind==='appointment_confirmed'
       ? 'Refrigeración 360: cita confirmada para '+p.date+' ('+p.time_window+').'
