@@ -70,6 +70,36 @@ export async function ensureRentalSchema(){
     notes text not null default '',created_by uuid references users(id) on delete set null,created_at timestamptz not null default now(),updated_at timestamptz not null default now()
    )`;
    await tx`alter table rental_orders add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
+   await tx`create table if not exists rental_customers(
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references organizations(id) on delete cascade,
+    rental_business_id uuid not null references rental_businesses(id) on delete cascade,
+    full_name text not null,
+    phone text not null,
+    address text not null default '',
+    city text not null default '',
+    first_rental_at timestamptz,
+    last_rental_at timestamptz,
+    rental_count integer not null default 0 check(rental_count>=0),
+    frequency text not null default 'unknown' check(frequency in ('daily','weekly','monthly','occasional','unknown')),
+    followup_at timestamptz,
+    notes text not null default '',
+    balance numeric(14,2) not null default 0,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    unique(rental_business_id,phone)
+   )`;
+   await tx`alter table rental_orders add column if not exists customer_id uuid references rental_customers(id) on delete set null`;
+   await tx`alter table rental_orders add column if not exists order_source text not null default 'private'`;
+   await tx`alter table rental_orders drop constraint if exists rental_orders_order_source_check`;
+   await tx`alter table rental_orders add constraint rental_orders_order_source_check check(order_source in ('private','network'))`;
+   await tx`alter table rental_businesses add column if not exists network_enabled boolean not null default false`;
+   await tx`alter table rental_businesses add column if not exists network_zones text[] not null default '{}'::text[]`;
+   await tx`alter table rental_businesses add column if not exists network_capacity integer not null default 0 check(network_capacity>=0)`;
+   await tx`alter table rental_machines add column if not exists network_enabled boolean not null default false`;
+   await tx`create index if not exists rental_customers_business_name on rental_customers(rental_business_id,full_name)`;
+   await tx`create index if not exists rental_customers_followup on rental_customers(rental_business_id,followup_at) where followup_at is not null`;
+   await tx`create index if not exists rental_orders_customer on rental_orders(rental_business_id,customer_id,created_at desc)`;
    await tx`create table if not exists rental_order_events(
     id bigserial primary key,organization_id uuid not null references organizations(id) on delete cascade,
     rental_order_id uuid not null references rental_orders(id) on delete cascade,actor_id uuid references users(id) on delete set null,
