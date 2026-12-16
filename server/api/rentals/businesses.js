@@ -53,7 +53,7 @@ export default handler(async(req,res)=>{
   if(access.role!=='owner')return res.status(403).json({error:'Solo el propietario principal de la plataforma puede nombrar administradores de empresa.'});
   const targetId=clean(body.user_id),role=clean(body.role);
   if(!['admin','worker'].includes(role))return res.status(400).json({error:'Rol de empresa no válido.'});
-  const [target]=await sql`select id,role from users where id=${targetId} and organization_id=${user.organization_id} and active=true`;
+  const [target]=await sql`select u.id,u.role from users u join rental_business_members m on m.user_id=u.id where u.id=${targetId} and m.rental_business_id=${businessId} and m.active=true and u.active=true`;
   if(!target||target.role==='owner')return res.status(404).json({error:'No se encontró un trabajador válido para este cambio.'});
   const [member]=await sql`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
    values(${businessId},${business.organization_id},${targetId},${role})
