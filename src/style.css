@@ -1074,3 +1074,91 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 .landing-direct-grid a>i{font-size:11px;font-style:normal;color:#a9c8e3}
 @media(max-width:700px){.landing-direct-access{padding:32px 18px 38px}.landing-direct-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.landing-direct-grid a{padding:12px 10px;grid-template-columns:24px 1fr;gap:3px 7px}.landing-direct-grid a>b{font-size:11px}.landing-direct-grid a>i{font-size:10px}}
 @media(max-width:380px){.landing-direct-grid{grid-template-columns:1fr}}
+
+
+
+
+/* AI Control Center: immersive fullscreen view and in-flow menu control */
+.app.ai-fullscreen{
+  position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:0;
+  margin:0;padding:0;overflow:hidden;display:block;background:#050b16;
+}
+.app.ai-fullscreen>.mobile-admin-topbar,
+.app.ai-fullscreen>.mobile-bottom-nav,
+.app.ai-fullscreen>.main>header,
+.app.ai-fullscreen>.main>footer,
+.app.ai-fullscreen>.main>.mobile-dashboard-heading{display:none!important}
+.app.ai-fullscreen>.sidebar{
+  display:flex!important;position:fixed;inset:0 auto 0 0;z-index:1101;
+  transform:translateX(-105%);transition:transform .24s ease;box-shadow:18px 0 55px rgba(0,0,0,.42);
+}
+.app.ai-fullscreen>.sidebar.open{transform:translateX(0)}
+.app.ai-fullscreen>.sidebarbackdrop{
+  display:block;position:fixed;inset:0;z-index:1100;border:0;padding:0;
+  background:rgba(1,7,16,.62);backdrop-filter:blur(5px)
+}
+.app.ai-fullscreen>.drawer-toggle{display:none!important}
+.app.ai-fullscreen>.main{
+  display:block;width:100%;height:100%;min-height:0;max-width:none;
+  margin:0;padding:0;overflow:auto;overscroll-behavior:contain;background:#050b16
+}
+.app.ai-fullscreen>.main>.ai-fullscreen-shell{
+  position:relative;width:100%;min-height:100vh;min-height:100dvh;height:auto;
+  margin:0;padding:0;overflow:visible
+}
+.app.ai-fullscreen .ai-container-menu{
+  display:flex!important;position:absolute;top:14px;right:clamp(14px,2vw,28px);left:auto;z-index:20;
+  width:42px;height:42px;align-items:center;justify-content:center;
+  border:1px solid rgba(84,202,255,.48);border-radius:13px;
+  background:rgba(7,24,43,.72);color:#bdeeff;backdrop-filter:blur(12px);
+  box-shadow:0 0 18px rgba(0,174,255,.15);cursor:pointer
+}
+.app.ai-fullscreen .ai-container-menu.is-open{background:rgba(14,43,66,.96);color:#fff}
+.app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console{
+  width:100%;min-height:100vh;min-height:100dvh;height:auto;margin:0;
+  padding:72px clamp(14px,2.6vw,38px) 28px;border:0;border-radius:0;
+  box-shadow:none;overflow:visible
+}
+.app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console>.ai-console-hero{padding-right:76px}
+@media(max-width:800px){
+ .app.ai-fullscreen{padding:0!important}
+ .app.ai-fullscreen>.main{width:100%;max-width:none;margin:0;padding:0}
+ .app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console{
+   width:100%;min-height:100vh;min-height:100dvh;padding:72px 12px 24px;
+   border-radius:0;gap:13px
+ }
+ .app.ai-fullscreen .ai-container-menu{top:12px;right:12px}
+ .app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console>.ai-console-hero{padding:18px 16px}
+}
+@media(min-width:801px){
+ .app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console{padding-left:clamp(24px,4vw,64px);padding-right:clamp(24px,4vw,64px)}
+}
+
+
+/* Dedicated visible menu control inside the AI fullscreen shell.
+   A unique class prevents legacy mobile rules from hiding .drawer-toggle. */
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:absolute!important;top:14px!important;right:clamp(14px,2vw,28px)!important;
+  left:auto!important;z-index:1250!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  padding:0!important;margin:0!important;
+  align-items:center!important;justify-content:center!important;
+  border:1px solid rgba(84,202,255,.58)!important;border-radius:13px!important;
+  background:rgba(7,24,43,.9)!important;color:#bdeeff!important;
+  box-shadow:0 0 20px rgba(0,174,255,.22)!important;
+  cursor:pointer!important;pointer-events:auto!important;
+}
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger svg{
+  display:block!important;width:24px!important;height:24px!important;
+  color:#bdeeff!important;stroke:currentColor!important;opacity:1!important;
+}
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger.is-open{
+  background:rgba(14,43,66,.98)!important;color:#fff!important;
+}
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger.is-open svg{color:#fff!important}
+@media(max-width:800px){
+  .app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger{
+    top:12px!important;right:12px!important;
+  }
+}
