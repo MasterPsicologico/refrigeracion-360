@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {Search,Plus,RefreshCw,X,Users,CalendarClock} from 'lucide-react';
-const api=async(path,options={})=>{const r=await fetch('/api'+path,{credentials:'include',headers:{'Content-Type':'application/json'},...options});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible consultar los clientes.');return d};
+import {apiUrl} from '../lib/api-url.js';
+const api=async(path,options={})=>{const r=await fetch(apiUrl('/api'+path),{credentials:'include',headers:{'Content-Type':'application/json'},...options});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible consultar los clientes.');return d};
 const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
 export default function RentalCustomerBook({businessId,onClose}){
  const [customers,setCustomers]=useState([]),[q,setQ]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
