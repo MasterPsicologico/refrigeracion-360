@@ -166,10 +166,12 @@ export default handler(async(req,res)=>{
    if(!machine)throw Object.assign(new Error('La lavadora ya no está reservada para este pedido.'),{status:409});
   }
   if(next==='available'&&locked.machine_id){
-   const [machine]=await tx`update rental_machines set status='available',
-    cumulative_rental_hours=cumulative_rental_hours+${locked.hours},updated_at=now()
+   const machineStatus=body.machine_condition==='maintenance'?'maintenance':'available';
+   const [machine]=await tx`update rental_machines set status=${machineStatus},
+    cumulative_rental_hours=cumulative_rental_hours+${locked.hours},
+    last_maintenance_at=case when ${machineStatus}='maintenance' then current_date else last_maintenance_at end,updated_at=now()
     where id=${locked.machine_id} and rental_business_id=${businessId} and status='rented' returning id`;
-   if(!machine)throw Object.assign(new Error('La lavadora no está registrada como alquilada; no se liberó el pedido.'),{status:409});
+   if(!machine)throw Object.assign(new Error('La lavadora no está registrada como alquilada; no se actualizó su inspección.'),{status:409});
   }
   if(next==='cancelled'&&locked.machine_id){
    await tx`update rental_machines set status='available',updated_at=now()
@@ -177,7 +179,7 @@ export default handler(async(req,res)=>{
   }
   if(locked.machine_id&&['delivered','available','cancelled'].includes(next)){
    const from=next==='available'?'rented':'assigned';
-   const to=next==='delivered'?'rented':'available';
+   const to=next==='delivered'?'rented':(body.machine_condition==='maintenance'?'maintenance':'available');
    await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},${action},${from},${to},${tx.json({hours:locked.hours})})`;
   }
