@@ -26,6 +26,7 @@ export default handler(async(req,res)=>{
     and created_at >= now()-interval '400 days'
   group by 1,2 order by 1,2`;
  const countMap=new Map(buckets.map(x=>[x.day+'|'+Number(x.hour),Number(x.total)]));
+ const recentObserved=buckets.filter(x=>x.day>=shiftDay(today,-56)).reduce((a,b)=>a+Number(b.total),0);
  const dailyMap=new Map();
  for(const x of buckets)dailyMap.set(x.day,(dailyMap.get(x.day)||0)+Number(x.total));
  const todayHours=Array.from({length:24},(_,hour)=>({label:String(hour).padStart(2,'0')+':00',actual:hour<currentHour?(countMap.get(today+'|'+hour)||0):null,predicted:null}));
@@ -61,8 +62,7 @@ export default handler(async(req,res)=>{
   const recentDays=[];
   for(let back=1;back<=28;back++)recentDays.push(countMap.get(shiftDay(today,-back)+'|'+hour)||0);
   const recent=recentDays.reduce((a,b)=>a+b,0)/recentDays.length;
-  const observedTotal=buckets.reduce((a,b)=>a+Number(b.total),0);
-  const predicted=observedTotal<4?null:round(clamp((seasonal*.65+recent*.35)+bias*.2));
+  const predicted=recentObserved<4?null:round(clamp((seasonal*.65+recent*.35)+bias*.2));
   if(predicted!==null){
    await sql`insert into demand_forecast_buckets(organization_id,forecast_date,hour,predicted_count,model_version)
     values(${me.organization_id},${today}::date,${hour},${predicted},${modelVersion})
@@ -87,7 +87,8 @@ export default handler(async(req,res)=>{
   prediction:{available:future.length>0,peakHour:meaningfulPeak?.label||null,peakDemand:meaningfulPeak?.predicted??null,
    modelVersion,calibrationSamples:Number(calibration.samples)||0,mae:Number(modelStats.mae)||0,
    accuracy:Number(modelStats.accuracy)||0,evaluatedForecasts:Number(modelStats.evaluated)||0,
-   confidence: Number(calibration.samples)>=30?'media':Number(calibration.samples)>=8?'inicial':'baja'},
+   historySamples:recentObserved,
+   confidence: recentObserved>=30&&Number(calibration.samples)>=30?'media':recentObserved>=8?'inicial':'baja'},
   data:{ordersIn400Days:buckets.reduce((a,b)=>a+Number(b.total),0),hasYearHistory:year.some(x=>x.actual>0)}
  });
 });
