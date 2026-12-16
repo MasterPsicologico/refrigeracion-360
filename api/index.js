@@ -15,6 +15,7 @@ const routes = [
   ["/api/ai/meta-readiness", () => import("../server/api/ai/meta-readiness.js")],
   ["/api/orders", () => import("../server/api/orders/index.js")],
   ["/api/rentals", () => import("../server/api/rentals/index.js")],
+  ["/api/rentals/businesses", () => import("../server/api/rentals/businesses.js")],
   ["/api/rentals/settings", () => import("../server/api/rentals/settings.js")],
   ["/api/rentals/machines", () => import("../server/api/rentals/machines.js")],
   ["/api/services", () => import("../server/api/services/index.js")],
