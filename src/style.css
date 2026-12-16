@@ -1132,3 +1132,32 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 @media(min-width:801px){
  .app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console{padding-left:clamp(24px,4vw,64px);padding-right:clamp(24px,4vw,64px)}
 }
+
+
+/* Dedicated visible menu control inside the AI fullscreen shell.
+   A unique class prevents legacy mobile rules from hiding .drawer-toggle. */
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:absolute!important;top:14px!important;right:clamp(14px,2vw,28px)!important;
+  left:auto!important;z-index:1250!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  padding:0!important;margin:0!important;
+  align-items:center!important;justify-content:center!important;
+  border:1px solid rgba(84,202,255,.58)!important;border-radius:13px!important;
+  background:rgba(7,24,43,.9)!important;color:#bdeeff!important;
+  box-shadow:0 0 20px rgba(0,174,255,.22)!important;
+  cursor:pointer!important;pointer-events:auto!important;
+}
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger svg{
+  display:block!important;width:24px!important;height:24px!important;
+  color:#bdeeff!important;stroke:currentColor!important;opacity:1!important;
+}
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger.is-open{
+  background:rgba(14,43,66,.98)!important;color:#fff!important;
+}
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger.is-open svg{color:#fff!important}
+@media(max-width:800px){
+  .app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger{
+    top:12px!important;right:12px!important;
+  }
+}
