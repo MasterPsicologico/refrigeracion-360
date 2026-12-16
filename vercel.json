@@ -12,5 +12,11 @@
       "source": "/servicios/:path*",
       "destination": "/index.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/notifications",
+      "schedule": "* * * * *"
+    }
   ]
 }
