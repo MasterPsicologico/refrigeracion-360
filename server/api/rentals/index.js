@@ -106,6 +106,8 @@ export default handler(async(req,res)=>{
     where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and status in ('received','confirmed') returning *`;
    if(!order)throw Object.assign(new Error('La orden cambió de estado. Actualiza e inténtalo de nuevo.'),{status:409});
    await tx`update rental_machines set status='assigned',updated_at=now() where id=${machine.id} and rental_business_id=${businessId}`;
+   await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${machine.id},${id},${user.id},'reserved','available','assigned',${tx.json({asset_code:machine.asset_code})})`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${id},${user.id},'machine_assigned',${current.status},'washer_assigned',${tx.json({machine_id:machine.id,asset_code:machine.asset_code})})`;
    return order;
@@ -172,6 +174,12 @@ export default handler(async(req,res)=>{
   if(next==='cancelled'&&locked.machine_id){
    await tx`update rental_machines set status='available',updated_at=now()
     where id=${locked.machine_id} and rental_business_id=${businessId} and status='assigned'`;
+  }
+  if(locked.machine_id&&['delivered','available','cancelled'].includes(next)){
+   const from=next==='available'?'rented':'assigned';
+   const to=next==='delivered'?'rented':'available';
+   await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},${action},${from},${to},${tx.json({hours:locked.hours})})`;
   }
   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status)
    values(${business.organization_id},${businessId},${id},${user.id},${action},${locked.status},${next})`;
