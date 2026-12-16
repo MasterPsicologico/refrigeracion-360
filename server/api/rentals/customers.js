@@ -45,6 +45,7 @@ export default handler(async(req,res)=>{
  if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'Cliente no válido.'});
  const frequency=body.frequency===undefined?null:(validFrequency.has(body.frequency)?body.frequency:null);
  if(body.frequency!==undefined&&!frequency)return res.status(400).json({error:'Frecuencia de alquiler no válida.'});
+ if(body.balance!==undefined&&(!Number.isFinite(Number(body.balance))||Math.abs(Number(body.balance))>100000000))return res.status(400).json({error:'El saldo debe ser un valor numérico válido.'});
  const followup=body.followup_at===undefined?null:(body.followup_at?new Date(body.followup_at):null);
  if(followup&&Number.isNaN(followup.getTime()))return res.status(400).json({error:'La fecha de seguimiento no es válida.'});
  const [customer]=await sql`update rental_customers set
