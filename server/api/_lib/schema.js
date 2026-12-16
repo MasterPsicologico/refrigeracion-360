@@ -613,6 +613,22 @@ export async function ensureSchema() {
         }
       }
 
+      await tx`
+        create table if not exists demand_forecast_buckets (
+          id bigserial primary key,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          forecast_date date not null,
+          hour smallint not null check(hour between 0 and 23),
+          predicted_count numeric(10,2) not null check(predicted_count>=0),
+          actual_count integer check(actual_count>=0),
+          model_version text not null default 'seasonal-adaptive-v1',
+          created_at timestamptz not null default now(),
+          evaluated_at timestamptz,
+          unique(organization_id,forecast_date,hour)
+        )
+      `;
+      await tx`create index if not exists demand_forecast_org_date on demand_forecast_buckets(organization_id,forecast_date desc)`;
+
       const defaults = {
         admin: ['orders.view','orders.create','orders.update','orders.assign','team.view','team.manage','whatsapp.view','whatsapp.reply','whatsapp.manage','allies.view','allies.manage','payments.view','payments.manage'],
         technician: ['orders.view','orders.update','payments.view'],
