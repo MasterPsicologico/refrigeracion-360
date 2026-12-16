@@ -12,6 +12,8 @@ export async function ensureSchema() {
 
 
 
+
+
       await tx`
         create table if not exists organizations (
           id uuid primary key default gen_random_uuid(),
@@ -19,6 +21,23 @@ export async function ensureSchema() {
           created_at timestamptz not null default now()
         )
       `;
+
+      await tx`
+        create table if not exists demand_forecast_buckets (
+          id bigserial primary key,
+          organization_id uuid not null references organizations(id) on delete cascade,
+          forecast_date date not null,
+          hour smallint not null check(hour between 0 and 23),
+          predicted_count numeric(10,2) not null check(predicted_count>=0),
+          actual_count integer check(actual_count>=0),
+          model_version text not null default 'seasonal-adaptive-v1',
+          created_at timestamptz not null default now(),
+          evaluated_at timestamptz,
+          unique(organization_id,forecast_date,hour)
+        )
+      `;
+
+      await tx`create index if not exists demand_forecast_org_date on demand_forecast_buckets(organization_id,forecast_date desc)`;
 
       await tx`
         create table if not exists service_catalog (
@@ -631,6 +650,36 @@ export async function ensureSchema() {
           }
         }
       }
+
+      await tx`create table if not exists notification_incidents (
+        id bigserial primary key, organization_id uuid not null references organizations(id) on delete cascade,
+        outbox_id uuid references notification_outbox(id) on delete set null, event_key text not null,
+        severity text not null default 'warning' check(severity in ('info','warning','critical')),
+        error_code text, message text not null, details jsonb not null default '{}'::jsonb,
+        resolved_at timestamptz, created_at timestamptz not null default now()
+      )`;
+      await tx`create index if not exists notification_incidents_open on notification_incidents(organization_id,created_at desc) where resolved_at is null`;
+      await tx`alter table notification_outbox add column if not exists locked_at timestamptz`;
+      await tx`alter table notification_outbox add column if not exists provider_message_id text`;
+      await tx`alter table notification_outbox add column if not exists delivered_at timestamptz`;
+      await tx`alter table notification_outbox add column if not exists read_at timestamptz`;
+      await tx`create table if not exists technician_working_hours (
+        id bigserial primary key, organization_id uuid not null references organizations(id) on delete cascade,
+        user_id uuid not null references users(id) on delete cascade, weekday smallint not null check(weekday between 0 and 6),
+        start_time time not null, end_time time not null, active boolean not null default true,
+        check(end_time>start_time), unique(organization_id,user_id,weekday,start_time)
+      )`;
+      await tx`create table if not exists technician_schedule_blocks (
+        id uuid primary key default gen_random_uuid(), organization_id uuid not null references organizations(id) on delete cascade,
+        user_id uuid not null references users(id) on delete cascade, starts_at timestamptz not null,
+        ends_at timestamptz not null, reason text not null default 'No disponible',
+        created_by uuid references users(id) on delete set null, created_at timestamptz not null default now(),
+        check(ends_at>starts_at)
+      )`;
+      await tx`create index if not exists technician_schedule_blocks_range on technician_schedule_blocks(organization_id,user_id,starts_at,ends_at)`;
+      await tx`alter table appointment_proposals add column if not exists proposed_start_at timestamptz`;
+      await tx`alter table appointment_proposals add column if not exists proposed_end_at timestamptz`;
+      await tx`alter table appointment_proposals add column if not exists timezone text not null default 'America/Bogota'`;
     });
   })().catch((error) => {
     schemaReady = null;

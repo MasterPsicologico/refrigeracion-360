@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { handler, only } from '../_lib/auth.js';
+import { queueAppointmentNotice, dispatchPendingNotifications } from '../_lib/appointment-service.js';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 export default handler(async (req, res) => {
@@ -55,6 +56,9 @@ export default handler(async (req, res) => {
       returning id,status,created_at`;
     await tx`insert into order_history(order_id,changed_by,status,event_type,details)
       values(${order.id},null,${order.status},'created',${tx.json({source:'public',service_slug:service?.slug||null,service_name:service?.name||null,source_page:clean(source_page,160)||null})})`;
+    await queueAppointmentNotice(tx,{organizationId:organization.id,orderId:order.id,conversationId:linkedConversation?.id||null,phone:phoneE164,
+      eventKey:'request-received:'+order.id,payload:{kind:'request_received',customer_name:name,order_code:'R360-'+order.id.slice(0,8).toUpperCase()}});
+
     await tx`insert into order_history(order_id,changed_by,status,event_type,details)
       values(${order.id},null,${order.status},'schedule_requested',${tx.json({preferred_date:preferredDate,preferred_time_window:preferredWindow,confirmed:false})})`;
     if (linkedConversation) {
@@ -66,5 +70,6 @@ export default handler(async (req, res) => {
     return order;
   });
   if (!created) return res.status(409).json({ error: 'La conversación de WhatsApp ya tiene una solicitud. Continúa desde el enlace de seguimiento que recibiste.' });
+  await dispatchPendingNotifications(sql,{limit:10}).catch(error=>console.error('request notification dispatch:',error));
   res.status(201).json({ request: { id: created.id, code: 'R360-' + created.id.slice(0, 8).toUpperCase(), status: created.status, created_at: created.created_at }, tracking_token: token });
 });
