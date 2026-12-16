@@ -9,13 +9,13 @@ export default handler(async(req,res)=>{
  const user=await requireUser(req),sql=db(),businessId=String(req.query?.business_id||req.body?.business_id||'');
  const access=await rentalBusinessAccess(user,businessId);
  if(req.method==='GET'){
-  const [settings]=await sql`select * from rental_settings where organization_id=${user.organization_id} and rental_business_id=${access.business.id}`;
+  const [settings]=await sql`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${access.business.id}`;
   return res.status(200).json({settings});
  }
  if(!access.canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede modificar sus tarifas.'});
  const b=req.body||{},hourly=Number(b.hourly_rate),minimum=Number(b.minimum_hours),delivery=Number(b.delivery_fee);
  if(!Number.isFinite(hourly)||hourly<0||hourly>1000000||!Number.isInteger(minimum)||minimum<1||minimum>720||!Number.isFinite(delivery)||delivery<0||delivery>100000000)return res.status(400).json({error:'Tarifas o duración mínima no válidas.'});
  const [settings]=await sql`update rental_settings set hourly_rate=${hourly},minimum_hours=${minimum},delivery_fee=${delivery},updated_at=now()
-  where organization_id=${user.organization_id} and rental_business_id=${access.business.id} returning *`;
+  where organization_id=${business.organization_id} and rental_business_id=${access.business.id} returning *`;
  return res.status(200).json({settings});
 });
