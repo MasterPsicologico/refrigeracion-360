@@ -70,6 +70,7 @@ export default handler(async(req,res)=>{
   const [target]=await sql`select u.id,u.role from users u join rental_business_members m on m.user_id=u.id
    where u.id=${targetId} and m.rental_business_id=${businessId} and m.active=true`;
   if(!target||target.role==='owner')return res.status(403).json({error:'No puedes retirar al propietario principal.'});
+  if(target.role==='admin'&&access.role!=='owner')return res.status(403).json({error:'Un administrador de empresa no puede retirar a otro administrador. Solicita al propietario principal que lo haga.'});
   await sql`update rental_business_members set active=false where rental_business_id=${businessId} and user_id=${targetId}`;
   return res.json({message:'Acceso retirado de esta empresa. La cuenta y sus otros vínculos permanecen intactos.'});
  }
