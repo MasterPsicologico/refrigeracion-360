@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useMemo,useState} from 'react';
 import {apiUrl} from '../lib/api-url.js';
-import {Activity,CalendarDays,Clock3,RefreshCw,TrendingUp,BrainCircuit,Target,ChartNoAxesCombined} from 'lucide-react';
+import {Activity,CalendarDays,Clock3,RefreshCw,TrendingUp,BrainCircuit,Target,BarChart3} from 'lucide-react';
 import './DashboardInsights.css';
 
 const fmt=n=>new Intl.NumberFormat('es-CO').format(Number(n)||0);
@@ -37,7 +37,7 @@ function Card({icon:Icon,title,subtitle,items,type='bars',forecast=false,empty=f
  const peak=items.reduce((best,x)=>!best||Number(x.actual)>Number(best.actual)?x:best,null);
  return <section className="di-card">
   <div className="di-card-head"><div className="di-card-icon"><Icon size={19}/></div><div className="di-card-title"><h3>{title}</h3><p>{subtitle}</p></div>{tag&&<span className="di-tag">{tag}</span>}</div>
-  <div className="di-chart-wrap">{empty?<div className="di-empty"><ChartNoAxesCombined size={25}/><b>Historial todavía insuficiente</b><span>Los datos aparecerán automáticamente a medida que registres servicios.</span></div>:type==='line'?<Trend items={items}/>:<Bars items={items} forecast={forecast} compact={items.length>12}/>}</div>
+  <div className="di-chart-wrap">{empty?<div className="di-empty"><BarChart3 size={25}/><b>Historial todavía insuficiente</b><span>Los datos aparecerán automáticamente a medida que registres servicios.</span></div>:type==='line'?<Trend items={items}/>:<Bars items={items} forecast={forecast} compact={items.length>12}/>}</div>
   <div className="di-card-foot"><span><b>{fmt(total)}</b> servicios registrados</span>{peak&&<span>Pico real: <b>{peak.label}</b></span>}</div>
   {forecast&&<div className="di-legend"><span><i className="di-legend-actual"/> Real</span><span><i className="di-legend-predicted"/> Predicción</span></div>}
  </section>
@@ -63,7 +63,7 @@ export default function DashboardInsights(){
    <Card icon={Clock3} title="Hoy · Evolución por hora" subtitle="Servicios recibidos y demanda prevista para las horas restantes." items={periods.today||[]} forecast tag="HOY"/>
    <Card icon={CalendarDays} title="Esta semana" subtitle="Comparación de solicitudes de lunes a domingo." items={periods.week||[]} tag="7 DÍAS"/>
    <Card icon={TrendingUp} title="Este mes" subtitle="Evolución diaria de las solicitudes registradas." items={periods.month||[]} type="line" tag="MES ACTUAL"/>
-   <Card icon={ChartNoAxesCombined} title="Últimos 12 meses" subtitle="Comportamiento mensual del volumen de servicios." items={periods.year||[]} empty={yearEmpty} tag="12 MESES"/>
+   <Card icon={BarChart3} title="Últimos 12 meses" subtitle="Comportamiento mensual del volumen de servicios." items={periods.year||[]} empty={yearEmpty} tag="12 MESES"/>
   </div>
   <div className="di-model-note"><BrainCircuit size={16}/><span>El sistema guarda cada pronóstico horario, lo compara con los servicios que realmente entran y ajusta gradualmente la estimación. {Number(p.evaluatedForecasts)>0?'Ya hay resultados reales para evaluar el modelo.':'El modelo comenzará a evaluarse cuando se completen las primeras horas pronosticadas.'}</span></div>
  </section>
