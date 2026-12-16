@@ -32,11 +32,9 @@ export default handler(async(req,res)=>{
  const mondayOffset=(weekday+6)%7, weekStart=shiftDay(today,-mondayOffset);
  const week=Array.from({length:7},(_,i)=>{const d=shiftDay(weekStart,i);return {label:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i],date:d,actual:dailyMap.get(d)||0}});
  const monthStart=today.slice(0,8)+'01';
- const monthDays=Number(parseDay(shiftDay(shiftDay(monthStart,32).slice(0,8)+'01',0)).getUTCDate());
  const monthEnd=shiftDay(shiftDay(monthStart,32).slice(0,8)+'01',-1);
  const month=[];
  for(let d=monthStart;d<=monthEnd;d=shiftDay(d,1))month.push({label:d.slice(8,10),date:d,actual:dailyMap.get(d)||0});
- const yearStart=today.slice(0,4)+'-01-01';
  const year=Array.from({length:12},(_,i)=>{const m=String(i+1).padStart(2,'0'),start=today.slice(0,4)+'-'+m+'-01';const end=shiftDay(shiftDay(start,32).slice(0,8)+'01',-1);let total=0;for(let d=start;d<=end;d=shiftDay(d,1))total+=dailyMap.get(d)||0;return {label:['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][i],month:start.slice(0,7),actual:total};});
  const [calibration]=await sql`select count(*)::int as samples,
   coalesce(avg(actual_count-predicted_count),0)::float as bias,
@@ -77,7 +75,7 @@ export default handler(async(req,res)=>{
  const peak=future.reduce((best,p)=>!best||p.predicted>best.predicted?p:best,null);
  const [modelStats]=await sql`select count(*)::int as evaluated,
   coalesce(round(avg(abs(actual_count-predicted_count))::numeric,2),0)::float as mae,
-  coalesce(round((100*(1-sum(abs(actual_count-predicted_count))/nullif(sum(greatest(actual_count,predicted_count)),0)))::numeric,1),0)::float as accuracy
+  coalesce(round((100*(1-sum(abs(actual_count-predicted_count))/nullif(sum(greatest(actual_count,predicted_count,1)),0)))::numeric,1),0)::float as accuracy
   from demand_forecast_buckets where organization_id=${me.organization_id}
   and evaluated_at is not null and forecast_date>=((now() at time zone 'America/Bogota')::date-interval '90 days')::date`;
  return res.json({
