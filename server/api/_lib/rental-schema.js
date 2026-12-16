@@ -90,6 +90,13 @@ export async function ensureRentalSchema(){
     unique(rental_business_id,phone)
    )`;
    await tx`alter table rental_orders add column if not exists customer_id uuid references rental_customers(id) on delete set null`;
+   await tx`insert into rental_customers(organization_id,rental_business_id,full_name,phone,address,city,first_rental_at,last_rental_at,rental_count)
+    select r.organization_id,r.rental_business_id,max(r.customer_name),r.phone,max(r.address),max(r.city),min(r.created_at),max(r.created_at),count(*)::int
+    from rental_orders r where r.rental_business_id is not null and coalesce(r.phone,'')<>''
+    group by r.organization_id,r.rental_business_id,r.phone
+    on conflict(rental_business_id,phone) do nothing`;
+   await tx`update rental_orders r set customer_id=c.id from rental_customers c
+    where r.customer_id is null and c.rental_business_id=r.rental_business_id and c.phone=r.phone`;
    await tx`alter table rental_orders add column if not exists order_source text not null default 'private'`;
    await tx`alter table rental_orders drop constraint if exists rental_orders_order_source_check`;
    await tx`alter table rental_orders add constraint rental_orders_order_source_check check(order_source in ('private','network'))`;
