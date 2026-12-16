@@ -12,7 +12,9 @@ export default handler(async(req,res)=>{
  const access=await rentalBusinessAccess(user,requestedId),business=access.business,businessId=business.id,canManage=access.canManage;
  if(req.method==='GET'){
   const [settings]=await sql`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
-  const machines=await sql`select * from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} order by asset_code`;
+  const machines=canManage
+   ?await sql`select * from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} order by asset_code`
+   :await sql`select * from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and id in (select machine_id from rental_orders where rental_business_id=${businessId} and (delivery_worker_id=${user.id} or pickup_worker_id=${user.id})) order by asset_code`;
   const orders=canManage
    ?await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,
      (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
@@ -29,7 +31,7 @@ export default handler(async(req,res)=>{
       and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) order by r.created_at desc limit 250`;
   const workers=await sql`select u.id,u.full_name,u.username,m.role as business_role
    from rental_business_members m join users u on u.id=m.user_id
-   where m.rental_business_id=${businessId} and m.active=true and u.active=true order by u.full_name`;
+   where m.rental_business_id=${businessId} and m.active=true and u.active=true and (${canManage} or u.id=${user.id}) order by u.full_name`;
   return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role},canManage,settings,machines,orders,workers});
  }
  if(req.method==='POST'){
