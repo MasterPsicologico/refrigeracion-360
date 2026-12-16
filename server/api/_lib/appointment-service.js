@@ -113,7 +113,7 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
       await sql`update notification_outbox set status='skipped',last_error='Fuera de ventana de 24 horas y sin consentimiento/plantilla aprobada.' where id=${row.id}`;
       skipped++; continue;
     }
-    const [claimed]=await sql`update notification_outbox set status='sending',attempts=attempts+1 where id=${row.id} and status in ('pending','failed') returning id`;
+    const [claimed]=await sql`update notification_outbox set status='sending',attempts=attempts+1,locked_at=now() where id=${row.id} and status in ('pending','failed') and available_at<=now() and attempts<5 returning id`;
     if (!claimed) continue;
     const p=row.payload||{};
     const textBody=p.kind==='appointment_proposed'
@@ -142,10 +142,13 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
         await sql`insert into whatsapp_messages(conversation_id,external_message_id,direction,message_type,body,delivery_status,payload,sent_at)
           values(${row.resolved_conversation_id},${result.messages?.[0]?.id||null},'outbound',${payload.type},${payload.text?.body||payload.interactive?.body?.text||('Plantilla: '+payload.template?.name)},'sent',${sql.json({source:'notification_outbox',outbox_id:row.id,payload})},now())`;
       }
-      await sql`update notification_outbox set status='sent',sent_at=now(),last_error=null where id=${row.id}`;
+      await sql`update notification_outbox set status='sent',sent_at=now(),locked_at=null,last_error=null,provider_message_id=${result.messages?.[0]?.id||null} where id=${row.id}`;
       sent++;
     } catch(error) {
-      await sql`update notification_outbox set status='failed',last_error=${String(error.message).slice(0,500)},available_at=now()+make_interval(mins=>least(60,5*attempts)) where id=${row.id}`;
+      await sql`update notification_outbox set status='failed',locked_at=null,last_error=${String(error.message).slice(0,500)},available_at=now()+make_interval(mins=>least(60,5*attempts)) where id=${row.id}`;
+      await sql`insert into notification_incidents(organization_id,outbox_id,event_key,severity,error_code,message,details)
+        values(${row.organization_id},${row.id},${row.event_key},case when ${Number(row.attempts||0)+1}>=5 then 'critical' else 'warning' end,
+          'WHATSAPP_DELIVERY_FAILED',${String(error.message||'Fallo de envío').slice(0,500)},${sql.json({attempt:Number(row.attempts||0)+1,recipient:row.recipient_phone})})`;
     }
   }
   return {sent,skipped};
