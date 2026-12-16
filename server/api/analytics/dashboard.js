@@ -7,7 +7,7 @@ const dayKey = d => d.toISOString().slice(0,10);
 const parseDay = s => new Date(s+'T12:00:00Z');
 const shiftDay = (s,n) => { const d=parseDay(s); d.setUTCDate(d.getUTCDate()+n); return dayKey(d); };
 const round = n => Math.round((Number(n)||0)*10)/10;
-const clamp = n => Math.max(0,Math.min(50,n));
+const clamp = n => Math.max(0,n);
 
 export default handler(async(req,res)=>{
  if(!only(req,res,'GET'))return;
@@ -35,7 +35,9 @@ export default handler(async(req,res)=>{
  const monthEnd=shiftDay(shiftDay(monthStart,32).slice(0,8)+'01',-1);
  const month=[];
  for(let d=monthStart;d<=monthEnd;d=shiftDay(d,1))month.push({label:d.slice(8,10),date:d,actual:dailyMap.get(d)||0});
- const year=Array.from({length:12},(_,i)=>{const m=String(i+1).padStart(2,'0'),start=today.slice(0,4)+'-'+m+'-01';const end=shiftDay(shiftDay(start,32).slice(0,8)+'01',-1);let total=0;for(let d=start;d<=end;d=shiftDay(d,1))total+=dailyMap.get(d)||0;return {label:['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][i],month:start.slice(0,7),actual:total};});
+ const monthNames=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+ const currentMonth=parseDay(today.slice(0,7)+'-01');
+ const year=Array.from({length:12},(_,i)=>{const d=new Date(currentMonth);d.setUTCMonth(d.getUTCMonth()-(11-i));const start=dayKey(d),end=shiftDay(shiftDay(start,32).slice(0,8)+'01',-1);let total=0;for(let day=start;day<=end;day=shiftDay(day,1))total+=dailyMap.get(day)||0;return {label:monthNames[d.getUTCMonth()],month:start.slice(0,7),actual:total};});
  const [calibration]=await sql`select count(*)::int as samples,
   coalesce(avg(actual_count-predicted_count),0)::float as bias,
   coalesce(avg(abs(actual_count-predicted_count)),0)::float as mae
