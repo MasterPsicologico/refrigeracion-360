@@ -14,6 +14,25 @@ export default handler(async(req,res)=>{
  await ensureSchema();
  const me=await requireUser(req); await admin(me);
  const sql=db();
+
+ // Defensive, idempotent migration for the forecasting table. The dashboard
+ // must be able to recover even when an older deployment/database missed the
+ // central schema initialization. Run this on the same connection used below.
+ await sql`
+  create table if not exists demand_forecast_buckets (
+   id bigserial primary key,
+   organization_id uuid not null references organizations(id) on delete cascade,
+   forecast_date date not null,
+   hour smallint not null check(hour between 0 and 23),
+   predicted_count numeric(10,2) not null check(predicted_count>=0),
+   actual_count integer check(actual_count>=0),
+   model_version text not null default 'seasonal-adaptive-v1',
+   created_at timestamptz not null default now(),
+   evaluated_at timestamptz,
+   unique(organization_id,forecast_date,hour)
+  )
+ `;
+ await sql`create index if not exists demand_forecast_org_date on demand_forecast_buckets(organization_id,forecast_date desc)`;
  const [clock]=await sql`select (now() at time zone 'America/Bogota')::date::text as today,
   extract(hour from now() at time zone 'America/Bogota')::int as hour,
   extract(dow from now() at time zone 'America/Bogota')::int as weekday`;
