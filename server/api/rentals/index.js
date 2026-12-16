@@ -69,10 +69,22 @@ export default handler(async(req,res)=>{
   const [settings]=await sql`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
   if(!settings)return res.status(409).json({error:'La empresa aún no tiene configuradas sus tarifas.'});
   if(order.hours<Number(settings.minimum_hours))return res.status(400).json({error:'El alquiler mínimo es de '+settings.minimum_hours+' horas.'});
-  const [created]=await sql`insert into rental_orders(organization_id,rental_business_id,customer_name,phone,address,city,hours,amount,delivery_fee,start_at,notes,created_by)
-   values(${business.organization_id},${businessId},${order.customer_name},${order.phone},${order.address},${order.city},${order.hours},${order.amount},${settings.delivery_fee},${order.start_at},${order.notes},${user.id}) returning *`;
-  await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,to_status,details)
-   values(${business.organization_id},${businessId},${created.id},${user.id},'created',${created.status},${sql.json({hours:order.hours,amount:order.amount})})`;
+  const created=await sql.begin(async tx=>{
+   const phone=order.phone.replace(/[^0-9+]/g,'');
+   const [customer]=await tx`insert into rental_customers(organization_id,rental_business_id,full_name,phone,address,city,first_rental_at,last_rental_at,rental_count)
+    values(${business.organization_id},${businessId},${order.customer_name},${phone},${order.address},${order.city},now(),now(),1)
+    on conflict(rental_business_id,phone) do update set full_name=excluded.full_name,
+     address=case when excluded.address='' then rental_customers.address else excluded.address end,
+     city=case when excluded.city='' then rental_customers.city else excluded.city end,
+     first_rental_at=coalesce(rental_customers.first_rental_at,now()),
+     last_rental_at=now(),rental_count=rental_customers.rental_count+1,updated_at=now()
+    returning id`;
+   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,amount,delivery_fee,start_at,notes,created_by)
+    values(${business.organization_id},${businessId},${customer.id},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.amount},${settings.delivery_fee},${order.start_at},${order.notes},${user.id}) returning *`;
+   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,to_status,details)
+    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'created',${createdOrder.status},${tx.json({hours:order.hours,amount:order.amount,source:'private'})})`;
+   return createdOrder;
+  });
   return res.status(201).json({order:created});
  }
  const body=req.body||{},id=cleanText(body.id,64),action=cleanText(body.action,40);
