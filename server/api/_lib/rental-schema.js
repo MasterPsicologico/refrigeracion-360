@@ -82,6 +82,11 @@ export async function ensureRentalSchema(){
     select b.organization_id,b.id from rental_businesses b
     where not exists(select 1 from rental_settings s where s.rental_business_id=b.id)`;
    await tx`create unique index if not exists rental_settings_business_unique on rental_settings(rental_business_id)`;
+   await tx`alter table rental_machines drop constraint if exists rental_machines_organization_id_asset_code_key`;
+   await tx`alter table rental_machines alter column rental_business_id set not null`;
+   await tx`alter table rental_orders alter column rental_business_id set not null`;
+   await tx`alter table rental_order_events alter column rental_business_id set not null`;
+   await tx`alter table rental_settings alter column rental_business_id set not null`;
    await tx`create unique index if not exists rental_machines_business_asset_unique on rental_machines(rental_business_id,asset_code)`;
    await tx`create index if not exists rental_machines_org_status on rental_machines(organization_id,rental_business_id,status,asset_code)`;
    await tx`create index if not exists rental_orders_org_recent on rental_orders(organization_id,rental_business_id,created_at desc)`;
