@@ -1,0 +1,74 @@
+import {db} from '../_lib/db.js';
+import {ensureSchema} from '../_lib/schema.js';
+import {ensureRentalSchema} from '../_lib/rental-schema.js';
+import {handler,requireUser,only} from '../_lib/auth.js';
+import {listRentalBusinesses,rentalBusinessAccess} from '../_lib/rental-access.js';
+const clean=v=>typeof v==='string'?v.trim():'';
+export default handler(async(req,res)=>{
+ await ensureSchema();await ensureRentalSchema();
+ const user=await requireUser(req),sql=db();
+ if(req.method==='GET'){
+  const businesses=await listRentalBusinesses(user);
+  const businessId=clean(req.query?.business_id);
+  let members=[];
+  if(businessId){
+   const access=await rentalBusinessAccess(user,businessId);
+   if(access.canManage)members=await sql`select m.user_id,u.full_name,u.username,u.role as account_role,m.role as business_role,m.active,m.joined_at
+    from rental_business_members m join users u on u.id=m.user_id
+    where m.rental_business_id=${businessId} and m.active=true order by m.role desc,u.full_name`;
+  }
+  return res.json({businesses,members});
+ }
+ if(!only(req,res,'POST'))return;
+ const body=req.body||{},action=clean(body.action);
+ if(action==='create'){
+  if(user.role!=='owner')return res.status(403).json({error:'Solo el propietario principal puede crear nuevas empresas.'});
+  const name=clean(body.name).slice(0,100);
+  if(name.length<2)return res.status(400).json({error:'Escribe un nombre de al menos dos caracteres.'});
+  const [business]=await sql`insert into rental_businesses(organization_id,name,created_by)
+   values(${user.organization_id},${name},${user.id}) returning id,name,access_code,is_default,active,created_at`;
+  await sql`insert into rental_settings(organization_id,rental_business_id) values(${user.organization_id},${business.id})`;
+  return res.status(201).json({business,message:'Empresa creada. Comparte el código para vincular a tu equipo.'});
+ }
+ if(action==='join'){
+  const code=clean(body.code);
+  if(!/^\d{6}$/.test(code))return res.status(400).json({error:'El código debe contener exactamente seis dígitos.'});
+  const [business]=await sql`select id,name,organization_id from rental_businesses where access_code=${code} and active=true`;
+  if(!business||business.organization_id!==user.organization_id)return res.status(404).json({error:'No se encontró una empresa disponible para vincular esta cuenta.'});
+  if(user.role==='customer')return res.status(403).json({error:'Las cuentas de cliente no pueden vincularse como personal de una empresa.'});
+  await sql`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
+   values(${business.id},${user.organization_id},${user.id},'worker')
+   on conflict(rental_business_id,user_id) do update set active=true`;
+  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:'worker'},message:'Tu cuenta quedó vinculada como trabajador.'});
+ }
+ const businessId=clean(body.business_id);
+ const access=await rentalBusinessAccess(user,businessId);
+ if(action==='rotate_code'){
+  if(user.role!=='owner')return res.status(403).json({error:'Solo el propietario principal puede renovar el código.'});
+  const [updated]=await sql`update rental_businesses set access_code=lpad((floor(random()*1000000))::int::text,6,'0'),updated_at=now()
+   where id=${businessId} and organization_id=${user.organization_id} returning id,name,access_code`;
+  return res.json({business:updated,message:'Código de acceso renovado.'});
+ }
+ if(action==='set_member_role'){
+  if(user.role!=='owner')return res.status(403).json({error:'Solo el propietario principal puede nombrar o retirar administradores de empresa.'});
+  const targetId=clean(body.user_id),role=clean(body.role);
+  if(!['admin','worker'].includes(role))return res.status(400).json({error:'Rol de empresa no válido.'});
+  const [target]=await sql`select id,role from users where id=${targetId} and organization_id=${user.organization_id} and active=true`;
+  if(!target||target.role==='owner')return res.status(404).json({error:'No se encontró un trabajador válido para este cambio.'});
+  const [member]=await sql`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
+   values(${businessId},${user.organization_id},${targetId},${role})
+   on conflict(rental_business_id,user_id) do update set role=excluded.role,active=true
+   returning user_id,role,active`;
+  return res.json({member,message:role==='admin'?'Ahora administra esta empresa, sin convertirse en propietario de la plataforma.':'El acceso quedó configurado como trabajador.'});
+ }
+ if(action==='remove_member'){
+  if(!access.canManage)return res.status(403).json({error:'No tienes permisos para retirar integrantes de esta empresa.'});
+  const targetId=clean(body.user_id);
+  const [target]=await sql`select u.id,u.role from users u join rental_business_members m on m.user_id=u.id
+   where u.id=${targetId} and m.rental_business_id=${businessId} and m.active=true`;
+  if(!target||target.role==='owner')return res.status(403).json({error:'No puedes retirar al propietario principal.'});
+  await sql`update rental_business_members set active=false where rental_business_id=${businessId} and user_id=${targetId}`;
+  return res.json({message:'Acceso retirado de esta empresa. La cuenta y sus otros vínculos permanecen intactos.'});
+ }
+ return res.status(400).json({error:'Acción no reconocida.'});
+});
