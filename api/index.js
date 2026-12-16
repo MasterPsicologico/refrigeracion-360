@@ -18,6 +18,7 @@ const routes = [
   ["/api/rentals/businesses", () => import("../server/api/rentals/businesses.js")],
   ["/api/rentals/settings", () => import("../server/api/rentals/settings.js")],
   ["/api/rentals/machines", () => import("../server/api/rentals/machines.js")],
+  ["/api/rentals/customers", () => import("../server/api/rentals/customers.js")],
   ["/api/services", () => import("../server/api/services/index.js")],
   ["/api/payments", () => import("../server/api/payments/index.js")],
   ["/api/permissions", () => import("../server/api/permissions/index.js")],
