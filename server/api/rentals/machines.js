@@ -12,7 +12,7 @@ export default handler(async(req,res)=>{
  if(!access.canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede cambiar el inventario.'});
  if(!/^[0-9a-f-]{36}$/i.test(id)||!['available','maintenance','inactive'].includes(status))return res.status(400).json({error:'Equipo o estado no válido.'});
  const sql=db(),[machine]=await sql`update rental_machines set status=${status},updated_at=now()
-  where id=${id} and organization_id=${business.organization_id} and rental_business_id=${access.business.id}
+  where id=${id} and organization_id=${access.business.organization_id} and rental_business_id=${access.business.id}
    and status not in ('assigned','rented') returning *`;
  if(!machine)return res.status(409).json({error:'No se encontró el equipo en esta empresa o está asignado/alquilado.'});
  return res.status(200).json({machine});
