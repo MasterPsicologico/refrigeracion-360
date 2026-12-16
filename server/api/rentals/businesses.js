@@ -12,7 +12,7 @@ export default handler(async(req,res)=>{
   const businessId=clean(req.query?.business_id);
   let members=[];
   if(businessId){
-   const access=await rentalBusinessAccess(user,businessId);
+   const access=await rentalBusinessAccess(user,businessId),business=access.business;
    if(access.canManage)members=await sql`select m.user_id,u.full_name,u.username,u.role as account_role,m.role as business_role,m.active,m.joined_at
     from rental_business_members m join users u on u.id=m.user_id
     where m.rental_business_id=${businessId} and m.active=true order by m.role desc,u.full_name`;
