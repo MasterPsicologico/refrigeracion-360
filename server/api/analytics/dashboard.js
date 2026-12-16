@@ -75,6 +75,7 @@ export default handler(async(req,res)=>{
  for(const point of todayHours){const f=forecastMap.get(Number(point.label.slice(0,2)));if(f){point.predicted=Number(f.predicted_count);if(f.actual_count!==null)point.actual=Number(f.actual_count)}}
  const future=todayHours.filter(x=>x.predicted!==null&&Number(x.label.slice(0,2))>=currentHour);
  const peak=future.reduce((best,p)=>!best||p.predicted>best.predicted?p:best,null);
+ const meaningfulPeak=peak&&peak.predicted>0?peak:null;
  const [modelStats]=await sql`select count(*)::int as evaluated,
   coalesce(round(avg(abs(actual_count-predicted_count))::numeric,2),0)::float as mae,
   coalesce(round((100*(1-sum(abs(actual_count-predicted_count))/nullif(sum(greatest(actual_count,predicted_count,1)),0)))::numeric,1),0)::float as accuracy
@@ -83,7 +84,7 @@ export default handler(async(req,res)=>{
  return res.json({
   timezone:TZ,today,currentHour,
   periods:{today:todayHours,week,month,year},
-  prediction:{available:future.length>0,peakHour:peak?.label||null,peakDemand:peak?.predicted??null,
+  prediction:{available:future.length>0,peakHour:meaningfulPeak?.label||null,peakDemand:meaningfulPeak?.predicted??null,
    modelVersion,calibrationSamples:Number(calibration.samples)||0,mae:Number(modelStats.mae)||0,
    accuracy:Number(modelStats.accuracy)||0,evaluatedForecasts:Number(modelStats.evaluated)||0,
    confidence: Number(calibration.samples)>=30?'media':Number(calibration.samples)>=8?'inicial':'baja'},
