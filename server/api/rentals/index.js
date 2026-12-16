@@ -130,17 +130,40 @@ export default handler(async(req,res)=>{
  if(['dispatch','arrive','deliver'].includes(action)&&!current.delivery_worker_id)return res.status(409).json({error:'Asigna un trabajador de entrega antes de avanzar.'});
  if(['dispatch','arrive','deliver'].includes(action)&&!current.machine_id)return res.status(409).json({error:'Asigna una lavadora antes de programar la entrega.'});
  if(['dispatch_pickup','arrive_pickup','collect'].includes(action)&&!current.pickup_worker_id)return res.status(409).json({error:'Asigna un trabajador para la recogida.'});
- let next;try{next=nextRentalStatus(current.status,action)}catch(e){return res.status(409).json({error:e.message})}
  const pickupAt=action==='schedule_pickup'?new Date(body.pickup_at):null;
  if(action==='schedule_pickup'&&(!canManage||!body.pickup_at||Number.isNaN(pickupAt.getTime())||pickupAt.getTime()<=Date.now()))return res.status(400).json({error:'Selecciona una fecha futura para la recogida.'});
- const [updated]=await sql`update rental_orders set status=${next},delivered_at=case when ${next}='delivered' then now() else delivered_at end,
-  pickup_at=case when ${next}='pickup_scheduled' then ${pickupAt} else pickup_at end,
-  collected_at=case when ${next}='collected' then now() else collected_at end,updated_at=now()
-  where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} returning *`;
- if(next==='delivered'&&current.machine_id)await sql`update rental_machines set status='rented',updated_at=now() where id=${current.machine_id} and rental_business_id=${businessId} and status='assigned'`;
- if(next==='available'&&current.machine_id)await sql`update rental_machines set status='available',cumulative_rental_hours=cumulative_rental_hours+${current.hours},updated_at=now() where id=${current.machine_id} and rental_business_id=${businessId}`;
- if(next==='cancelled'&&current.machine_id)await sql`update rental_machines set status='available',updated_at=now() where id=${current.machine_id} and rental_business_id=${businessId} and status='assigned'`;
- await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status)
-  values(${business.organization_id},${businessId},${id},${user.id},${action},${current.status},${next})`;
+ const updated=await sql.begin(async tx=>{
+  const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
+  if(!locked)throw Object.assign(new Error('Alquiler no encontrado.'),{status:404});
+  let next;
+  try{next=nextRentalStatus(locked.status,action)}catch(e){throw Object.assign(e,{status:409})}
+  if(['dispatch','arrive','deliver'].includes(action)&&!locked.delivery_worker_id)throw Object.assign(new Error('Asigna un trabajador de entrega antes de avanzar.'),{status:409});
+  if(['dispatch','arrive','deliver'].includes(action)&&!locked.machine_id)throw Object.assign(new Error('Asigna una lavadora antes de programar la entrega.'),{status:409});
+  if(['dispatch_pickup','arrive_pickup','collect'].includes(action)&&!locked.pickup_worker_id)throw Object.assign(new Error('Asigna un trabajador para la recogida.'),{status:409});
+  const [order]=await tx`update rental_orders set status=${next},
+   delivered_at=case when ${next}='delivered' then now() else delivered_at end,
+   pickup_at=case when ${next}='pickup_scheduled' then ${pickupAt} else pickup_at end,
+   collected_at=case when ${next}='collected' then now() else collected_at end,updated_at=now()
+   where id=${id} and status=${locked.status} returning *`;
+  if(!order)throw Object.assign(new Error('El pedido cambió mientras se actualizaba. Vuelve a cargarlo.'),{status:409});
+  if(next==='delivered'&&locked.machine_id){
+   const [machine]=await tx`update rental_machines set status='rented',updated_at=now()
+    where id=${locked.machine_id} and rental_business_id=${businessId} and status='assigned' returning id`;
+   if(!machine)throw Object.assign(new Error('La lavadora ya no está reservada para este pedido.'),{status:409});
+  }
+  if(next==='available'&&locked.machine_id){
+   const [machine]=await tx`update rental_machines set status='available',
+    cumulative_rental_hours=cumulative_rental_hours+${locked.hours},updated_at=now()
+    where id=${locked.machine_id} and rental_business_id=${businessId} and status='rented' returning id`;
+   if(!machine)throw Object.assign(new Error('La lavadora no está registrada como alquilada; no se liberó el pedido.'),{status:409});
+  }
+  if(next==='cancelled'&&locked.machine_id){
+   await tx`update rental_machines set status='available',updated_at=now()
+    where id=${locked.machine_id} and rental_business_id=${businessId} and status='assigned'`;
+  }
+  await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status)
+   values(${business.organization_id},${businessId},${id},${user.id},${action},${locked.status},${next})`;
+  return order;
+ });
  return res.status(200).json({order:updated});
 });
