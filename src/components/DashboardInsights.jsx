@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useMemo,useState} from 'react';
+import React,{useCallback,useEffect,useState} from 'react';
 import {apiUrl} from '../lib/api-url.js';
 import {Activity,CalendarDays,Clock3,RefreshCw,TrendingUp,BrainCircuit,Target,BarChart3} from 'lucide-react';
 import './DashboardInsights.css';
@@ -56,7 +56,7 @@ export default function DashboardInsights(){
   {error&&<div className="di-error">{error}</div>}
   <div className="di-insight-strip">
    <article className="di-ai-insight"><div className="di-ai-icon"><BrainCircuit size={20}/></div><div><small>LECTURA INTELIGENTE</small><b>{peakText}</b><span>Modelo estacional adaptativo · {p.confidence==='media'?'confianza media':p.confidence==='inicial'?'confianza inicial':'confianza baja'}</span></div></article>
-   <article><Target size={18}/><small>Precisión observada</small><b>{accuracyLabel}</b><span>{fmt(p.evaluatedForecasts)} predicciones evaluadas</span></article>
+   <article><Target size={18}/><small>Ajuste observado</small><b>{accuracyLabel}</b><span>{fmt(p.evaluatedForecasts)} predicciones evaluadas</span></article>
    <article><Activity size={18}/><small>Error medio</small><b>{Number(p.evaluatedForecasts)>0?Number(p.mae).toFixed(2):'—'}</b><span>Servicios de diferencia por hora</span></article>
   </div>
   <div className="di-card-list">
