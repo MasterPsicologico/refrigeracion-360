@@ -37,3 +37,8 @@
 .rental-customer-error,.rental-customer-notice{padding:10px;border-radius:9px;font-size:12px}
 .rental-customer-error{background:#fff0f0;color:#a02f2f}.rental-customer-notice{background:#e9f7ef;color:#167044}
 @media(max-width:600px){.rental-customer-form{grid-template-columns:1fr}.rental-customer-list-head,.rental-customer-list-head>div{align-items:stretch;flex-direction:column}.rental-customer-search input{width:100%}.rental-customer-list article{flex-direction:column}.rental-customer-followup{white-space:normal}}
+
+.rental-machine-history{width:100%;flex-basis:100%;margin:4px 0 0 19px;font-size:10px;color:#617780}
+.rental-machine-history summary{cursor:pointer;font-weight:750;color:#087f8c}
+.rental-machine-history small{display:block;padding:4px 0;border-top:1px solid #edf1f2}
+.rental-machine-card{flex-wrap:wrap}
