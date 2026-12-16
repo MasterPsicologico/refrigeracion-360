@@ -11,7 +11,6 @@ export async function ensureSchema() {
       await tx`select pg_advisory_xact_lock(36020261123)`;
 
 
-      await tx`create index if not exists demand_forecast_org_date on demand_forecast_buckets(organization_id,forecast_date desc)`;
 
 
 
@@ -37,6 +36,8 @@ export async function ensureSchema() {
           unique(organization_id,forecast_date,hour)
         )
       `;
+
+      await tx`create index if not exists demand_forecast_org_date on demand_forecast_buckets(organization_id,forecast_date desc)`;
 
       await tx`
         create table if not exists service_catalog (
