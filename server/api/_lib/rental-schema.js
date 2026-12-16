@@ -134,6 +134,21 @@ export async function ensureRentalSchema(){
    await tx`create index if not exists rental_orders_org_recent on rental_orders(organization_id,rental_business_id,created_at desc)`;
    await tx`create index if not exists rental_orders_org_status on rental_orders(organization_id,rental_business_id,status,created_at desc)`;
    await tx`create index if not exists rental_order_events_business on rental_order_events(rental_business_id,rental_order_id,created_at)`;
+   await tx`create table if not exists rental_machine_events(
+    id bigserial primary key,
+    organization_id uuid not null references organizations(id) on delete cascade,
+    rental_business_id uuid not null references rental_businesses(id) on delete cascade,
+    machine_id uuid not null references rental_machines(id) on delete cascade,
+    rental_order_id uuid references rental_orders(id) on delete set null,
+    actor_id uuid references users(id) on delete set null,
+    event_type text not null,
+    from_status text,
+    to_status text,
+    details jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now()
+   )`;
+   await tx`create index if not exists rental_machine_events_history on rental_machine_events(rental_business_id,machine_id,created_at desc)`;
+
    await tx`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
     select b.id,u.organization_id,u.id,case when u.role='admin' then 'admin' else 'worker' end
     from rental_businesses b join users u on u.organization_id=b.organization_id
