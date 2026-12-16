@@ -1,7 +1,8 @@
 import React,{useEffect,useState} from 'react';
+import { apiUrl } from '../lib/api-url.js';
 import {Activity,RefreshCw,AlertTriangle,CheckCircle2,Clock3,Send,RotateCcw,ShieldAlert} from 'lucide-react';
 import './NotificationHealth.css';
-const api=async(path,options={})=>{const r=await fetch('/api'+path,{credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})},...options});const d=await r.json();if(!r.ok)throw new Error(d.error||'No fue posible consultar las notificaciones.');return d};
+const api=async(path,options={})=>{const r=await fetch(apiUrl('/api'+path),{credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})},...options});const d=await r.json();if(!r.ok)throw new Error(d.error||'No fue posible consultar las notificaciones.');return d};
 export default function NotificationHealth(){
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[retrying,setRetrying]=useState('');
  async function refresh(){setBusy(true);setError('');try{setData(await api('/notifications/health'))}catch(e){setError(e.message)}finally{setBusy(false)}}
