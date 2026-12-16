@@ -34,7 +34,7 @@ function Trend({items}){
 
 function Card({icon:Icon,title,subtitle,items,type='bars',forecast=false,empty=false,tag}){
  const total=items.reduce((a,x)=>a+(Number(x.actual)||0),0);
- const peak=items.reduce((best,x)=>!best||Number(x.actual)>Number(best.actual)?x:best,null);
+ const observed=items.filter(x=>x.actual!==null&&x.actual!==undefined);const peak=observed.reduce((best,x)=>!best||Number(x.actual)>Number(best.actual)?x:best,null);
  return <section className="di-card">
   <div className="di-card-head"><div className="di-card-icon"><Icon size={19}/></div><div className="di-card-title"><h3>{title}</h3><p>{subtitle}</p></div>{tag&&<span className="di-tag">{tag}</span>}</div>
   <div className="di-chart-wrap">{empty?<div className="di-empty"><BarChart3 size={25}/><b>Historial todavía insuficiente</b><span>Los datos aparecerán automáticamente a medida que registres servicios.</span></div>:type==='line'?<Trend items={items}/>:<Bars items={items} forecast={forecast} compact={items.length>12}/>}</div>
