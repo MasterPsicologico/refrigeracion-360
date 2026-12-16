@@ -33,6 +33,9 @@ export default handler(async(req,res)=>{
  if(action==='join'){
   const code=clean(body.code);
   if(!/^\d{6}$/.test(code))return res.status(400).json({error:'El código debe contener exactamente seis dígitos.'});
+  const [attempts]=await sql`select count(*)::int as total from rental_business_join_attempts where user_id=${user.id} and attempted_at>now()-interval '15 minutes'`;
+  if(Number(attempts.total)>=10)return res.status(429).json({error:'Has realizado varios intentos. Espera 15 minutos antes de probar otro código.'});
+  await sql`insert into rental_business_join_attempts(user_id) values(${user.id})`;
   const [business]=await sql`select id,name,organization_id from rental_businesses where access_code=${code} and active=true`;
   if(!business)return res.status(404).json({error:'No se encontró una empresa disponible para vincular esta cuenta.'});
   if(user.role==='customer')return res.status(403).json({error:'Las cuentas de cliente no pueden vincularse como personal de una empresa.'});
