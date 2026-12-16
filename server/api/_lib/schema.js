@@ -10,6 +10,19 @@ export async function ensureSchema() {
     await sql.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(36020261123)`;
 
+
+      await tx`create index if not exists demand_forecast_org_date on demand_forecast_buckets(organization_id,forecast_date desc)`;
+
+
+
+      await tx`
+        create table if not exists organizations (
+          id uuid primary key default gen_random_uuid(),
+          name text not null,
+          created_at timestamptz not null default now()
+        )
+      `;
+
       await tx`
         create table if not exists demand_forecast_buckets (
           id bigserial primary key,
@@ -22,17 +35,6 @@ export async function ensureSchema() {
           created_at timestamptz not null default now(),
           evaluated_at timestamptz,
           unique(organization_id,forecast_date,hour)
-        )
-      `;
-      await tx`create index if not exists demand_forecast_org_date on demand_forecast_buckets(organization_id,forecast_date desc)`;
-
-
-
-      await tx`
-        create table if not exists organizations (
-          id uuid primary key default gen_random_uuid(),
-          name text not null,
-          created_at timestamptz not null default now()
         )
       `;
 
