@@ -30,6 +30,11 @@ export async function ensureRentalSchema(){
     unique(rental_business_id,user_id)
    )`;
    await tx`create index if not exists rental_business_members_user on rental_business_members(user_id,active)`;
+   await tx`create table if not exists rental_business_join_attempts(
+    id bigserial primary key,user_id uuid not null references users(id) on delete cascade,
+    attempted_at timestamptz not null default now()
+   )`;
+   await tx`create index if not exists rental_business_join_attempts_user_time on rental_business_join_attempts(user_id,attempted_at desc)`;
    await tx`create table if not exists rental_machines(
     id uuid primary key default gen_random_uuid(),
     organization_id uuid not null references organizations(id) on delete cascade,
