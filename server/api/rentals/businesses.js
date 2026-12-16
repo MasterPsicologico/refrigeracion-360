@@ -25,9 +25,12 @@ export default handler(async(req,res)=>{
   if(user.role!=='owner')return res.status(403).json({error:'Solo el propietario principal puede crear nuevas empresas.'});
   const name=clean(body.name).slice(0,100);
   if(name.length<2)return res.status(400).json({error:'Escribe un nombre de al menos dos caracteres.'});
-  const [business]=await sql`insert into rental_businesses(organization_id,name,created_by)
-   values(${user.organization_id},${name},${user.id}) returning id,name,access_code,is_default,active,created_at`;
-  await sql`insert into rental_settings(organization_id,rental_business_id) values(${user.organization_id},${business.id})`;
+  const business=await sql.begin(async tx=>{
+   const [created]=await tx`insert into rental_businesses(organization_id,name,created_by)
+    values(${user.organization_id},${name},${user.id}) returning id,name,access_code,is_default,active,created_at`;
+   await tx`insert into rental_settings(organization_id,rental_business_id) values(${user.organization_id},${created.id})`;
+   return created;
+  });
   return res.status(201).json({business,message:'Empresa creada. Comparte el código para vincular a tu equipo.'});
  }
  if(action==='join'){
