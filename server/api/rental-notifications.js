@@ -14,10 +14,10 @@ const normalizePhone=value=>{
  if(digits.length<10||digits.length>15)return null;
  return '+'+digits;
 };
-const vapidReady=()=>Boolean(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY);
+const vapidReady=()=>Boolean(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT);
 const configurePush=()=>{
  if(!vapidReady())throw Object.assign(new Error('Faltan VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY en las variables de Vercel.'),{status:503});
- webpush.setVapidDetails(process.env.VAPID_SUBJECT||'mailto:soporte@refrigeracion360.app',process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
+ webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
 };
 
 export default handler(async(req,res)=>{
