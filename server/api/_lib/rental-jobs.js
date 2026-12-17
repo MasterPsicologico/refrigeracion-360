@@ -3,7 +3,7 @@ import {db} from './db.js';
 const baseUrl=()=>String(process.env.APP_BASE_URL||(process.env.VERCEL_URL&&'https://'+process.env.VERCEL_URL)||(process.env.VERCEL_PROJECT_PRODUCTION_URL&&'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL)||'').replace(/\/$/,'');
 async function cancelRemote(id){
  if(!id||!process.env.QSTASH_TOKEN)return;
- try{await fetch('https://qstash.upstash.io/v2/messages/'+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+process.env.QSTASH_TOKEN}})}catch{}
+ try{await fetch('https://qstash.upstash.io/v2/messages?messageIds='+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+process.env.QSTASH_TOKEN}})}catch{}
 }
 async function publishJob(job){
  const token=process.env.QSTASH_TOKEN,secret=process.env.RENTAL_JOBS_SECRET,url=baseUrl();
