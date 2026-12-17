@@ -111,6 +111,15 @@ export default handler(async(req,res)=>{
  if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'Orden no válida.'});
  const [current]=await sql`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId}`;
  if(!current)return res.status(404).json({error:'Alquiler no encontrado en esta empresa.'});
+ if(action==='claim_delivery'){
+  if(!canManage)return res.status(403).json({error:'Solo un administrador puede tomar una entrega directamente.'});
+  if(['delivered','available','cancelled'].includes(current.status))return res.status(409).json({error:'Este alquiler ya no admite una asignación de entrega.'});
+  const [order]=await sql`update rental_orders set delivery_worker_id=${user.id},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+  await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'delivery_taken_by_admin',${current.status},${current.status},${sql.json({worker_id:user.id})})`;
+  return res.status(200).json({order});
+ }
+ if(['dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta entrega puede registrar la salida, llegada y entrega.'});
+ if(['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta recogida puede actualizarla.'});
  if(!canManage){
   const delivery=['confirm','dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id===user.id;
   const pickup=['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id===user.id;
