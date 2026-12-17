@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {X,Search,UserRound,MapPin,Phone,CheckCircle2,Clock,ChevronRight,Repeat2,LoaderCircle} from 'lucide-react';
 import {apiUrl} from '../lib/api-url.js';
 
-const request=async(path)=>{const r=await fetch(apiUrl('/api'+path),{credentials:'include',headers:{'Content-Type':'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible buscar el cliente.');return d};
+const request=async(path,signal)=>{const r=await fetch(apiUrl('/api'+path),{credentials:'include',signal,headers:{'Content-Type':'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible buscar el cliente.');return d};
 const empty={customer_name:'',phone:'',city:'',address:'',equipment:'Nevera',service_type:'Reparación',service_slug:'',description:'',scheduled_at:'',quoted_amount:''};
 export default function QuickOrderModal({catalogServices=[],busy=false,onClose,onSubmit}){
  const [query,setQuery]=useState(''),[results,setResults]=useState([]),[selected,setSelected]=useState(null),[form,setForm]=useState(empty),[searching,setSearching]=useState(false),[error,setError]=useState('');
@@ -10,7 +10,7 @@ export default function QuickOrderModal({catalogServices=[],busy=false,onClose,o
   const q=query.trim();
   if(q.length<2){setResults([]);setSearching(false);return}
   let active=true;const controller=new AbortController();
-  const timer=setTimeout(async()=>{setSearching(true);try{const d=await request('/customers?q='+encodeURIComponent(q));if(active)setResults(d.customers||[])}catch(e){if(active&&!controller.signal.aborted)setError(e.message)}finally{if(active)setSearching(false)}},280);
+  const timer=setTimeout(async()=>{setSearching(true);try{const d=await request('/customers?q='+encodeURIComponent(q),controller.signal);if(active)setResults(d.customers||[])}catch(e){if(active&&!controller.signal.aborted)setError(e.message)}finally{if(active)setSearching(false)}},280);
   return()=>{active=false;clearTimeout(timer);controller.abort()};
  },[query]);
  const choose=customer=>{

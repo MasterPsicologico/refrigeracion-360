@@ -15,7 +15,7 @@ export default async function events(req,res){
   try{if(typeof unlisten==='function')await unlisten()}catch{}
   try{if(listener)await listener.end({timeout:2})}catch{}
  };
- req.on('close',cleanup);
+ res.on('close',cleanup);
  try{
   await ensureSchema();await ensureRentalSchema();
   const user=await requireUser(req);await requirePermission(user,'orders.view');
@@ -42,7 +42,7 @@ export default async function events(req,res){
   res.write('retry: 2500\nevent: ready\ndata: {}\n\n');
   heartbeat=setInterval(()=>{if(!closed)try{res.write(': heartbeat\\n\\n')}catch{}},15000);
   limit=setTimeout(()=>{if(!closed){try{res.write('event: reconnect\\ndata: {}\\n\\n');res.end()}catch{}cleanup()}},45000);
-  await new Promise(resolve=>{if(closed)return resolve();req.once('close',resolve)});
+  await new Promise(resolve=>{if(closed)return resolve();res.once('close',resolve)});
  }catch(error){
   if(!res.headersSent){res.statusCode=200;res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('Cache-Control','no-cache');}
   try{res.write('event: fallback\ndata: {"reason":"realtime_unavailable"}\n\n');res.end()}catch{}
