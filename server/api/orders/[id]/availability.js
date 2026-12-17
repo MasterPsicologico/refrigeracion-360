@@ -54,7 +54,8 @@ export default handler(async(req,res)=>{
       const overlaps=(a,b)=>t<new Date(b).getTime()&&finish>new Date(a).getTime();
       const block=blocks.find(x=>overlaps(x.starts_at,x.ends_at));
       const occupied=booked.some(x=>overlaps(x.starts_at,x.ends_at));
-      if(t<=new Date(now[0].value).getTime()||block||occupied)continue;
+      const proposed=pending.some(x=>overlaps(x.starts_at,x.ends_at));
+      if(t<=new Date(now[0].value).getTime()||block||occupied||proposed)continue;
       slots.push({start_at:new Date(t).toISOString(),end_at:new Date(finish).toISOString(),
         label:new Intl.DateTimeFormat('es-CO',{timeZone:TIME_ZONE,hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(t))});
     }
