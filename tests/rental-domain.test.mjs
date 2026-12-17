@@ -48,3 +48,8 @@ test('la modalidad del alquiler tiene restricción de base de datos',async()=>{
  const {readFile}=await import('node:fs/promises');const schema=await readFile(new URL('../server/api/_lib/rental-schema.js',import.meta.url),'utf8');
  assert.match(schema,/add column if not exists duration_mode text not null default 'fixed'/);assert.match(schema,/check\(duration_mode in \('fixed','open_ended'\)\)/);
 });
+
+test('el administrador autorizado puede confirmar una recogida aunque no sea el trabajador asignado',async()=>{
+ const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
+ assert.match(api,/if\(!canManage&&\['dispatch_pickup','arrive_pickup','collect'\]\.includes\(action\)&&current\.pickup_worker_id!==user\.id\)/);
+});
