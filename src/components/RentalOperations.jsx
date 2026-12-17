@@ -10,9 +10,9 @@ const actions={received:[['confirm','Confirmar'],['cancel','Cancelar']],confirme
 export default function RentalOperations({user}){
  const [data,setData]=useState({settings:null,machines:[],orders:[],workers:[],business:null,canManage:false}),[businesses,setBusinesses]=useState([]),[businessId,setBusinessId]=useState(''),[members,setMembers]=useState([]),[newBusinessName,setNewBusinessName]=useState(''),[joinCode,setJoinCode]=useState(''),[showBusinessCreate,setShowBusinessCreate]=useState(false),[workers,setWorkers]=useState([]),[selected,setSelected]=useState(null),[search,setSearch]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[newOrder,setNewOrder]=useState(false),[newMachine,setNewMachine]=useState(false),[bulkOpen,setBulkOpen]=useState(false),[bulkCount,setBulkCount]=useState('20'),[settingsOpen,setSettingsOpen]=useState(false),[pickupAt,setPickupAt]=useState('');
  const [orderForm,setOrderForm]=useState({customer_name:'',phone:'',address:'',city:'Aguachica',hours:4,notes:''});
- const minHours=Math.max(4,Number(settings.minimum_hours)||4),hourRate=Number(settings.hourly_rate)||3000;
  const [machineForm,setMachineForm]=useState({asset_code:'',brand:'',model:'',serial_number:'',location:'',notes:'',next_maintenance_at:''});
  const [settings,setSettings]=useState({hourly_rate:3000,minimum_hours:4,delivery_fee:0}),[deliveryWorker,setDeliveryWorker]=useState(''),[pickupWorker,setPickupWorker]=useState('');
+ const minHours=Math.max(4,Number(settings.minimum_hours)||4),hourRate=Number(settings.hourly_rate)||3000;
  const [customerBookOpen,setCustomerBookOpen]=useState(false),[inspectionCondition,setInspectionCondition]=useState('available'),[editingMachine,setEditingMachine]=useState(null);
  const seenAssignments=useRef(null),lastBusiness=useRef(''),refreshRef=useRef(null);
  const [realtimeStatus,setRealtimeStatus]=useState('connecting');
