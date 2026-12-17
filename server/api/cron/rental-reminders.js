@@ -1,6 +1,7 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { ensureRentalSchema } from '../_lib/rental-schema.js';
+import { dispatchPendingNotifications } from '../_lib/appointment-service.js';
 
 export default async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
@@ -15,8 +16,7 @@ export default async function handler(req,res){
       case when r.pickup_at<=now() then 'due' else '10m' end as reminder_kind
       from rental_orders r
       where r.status='delivered' and r.pickup_at is not null
-       and r.pickup_reminder_10m_sent_at is null and r.pickup_reminder_due_sent_at is null
-       and r.pickup_at<=now()+interval '10 minutes'
+       and ((r.pickup_at<=now() and r.pickup_reminder_due_sent_at is null) or (r.pickup_at>now() and r.pickup_at<=now()+interval '10 minutes' and r.pickup_reminder_10m_sent_at is null))
       order by r.pickup_at asc limit 100 for update skip locked`;
     let queued=0;
     for(const order of due){
@@ -34,6 +34,7 @@ export default async function handler(req,res){
         queued++;
       }
     }
-    return res.json({ok:true,checked:due.length,queued,ranAt:new Date().toISOString()});
+    const dispatch=await dispatchPendingNotifications(sql,{limit:100});
+    return res.json({ok:true,checked:due.length,queued,dispatch,ranAt:new Date().toISOString()});
   }catch(error){console.error('rental reminder cron:',error);return res.status(500).json({ok:false,error:error.message||'Fallo del programador de recogidas.'})}
 }
