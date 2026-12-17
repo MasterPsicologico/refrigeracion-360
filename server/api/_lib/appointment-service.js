@@ -140,8 +140,6 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
       ? 'Refrigeración 360: ya asignamos un técnico a tu solicitud. Te informaremos cuando se confirme la visita.'
       : p.kind==='order_status'
       ? 'Refrigeración 360: el estado de tu solicitud cambió a '+p.status+'.'
-      : p.kind==='rental_pickup_reminder'
-      ? (p.reminder_kind==='due'?'Refrigeración 360: llegó la hora prevista para recoger la lavadora.':'Refrigeración 360: faltan aproximadamente 10 minutos para recoger la lavadora.')+' Dirección: '+p.address+'.'
       : 'Refrigeración 360: recibimos tu respuesta sobre la programación.';
     const payload=withinWindow
       ? (p.kind==='appointment_proposed'
