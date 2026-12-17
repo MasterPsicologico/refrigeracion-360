@@ -160,7 +160,7 @@ export async function ensureRentalSchema(){
    await tx`create table if not exists rental_notification_preferences(
     user_id uuid not null references users(id) on delete cascade,
     rental_business_id uuid not null references rental_businesses(id) on delete cascade,
-    preferences jsonb not null default '{"in_app":true,"push":true,"whatsapp":false,"events":{"order_created":true,"worker_accepted":true,"worker_en_route":true,"worker_arrived":true,"delivered":true,"pickup_reminder_15m":true,"pickup_due":true,"pickup_en_route":true,"pickup_arrived":true,"collected":true,"payment_received":true}}'::jsonb,
+    preferences jsonb not null default '{"in_app":true,"push":true,"whatsapp":false,"events":{"order_created":true,"worker_accepted":true,"worker_assigned":true,"pickup_worker_assigned":true,"pickup_scheduled":true,"pickup_rescheduled":true,"worker_en_route":true,"worker_arrived":true,"delivered":true,"pickup_reminder_15m":true,"pickup_due":true,"pickup_en_route":true,"pickup_arrived":true,"collected":true,"payment_received":true}}'::jsonb,
     updated_at timestamptz not null default now(),
     primary key(user_id,rental_business_id)
    )`;
@@ -223,6 +223,10 @@ export async function ensureRentalSchema(){
     begin
      k:=case new.event_type
       when 'worker_auto_assigned' then 'order_created'
+      when 'assign_worker' then 'worker_assigned'
+      when 'assign_pickup_worker' then 'pickup_worker_assigned'
+      when 'schedule_pickup' then 'pickup_scheduled'
+      when 'adjust_hours' then 'pickup_rescheduled'
       when 'confirm' then 'worker_accepted'
       when 'dispatch' then 'worker_en_route'
       when 'arrive' then 'worker_arrived'
@@ -242,6 +246,10 @@ export async function ensureRentalSchema(){
      headline:=case k
       when 'order_created' then 'Nuevo alquiler registrado'
       when 'worker_accepted' then 'Pedido aceptado'
+      when 'worker_assigned' then 'Trabajador asignado'
+      when 'pickup_worker_assigned' then 'Trabajador de recogida asignado'
+      when 'pickup_scheduled' then 'Recogida programada'
+      when 'pickup_rescheduled' then 'Recogida reprogramada'
       when 'worker_en_route' then 'Lavadora en camino'
       when 'worker_arrived' then 'Trabajador llegó al domicilio'
       when 'delivered' then 'Lavadora entregada'
@@ -254,6 +262,10 @@ export async function ensureRentalSchema(){
      summary:=case k
       when 'order_created' then 'Se registró el alquiler de '||r.customer_name||'.'
       when 'worker_accepted' then 'El trabajador aceptó el pedido de '||r.customer_name||'.'
+      when 'worker_assigned' then 'Se asignó un trabajador para entregar la lavadora a '||r.customer_name||'.'
+      when 'pickup_worker_assigned' then 'Se asignó un trabajador para recoger la lavadora de '||r.customer_name||'.'
+      when 'pickup_scheduled' then 'La recogida de la lavadora de '||r.customer_name||' quedó programada.'
+      when 'pickup_rescheduled' then 'Se actualizó la hora prevista de recogida de la lavadora de '||r.customer_name||'.'
       when 'worker_en_route' then 'La lavadora va en camino a '||r.customer_name||'.'
       when 'worker_arrived' then 'El trabajador llegó al domicilio de '||r.customer_name||'.'
       when 'delivered' then 'La lavadora fue entregada a '||r.customer_name||'.'
