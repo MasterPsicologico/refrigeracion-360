@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {apiUrl} from '../lib/api-url.js';
-import {WashingMachine,Plus,Truck,PackageCheck,Clock3,MapPin,Phone,CalendarDays,Search,X,Settings,CheckCircle2,AlertCircle,Pencil,Archive,CalendarClock,BookOpen,BellRing,Volume2} from 'lucide-react';
+import {WashingMachine,Plus,Truck,PackageCheck,Clock3,MapPin,Phone,CalendarDays,Search,X,Settings,CheckCircle2,AlertCircle,Pencil,Archive,CalendarClock,BookOpen,BellRing,Volume2,Users,ChevronRight} from 'lucide-react';
 import './RentalOperations.css';
 import RentalCustomerBook from './RentalCustomerBook.jsx';
 import RentalNotificationSettings from './RentalNotificationSettings.jsx';
