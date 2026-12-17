@@ -1,0 +1,69 @@
+import {db} from './db.js';
+
+const baseUrl=()=>String(process.env.APP_BASE_URL||process.env.VERCEL_PROJECT_PRODUCTION_URL&&'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL||'').replace(/\/$/,'');
+async function cancelRemote(id){
+ if(!id||!process.env.QSTASH_TOKEN)return;
+ try{await fetch('https://qstash.upstash.io/v2/messages/'+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+process.env.QSTASH_TOKEN}})}catch{}
+}
+async function publishJob(job){
+ const token=process.env.QSTASH_TOKEN,secret=process.env.RENTAL_JOBS_SECRET,url=baseUrl();
+ if(!token||!secret||!url)throw new Error('Faltan QSTASH_TOKEN, RENTAL_JOBS_SECRET o APP_BASE_URL para programar recordatorios individuales.');
+ const response=await fetch('https://qstash.upstash.io/v2/publish/'+encodeURIComponent(url+'/api/rental-notifications/jobs'),{
+  method:'POST',
+  headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','Upstash-Not-Before':String(Math.floor(new Date(job.run_at).getTime()/1000)),'Upstash-Forward-Authorization':'Bearer '+secret},
+  body:JSON.stringify({job_id:job.id})
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||'QStash no pudo programar el recordatorio.');
+ return data.messageId||data.message_id||null;
+}
+export async function syncRentalPickupReminders(orderId){
+ const sql=db();
+ const [order]=await sql`select id,organization_id,rental_business_id,status,pickup_at from rental_orders where id=${orderId}`;
+ if(!order)return {scheduled:0,cancelled:0};
+ const old=await sql`update rental_notification_jobs set status='cancelled',updated_at=now() where rental_order_id=${orderId} and status='scheduled' returning id,provider_schedule_id`;
+ for(const job of old)await cancelRemote(job.provider_schedule_id);
+ if(!['delivered','pickup_scheduled'].includes(order.status)||!order.pickup_at||new Date(order.pickup_at).getTime()<=Date.now())return {scheduled:0,cancelled:old.length};
+ const pickupAt=new Date(order.pickup_at),reminders=[{type:'pickup_reminder_15m',runAt:new Date(pickupAt.getTime()-15*60000)},{type:'pickup_due',runAt:pickupAt}].filter(x=>x.runAt.getTime()>Date.now());
+ let scheduled=0;
+ for(const reminder of reminders){
+  const dedupeKey=order.id+':'+reminder.type+':'+pickupAt.toISOString();
+  const [job]=await sql`insert into rental_notification_jobs(organization_id,rental_business_id,rental_order_id,job_type,run_at,dedupe_key,payload)
+   values(${order.organization_id},${order.rental_business_id},${order.id},${reminder.type},${reminder.runAt.toISOString()},${dedupeKey},${sql.json({pickup_at:pickupAt.toISOString()})})
+   on conflict(dedupe_key) do update set status='scheduled',run_at=excluded.run_at,updated_at=now() returning *`;
+  try{
+   const messageId=await publishJob(job);
+   await sql`update rental_notification_jobs set provider_schedule_id=${messageId},status='scheduled',updated_at=now() where id=${job.id}`;
+   scheduled++;
+  }catch(error){
+   await sql`update rental_notification_jobs set status='failed',last_error=${String(error.message).slice(0,500)},updated_at=now() where id=${job.id}`;
+  }
+ }
+ return {scheduled,cancelled:old.length};
+}
+export async function processRentalPickupReminder(jobId){
+ const sql=db();
+ const [job]=await sql`select * from rental_notification_jobs where id=${jobId} for update`;
+ if(!job||job.status!=='scheduled')return {ok:true,ignored:true};
+ const [order]=await sql`select * from rental_orders where id=${job.rental_order_id} and rental_business_id=${job.rental_business_id}`;
+ if(!order||!['delivered','pickup_scheduled'].includes(order.status)||!order.pickup_at){
+  await sql`update rental_notification_jobs set status='cancelled',updated_at=now() where id=${job.id}`;
+  return {ok:true,ignored:true};
+ }
+ const expected=job.job_type==='pickup_reminder_15m'?new Date(new Date(order.pickup_at).getTime()-15*60000):new Date(order.pickup_at);
+ if(Math.abs(expected.getTime()-new Date(job.run_at).getTime())>60000){
+  await sql`update rental_notification_jobs set status='cancelled',updated_at=now() where id=${job.id}`;
+  return {ok:true,ignored:true,reason:'pickup_time_changed'};
+ }
+ const eventType=job.job_type==='pickup_reminder_15m'?'pickup_reminder_15m':'pickup_reminder_due';
+ await sql.begin(async tx=>{
+  const [locked]=await tx`select id from rental_notification_jobs where id=${job.id} and status='scheduled' for update`;
+  if(!locked)return;
+  await tx`update rental_notification_jobs set status='sent',updated_at=now() where id=${job.id}`;
+  if(job.job_type==='pickup_reminder_15m')await tx`update rental_orders set pickup_reminder_15m_sent_at=now(),updated_at=now() where id=${order.id}`;
+  else await tx`update rental_orders set pickup_reminder_due_sent_at=now(),updated_at=now() where id=${order.id}`;
+  await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,event_type,from_status,to_status,details)
+   values(${order.organization_id},${order.rental_business_id},${order.id},${eventType},${order.status},${order.status},${tx.json({pickup_at:order.pickup_at,scheduled_job_id:job.id})})`;
+ });
+ return {ok:true,event:eventType};
+}
