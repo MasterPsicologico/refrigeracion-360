@@ -16,7 +16,7 @@ export default handler(async(req,res)=>{
   const machines=canManage
    ?await sql`select m.*,(select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at desc),'[]'::json) from rental_machine_events e where e.machine_id=m.id and e.rental_business_id=m.rental_business_id) as history from rental_machines m where m.organization_id=${business.organization_id} and m.rental_business_id=${businessId} and m.archived_at is null order by m.asset_code`
    :await sql`select * from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null and id in (select machine_id from rental_orders where rental_business_id=${businessId} and (delivery_worker_id=${user.id} or pickup_worker_id=${user.id})) order by asset_code`;
-  const orders=canManage
+  let orders=canManage
    ?await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,
      (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
       from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
@@ -30,6 +30,9 @@ export default handler(async(req,res)=>{
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id
      where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId}
       and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) order by r.created_at desc limit 250`;
+  const reminderAcks=await sql`select rental_order_id,reminder_type from rental_order_reminder_acknowledgements where rental_business_id=${businessId} and user_id=${user.id}`;
+  const ackSet=new Set(reminderAcks.map(x=>x.rental_order_id+':'+x.reminder_type));
+  orders=orders.map(order=>({...order,pickup_reminder_10m_acknowledged_by_me:ackSet.has(order.id+':10m'),pickup_reminder_due_acknowledged_by_me:ackSet.has(order.id+':due')}));
   const workers=await sql`select u.id,u.full_name,u.username,m.role as business_role
    from rental_business_members m join users u on u.id=m.user_id
    where m.rental_business_id=${businessId} and m.active=true and u.active=true and (${canManage} or u.id=${user.id}) order by u.full_name`;
@@ -135,7 +138,7 @@ export default handler(async(req,res)=>{
    if(!canManage&&current.delivery_worker_id!==user.id&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'No tienes permiso para confirmar este recordatorio.'});
    const kind=body.reminder_type==='due'?'due':'10m';
    if(current.status!=='delivered')return res.status(409).json({error:'Este alquiler ya no está activo.'});
-   const [order]=await sql`update rental_orders set pickup_reminder_10m_acknowledged_at=case when ${kind}='10m' then coalesce(pickup_reminder_10m_acknowledged_at,now()) else pickup_reminder_10m_acknowledged_at end,pickup_reminder_due_acknowledged_at=case when ${kind}='due' then coalesce(pickup_reminder_due_acknowledged_at,now()) else pickup_reminder_due_acknowledged_at end,updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+   const [order]=await sql`insert into rental_order_reminder_acknowledgements(organization_id,rental_business_id,rental_order_id,user_id,reminder_type) values(${business.organization_id},${businessId},${id},${user.id},${kind}) on conflict(rental_order_id,user_id,reminder_type) do update set acknowledged_at=now() returning *`;
    await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'pickup_reminder_acknowledged',${current.status},${current.status},${sql.json({reminder_type:kind})})`;
    return res.status(200).json({order});
   }
