@@ -38,6 +38,11 @@ export default handler(async(req,res)=>{
     from service_orders where organization_id=${me.organization_id} and assigned_to=${order.assigned_to}
       and id<>${orderId} and scheduled_at>=${start} and scheduled_at<${end}
       and status not in ('Cancelada','Cancelado','Completada','Finalizada')`;
+  const pending=await sql`select
+    coalesce(p.proposed_start_at,(p.proposed_date::date+split_part(p.time_window,'-',1)::time) at time zone ${TIME_ZONE}) as starts_at,
+    coalesce(p.proposed_end_at,(p.proposed_date::date+split_part(p.time_window,'-',2)::time) at time zone ${TIME_ZONE}) as ends_at
+   from appointment_proposals p where p.organization_id=${me.organization_id} and p.order_id<>${orderId}
+    and p.proposed_date=${date} and p.state in ('waiting_customer','waiting_technician','confirmed')`;
   const now=await sql`select now() as value`;
   const slots=[];
   for(const h of hours){

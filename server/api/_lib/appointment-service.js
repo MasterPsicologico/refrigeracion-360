@@ -1,4 +1,4 @@
-const WINDOWS = new Set(['08:00-12:00','12:00-16:00','16:00-19:00']);
+const parseTimeWindow=value=>{const match=/^([01]\\d|2[0-3]):([0-5]\\d)-([01]\\d|2[0-3]):([0-5]\\d)$/.exec(String(value||''));if(!match)return null;const start=Number(match[1])*60+Number(match[2]),end=Number(match[3])*60+Number(match[4]);if(end<=start)return null;return {startTime:match[1]+':'+match[2],endTime:match[3]+':'+match[4],durationMinutes:end-start}};
 export const isValidAppointmentDate = value => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
   const d = new Date(String(value) + 'T00:00:00.000Z');
@@ -16,17 +16,28 @@ export async function queueAppointmentNotice(tx, { organizationId, orderId, conv
 
 export async function proposeAppointment(tx, { organizationId, orderId, actor, date, timeWindow, userId = null, conversationId = null }) {
   if (!['technician','admin','customer'].includes(actor)) throw Object.assign(new Error('Actor de programación inválido.'),{status:400});
-  if (!isValidAppointmentDate(date) || new Date(date+'T00:00:00Z').getTime() < new Date(new Date().toISOString().slice(0,10)+'T00:00:00Z').getTime() || !WINDOWS.has(timeWindow)) throw Object.assign(new Error('Fecha o franja horaria inválida.'),{status:400});
+  const window=parseTimeWindow(timeWindow);\n  if (!isValidAppointmentDate(date) || new Date(date+'T00:00:00Z').getTime() < new Date(new Date().toISOString().slice(0,10)+'T00:00:00Z').getTime() || !window) throw Object.assign(new Error('Fecha u horario inválido.'),{status:400});
   const [order] = await tx`select id,phone,customer_name,assigned_to from service_orders where id=${orderId} and organization_id=${organizationId} for update`;
   if (!order) throw Object.assign(new Error('Orden no encontrada.'),{status:404});
-  if (actor === 'technician' && !order.assigned_to) throw Object.assign(new Error('La orden debe estar asignada antes de proponer una cita.'),{status:409});
+  if (!order.assigned_to) throw Object.assign(new Error('Asigna un técnico antes de proponer una cita.'),{status:409});
+  await tx`select id from users where id=${order.assigned_to} and organization_id=${organizationId} for update`;
+  const weekday=new Date(date+'T12:00:00Z').getUTCDay();
+  const [working]=await tx`select exists(select 1 from technician_working_hours where organization_id=${organizationId} and user_id=${order.assigned_to} and weekday=${weekday} and active=true and start_time<=${window.startTime}::time and end_time>=${window.endTime}::time) as allowed`;
+  if(!working?.allowed)throw Object.assign(new Error('El horario seleccionado está fuera de la jornada laboral del técnico.'),{status:409});
+  const [range]=await tx`select (${date}::date+${window.startTime}::time) at time zone 'America/Bogota' as starts_at,(${date}::date+${window.endTime}::time) at time zone 'America/Bogota' as ends_at`;
+  if(new Date(range.starts_at).getTime()<=Date.now())throw Object.assign(new Error('No puedes proponer una hora que ya pasó.'),{status:409});
+  const [conflict]=await tx`select
+   exists(select 1 from technician_schedule_blocks b where b.organization_id=${organizationId} and b.user_id=${order.assigned_to} and b.starts_at<${range.ends_at} and b.ends_at>${range.starts_at}) or
+   exists(select 1 from service_orders s where s.organization_id=${organizationId} and s.assigned_to=${order.assigned_to} and s.id<>${orderId} and s.scheduled_at<${range.ends_at} and s.scheduled_at+(${window.durationMinutes}::text||' minutes')::interval>${range.starts_at} and s.status not in ('Cancelada','Cancelado','Completada','Finalizada')) or
+   exists(select 1 from appointment_proposals p where p.organization_id=${organizationId} and p.order_id<>${orderId} and p.state in ('waiting_customer','waiting_technician','confirmed') and coalesce(p.proposed_start_at,(p.proposed_date::date+split_part(p.time_window,'-',1)::time) at time zone 'America/Bogota')<${range.ends_at} and coalesce(p.proposed_end_at,(p.proposed_date::date+split_part(p.time_window,'-',2)::time) at time zone 'America/Bogota')>${range.starts_at}) as occupied`;
+  if(conflict?.occupied)throw Object.assign(new Error('Ese horario acaba de ocuparse. Actualiza la disponibilidad y selecciona otro.'),{status:409});
   await tx`update appointment_proposals set state='superseded',updated_at=now() where organization_id=${organizationId} and order_id=${orderId} and state in ('waiting_customer','waiting_technician')`;
   const expiresAt = new Date(Date.now() + 48*60*60*1000);
   const state = actor === 'customer' ? 'waiting_technician' : 'waiting_customer';
   const [proposal] = await tx`
-    insert into appointment_proposals(organization_id,order_id,proposed_by,proposed_date,time_window,state,
+    insert into appointment_proposals(organization_id,order_id,proposed_by,proposed_date,time_window,proposed_start_at,proposed_end_at,timezone,state,
       customer_accepted_at,technician_accepted_at,expires_at,created_by)
-    values(${organizationId},${orderId},${actor},${date},${timeWindow},${state},
+    values(${organizationId},${orderId},${actor},${date},${timeWindow},${range.starts_at},${range.ends_at},'America/Bogota',${state},
       ${actor==='customer'?new Date():null},${actor==='technician'?new Date():null},${expiresAt},${userId})
     returning *
   `;
@@ -70,7 +81,7 @@ export async function respondAppointment(tx, { organizationId, orderId = null, p
     customer_accepted_at=${customerAccepted},technician_accepted_at=${technicianAccepted},
     responded_at=now(),updated_at=now() where id=${proposal.id}`;
   if (confirmed) {
-    await tx`update service_orders set scheduled_at=(${proposal.proposed_date}::date + ${proposal.time_window.split('-')[0]}::time),updated_at=now()
+    await tx`update service_orders set scheduled_at=coalesce(${proposal.proposed_start_at},(${proposal.proposed_date}::date + ${proposal.time_window.split('-')[0]}::time) at time zone 'America/Bogota'),updated_at=now()
       where id=${proposal.order_id} and organization_id=${organizationId}`;
   }
   await tx`insert into order_history(order_id,changed_by,status,event_type,details)
