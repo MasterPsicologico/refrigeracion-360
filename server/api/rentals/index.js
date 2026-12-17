@@ -124,7 +124,22 @@ export default handler(async(req,res)=>{
   const pickup=['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id===user.id;
   if(!delivery&&!pickup)return res.status(403).json({error:'Solo puedes actualizar las entregas o recogidas que te asignaron en esta empresa.'});
  }
- if(action==='adjust_hours'){
+   if(action==='acknowledge_worker_acceptance'){
+   if(!canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede confirmar la aceptación.'});
+   if(current.status!=='confirmed')return res.status(409).json({error:'El trabajador todavía no ha aceptado este pedido.'});
+   const [order]=await sql`update rental_orders set manager_acknowledged_at=coalesce(manager_acknowledged_at,now()),updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status) values(${business.organization_id},${businessId},${id},${user.id},'manager_acknowledged_worker_acceptance',${current.status},${current.status})`;
+   return res.status(200).json({order});
+  }
+  if(action==='acknowledge_pickup_reminder'){
+   if(!canManage&&current.delivery_worker_id!==user.id&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'No tienes permiso para confirmar este recordatorio.'});
+   const kind=body.reminder_type==='due'?'due':'10m';
+   if(current.status!=='delivered')return res.status(409).json({error:'Este alquiler ya no está activo.'});
+   const [order]=await sql`update rental_orders set pickup_reminder_10m_acknowledged_at=case when ${kind}='10m' then coalesce(pickup_reminder_10m_acknowledged_at,now()) else pickup_reminder_10m_acknowledged_at end,pickup_reminder_due_acknowledged_at=case when ${kind}='due' then coalesce(pickup_reminder_due_acknowledged_at,now()) else pickup_reminder_due_acknowledged_at end,updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'pickup_reminder_acknowledged',${current.status},${current.status},${sql.json({reminder_type:kind})})`;
+   return res.status(200).json({order});
+  }
+if(action==='adjust_hours'){
   if(!canManage)return res.status(403).json({error:'Solo un administrador puede modificar la duración del alquiler.'});
   const hours=Number(body.hours);
   const [settings]=await sql`select hourly_rate,minimum_hours from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
