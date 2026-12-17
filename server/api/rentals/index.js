@@ -75,7 +75,7 @@ const rentalHandler=handler(async(req,res)=>{
   }
   const [settings]=await sql`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
   let order;try{order=validateRentalOrder(body,settings||{})}catch(e){return res.status(400).json({error:e.message})}
-  if(body.whatsapp_opt_in===true&&!/^\\+[1-9]\\d{9,14}$/.test(String(order.phone||'').replace(/[\\s()-]/g,'')))return res.status(400).json({error:'Para autorizar WhatsApp, registra el número con código de país, por ejemplo +573001234567.'});
+  if(body.whatsapp_opt_in===true&&!/^\+[1-9]\d{9,14}$/.test(String(order.phone||'').replace(/[\s()-]/g,'')))return res.status(400).json({error:'Para autorizar WhatsApp, registra el número con código de país, por ejemplo +573001234567.'});
   if(!settings)return res.status(409).json({error:'La empresa aún no tiene configuradas sus tarifas.'});
   if(order.hours<Number(settings.minimum_hours))return res.status(400).json({error:'El alquiler mínimo es de '+settings.minimum_hours+' horas.'});
   const created=await sql.begin(async tx=>{
