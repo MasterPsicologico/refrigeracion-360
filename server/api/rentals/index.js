@@ -73,6 +73,7 @@ export default handler(async(req,res)=>{
   }
   const [settings]=await sql`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
   let order;try{order=validateRentalOrder(body,settings||{})}catch(e){return res.status(400).json({error:e.message})}
+  if(body.whatsapp_opt_in===true&&!/^\\+[1-9]\\d{9,14}$/.test(String(order.phone||'').replace(/[\\s()-]/g,'')))return res.status(400).json({error:'Para autorizar WhatsApp, registra el número con código de país, por ejemplo +573001234567.'});
   if(!settings)return res.status(409).json({error:'La empresa aún no tiene configuradas sus tarifas.'});
   if(order.hours<Number(settings.minimum_hours))return res.status(400).json({error:'El alquiler mínimo es de '+settings.minimum_hours+' horas.'});
   const created=await sql.begin(async tx=>{
@@ -84,6 +85,8 @@ export default handler(async(req,res)=>{
      on conflict(rental_business_id,phone) do update set full_name=case when excluded.full_name='Cliente pendiente' then rental_customers.full_name else excluded.full_name end,
       address=case when excluded.address='' then rental_customers.address else excluded.address end,
       city=case when excluded.city='' then rental_customers.city else excluded.city end,
+      whatsapp_opt_in=rental_customers.whatsapp_opt_in or ${Boolean(body.whatsapp_opt_in)},
+      whatsapp_consent_at=case when rental_customers.whatsapp_opt_in or ${Boolean(body.whatsapp_opt_in)} then coalesce(rental_customers.whatsapp_consent_at,now()) else null end,
       first_rental_at=coalesce(rental_customers.first_rental_at,now()),last_rental_at=now(),rental_count=rental_customers.rental_count+1,updated_at=now()
      returning id`;
     customerId=customer.id;
