@@ -104,7 +104,7 @@ test('appointment proposals accept precise time slots, validate technician hours
  assert.match(service,/for update/);
  assert.match(service,/proposed_start_at/);
  assert.match(availability,/appointment_proposals/);
- assert.match(availability,/proposed\.some/);
+ assert.match(availability,/pending\.some/);
 });
 
 test('el selector de citas usa el reloj nativo del móvil y solo ofrece horarios libres',async()=>{
