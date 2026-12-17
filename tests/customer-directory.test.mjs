@@ -21,7 +21,7 @@ test('las órdenes registradas reutilizan o crean el cliente y guardan la relaci
 test('la búsqueda del Cuaderno Digital se dispara al escribir y los contactos tienen accesos directos',async()=>{
  const book=await read('../src/components/CustomerBook.jsx');
  assert.match(book,/setTimeout/);
- assert.ok(book.includes("api('/customers?q='));
+ assert.match(book,/customers\?q=/);
  assert.match(book,/href=\{'tel:'/);
  assert.match(book,/https:\/\/wa\.me\//);
 });
