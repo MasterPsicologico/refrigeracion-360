@@ -97,8 +97,8 @@ export default handler(async(req,res)=>{
       where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,
      u.full_name asc
     limit 1 for update of bm`;
-   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,amount,delivery_fee,start_at,notes,created_by,delivery_worker_id)
-    values(${business.organization_id},${businessId},${customerId},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.amount},${settings.delivery_fee},null,${order.notes},${user.id},${assignedWorker?.id||null}) returning *`;
+   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,amount,delivery_fee,start_at,notes,created_by,delivery_worker_id,duration_mode)
+    values(${business.organization_id},${businessId},${customerId},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.amount},${settings.delivery_fee},null,${order.notes},${user.id},${assignedWorker?.id||null},${order.duration_mode}) returning *`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,to_status,details)
     values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'created',${createdOrder.status},${tx.json({hours:order.hours,amount:order.amount,source:'private',delivery_worker_id:assignedWorker?.id||null})})`;
    if(assignedWorker)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
@@ -200,9 +200,19 @@ export default handler(async(req,res)=>{
   if(['dispatch','arrive','deliver'].includes(action)&&!locked.delivery_worker_id)throw Object.assign(new Error('Asigna un trabajador de entrega antes de avanzar.'),{status:409});
   if(['dispatch','arrive','deliver'].includes(action)&&!locked.machine_id)throw Object.assign(new Error('Asigna una lavadora antes de programar la entrega.'),{status:409});
   if(['dispatch_pickup','arrive_pickup','collect'].includes(action)&&!locked.pickup_worker_id)throw Object.assign(new Error('Asigna un trabajador para la recogida.'),{status:409});
+  const [rentalSettings]=action==='collect'&&locked.duration_mode==='open_ended'
+   ?await tx`select hourly_rate,minimum_hours from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`
+   :[null];
+  const minimumHours=Math.max(4,Number(rentalSettings?.minimum_hours)||4),hourlyRate=Number(rentalSettings?.hourly_rate)||3000;
   const [order]=await tx`update rental_orders set status=${next},
    delivered_at=case when ${next}='delivered' then now() else delivered_at end,
    pickup_at=case when ${next}='delivered' then now()+(${locked.hours}::text||' hours')::interval when ${next}='pickup_scheduled' then ${pickupAt} else pickup_at end,
+   hours=case when ${next}='collected' and ${locked.duration_mode}='open_ended'
+    then greatest(${minimumHours},least(720,ceil(extract(epoch from (now()-coalesce(delivered_at,now())))/3600.0)::int))
+    else hours end,
+   amount=case when ${next}='collected' and ${locked.duration_mode}='open_ended'
+    then ${hourlyRate}*greatest(${minimumHours},least(720,ceil(extract(epoch from (now()-coalesce(delivered_at,now())))/3600.0)::int))
+    else amount end,
    collected_at=case when ${next}='collected' then now() else collected_at end,updated_at=now()
    where id=${id} and status=${locked.status} returning *`;
   if(!order)throw Object.assign(new Error('El pedido cambió mientras se actualizaba. Vuelve a cargarlo.'),{status:409});
@@ -229,8 +239,8 @@ export default handler(async(req,res)=>{
    await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},${action},${from},${to},${tx.json({hours:locked.hours})})`;
   }
-  await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status)
-   values(${business.organization_id},${businessId},${id},${user.id},${action},${locked.status},${next})`;
+  await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+   values(${business.organization_id},${businessId},${id},${user.id},${action},${locked.status},${next},${tx.json(action==='collect'&&locked.duration_mode==='open_ended'?{duration_mode:'open_ended',delivered_at:locked.delivered_at,collected_at:order.collected_at,billed_hours:order.hours,hourly_rate:hourlyRate,final_amount:order.amount,calculation:'ceil(real_elapsed_hours), minimum_hours enforced'}:{})})`;
   return order;
  });
  return res.status(200).json({order:updated});
