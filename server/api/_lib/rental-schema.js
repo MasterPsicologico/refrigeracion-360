@@ -80,7 +80,7 @@ export async function ensureRentalSchema(){
     await tx`alter table rental_orders drop constraint if exists rental_orders_status_check`
     await tx`alter table rental_orders add constraint rental_orders_status_check check(status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available','cancelled'))`
     await tx`alter table rental_orders add column if not exists manager_acknowledged_at timestamptz`
-    await tx`alter table rental_orders add column if not exists pickup_reminder_10m_sent_at timestamptz`
+    await tx`alter table rental_orders add column if not exists pickup_reminder_15m_sent_at timestamptz`
     await tx`alter table rental_orders add column if not exists pickup_reminder_due_sent_at timestamptz`
     await tx`alter table rental_orders add column if not exists pickup_reminder_10m_acknowledged_at timestamptz`
     await tx`alter table rental_orders add column if not exists pickup_reminder_due_acknowledged_at timestamptz`
@@ -152,8 +152,10 @@ export async function ensureRentalSchema(){
    await tx`create index if not exists rental_machines_org_status on rental_machines(organization_id,rental_business_id,status,asset_code)`;
    await tx`create index if not exists rental_orders_org_recent on rental_orders(organization_id,rental_business_id,created_at desc)`;
    await tx`create index if not exists rental_orders_org_status on rental_orders(organization_id,rental_business_id,status,created_at desc)`;
-    await tx`create table if not exists rental_order_reminder_acknowledgements(organization_id uuid not null references organizations(id) on delete cascade,rental_business_id uuid not null references rental_businesses(id) on delete cascade,rental_order_id uuid not null references rental_orders(id) on delete cascade,user_id uuid not null references users(id) on delete cascade,reminder_type text not null check(reminder_type in ('10m','due')),acknowledged_at timestamptz not null default now(),primary key(rental_order_id,user_id,reminder_type))`;
+    await tx`create table if not exists rental_order_reminder_acknowledgements(organization_id uuid not null references organizations(id) on delete cascade,rental_business_id uuid not null references rental_businesses(id) on delete cascade,rental_order_id uuid not null references rental_orders(id) on delete cascade,user_id uuid not null references users(id) on delete cascade,reminder_type text not null check(reminder_type in ('15m','due')),acknowledged_at timestamptz not null default now(),primary key(rental_order_id,user_id,reminder_type))`;
     await tx`create index if not exists rental_reminder_ack_user on rental_order_reminder_acknowledgements(rental_business_id,user_id,rental_order_id)`;
+    await tx`alter table rental_order_reminder_acknowledgements drop constraint if exists rental_order_reminder_acknowledgements_reminder_type_check`;
+    await tx`alter table rental_order_reminder_acknowledgements add constraint rental_order_reminder_acknowledgements_reminder_type_check check(reminder_type in ('15m','due'))`;
    await tx`create index if not exists rental_order_events_business on rental_order_events(rental_business_id,rental_order_id,created_at)`;
    await tx`create table if not exists rental_notification_preferences(
     user_id uuid not null references users(id) on delete cascade,
@@ -214,6 +216,7 @@ export async function ensureRentalSchema(){
     updated_at timestamptz not null default now()
    )`;
    await tx`create index if not exists rental_notification_jobs_due on rental_notification_jobs(run_at) where status='scheduled'`;
+   await tx`alter table rental_notification_jobs add column if not exists last_error text`;
    await tx`create unique index if not exists rental_notification_customer_dedupe on rental_notification_outbox(rental_business_id,rental_order_id,event_key,channel) where recipient_user_id is null`;
    await tx`create or replace function r360_queue_rental_event_notices() returns trigger language plpgsql as $
     declare r record; k text; headline text; summary text;
@@ -228,6 +231,8 @@ export async function ensureRentalSchema(){
       when 'arrive_pickup' then 'pickup_arrived'
       when 'collect' then 'collected'
       when 'payment_received' then 'payment_received'
+      when 'pickup_reminder_15m' then 'pickup_reminder_15m'
+      when 'pickup_reminder_due' then 'pickup_due'
       else null end;
      if k is null then return new; end if;
      select o.*,b.name as business_name into r
@@ -243,6 +248,8 @@ export async function ensureRentalSchema(){
       when 'pickup_en_route' then 'Recogida en camino'
       when 'pickup_arrived' then 'Llegada para recoger'
       when 'collected' then 'Lavadora recogida'
+      when 'pickup_reminder_15m' then 'Faltan 15 minutos para recoger'
+      when 'pickup_reminder_due' then 'Llegó la hora de recogida'
       else 'Pago recibido' end;
      summary:=case k
       when 'order_created' then 'Se registró el alquiler de '||r.customer_name||'.'
@@ -253,6 +260,8 @@ export async function ensureRentalSchema(){
       when 'pickup_en_route' then 'El trabajador va a recoger la lavadora de '||r.customer_name||'.'
       when 'pickup_arrived' then 'El trabajador llegó para recoger la lavadora de '||r.customer_name||'.'
       when 'collected' then 'La lavadora de '||r.customer_name||' ya fue recogida.'
+      when 'pickup_reminder_15m' then 'Faltan 15 minutos para recoger la lavadora de '||r.customer_name||'.'
+      when 'pickup_reminder_due' then 'Llegó la hora de recoger la lavadora de '||r.customer_name||'.'
       else 'Se registró un pago para el alquiler de '||r.customer_name||'.' end;
      insert into rental_notification_outbox(organization_id,rental_business_id,rental_order_id,event_id,recipient_user_id,recipient_phone,channel,event_key,payload)
      select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,u.id,u.whatsapp_phone_e164,'push',
