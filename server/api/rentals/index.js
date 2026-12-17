@@ -4,7 +4,8 @@ import {ensureRentalSchema} from '../_lib/rental-schema.js';
 import {handler,requireUser,only} from '../_lib/auth.js';
 import {rentalBusinessAccess} from '../_lib/rental-access.js';
 import {validateRentalOrder,cleanText,nextRentalStatus} from '../_lib/rental-domain.js';
-export default handler(async(req,res)=>{
+import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-service.js';
+const rentalHandler=handler(async(req,res)=>{
  if(!['GET','POST','PATCH'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'})}
  await ensureSchema();await ensureRentalSchema();
  const user=await requireUser(req),sql=db();
@@ -265,3 +266,10 @@ if(action==='adjust_hours'){
  });
  return res.status(200).json({order:updated});
 });
+export default async function(req,res){
+ await rentalHandler(req,res);
+ if(['POST','PATCH'].includes(req.method)&&Number(res.statusCode||200)<400){
+  try{await ensureSchema();await ensureRentalSchema();await dispatchRentalNotificationOutbox(db(),{limit:40})}
+  catch(error){console.error('rental notification dispatch:',error)}
+ }
+}
