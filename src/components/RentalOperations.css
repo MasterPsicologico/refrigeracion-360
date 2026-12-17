@@ -188,3 +188,144 @@
 .rental-notification-success button{float:right;border:0;background:transparent;color:inherit}
 .rental-notification-refresh{margin:0 14px 14px;background:#e2e8f0;color:#334155}
 @media(max-width:600px){.rental-notification-settings>summary{align-items:flex-start;flex-direction:column}.rental-notification-settings>summary small{text-align:left}.rental-notification-panel{margin:0 9px 10px;padding:12px}}
+
+
+/* Premium operations dashboard refresh */
+.app.rentals-fullscreen{background:#eef7fb}
+.app.rentals-fullscreen .main{padding:0 0 104px;background:#eef7fb}
+.rental-admin{width:min(100%,1120px);max-width:1120px;margin:0 auto;padding:0 clamp(12px,2.8vw,26px) 24px;gap:14px;color:#142f43}
+.rental-admin-hero{display:grid;grid-template-columns:1fr auto;gap:12px 18px;min-height:0;margin:0 -1px;padding:16px clamp(15px,3vw,28px) 18px;border-radius:0 0 22px 22px;background:linear-gradient(112deg,#087f88 0%,#086b78 58%,#0d9b9b 100%);color:#fff;box-shadow:0 12px 30px #0b58651c}
+.rental-admin-brand{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:48px}
+.rental-admin-brandmark{width:42px;height:42px;display:grid;place-items:center;border:1px solid #ffffff70;border-radius:50%;color:#fff}
+.rental-admin-brandmark svg{width:27px;height:27px}
+.rental-admin-brandname{display:grid;line-height:1}
+.rental-admin-brandname b{font-size:15px;font-weight:850}
+.rental-admin-brandname strong{font-size:21px;color:#54e5e0}
+.rental-admin-brand>i{width:1px;height:34px;margin:0 8px 0 12px;background:#ffffff75}
+.rental-admin-brand .rental-live-status{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #ffffff52;border-radius:24px;background:#ffffff12;color:#e9ffff;font-size:12px;font-weight:700}
+.rental-live-status em{width:9px;height:9px;border-radius:50%;background:#a9c5c9}
+.rental-live-status.is-live em{background:#25d366;box-shadow:0 0 0 4px #25d36628}
+.rental-admin-business{grid-column:1/-1;display:flex;align-items:center;gap:13px;color:#fff}
+.rental-admin-business .rental-admin-icon{width:48px;height:48px;display:grid;place-items:center;flex:0 0 auto;border-radius:15px;background:#ffffff20;color:#fff}
+.rental-admin-business-copy{min-width:0;flex:1}
+.rental-admin-business-copy>span{font-size:10px;font-weight:850;letter-spacing:.14em;color:#b8f6f0}
+.rental-admin-business-copy h2{margin:3px 0 4px;font:850 clamp(20px,4vw,27px) Manrope,system-ui;line-height:1.1;color:#fff}
+.rental-admin-business-copy p{display:flex;align-items:center;gap:4px;margin:0;font-size:12px;color:#d6f3f2}
+.rental-admin-date{display:flex;align-items:center;gap:7px;flex:0 0 auto;padding:9px 12px;border:1px solid #ffffff44;border-radius:24px;background:#ffffff18;font-size:12px;font-weight:750;white-space:nowrap}
+.rental-business-tools{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.rental-business-tools select{min-width:150px;max-width:220px;padding:9px 11px;border:1px solid #ffffff70;border-radius:10px;background:#ffffff;color:#164b53}
+.rental-business-tools .rental-secondary{border-color:#ffffff65;background:#ffffff16;color:#fff}
+.rental-admin-settings{order:1;margin:0;border-color:#dce9ed;border-radius:14px;box-shadow:0 3px 12px #163e4a08}
+.rental-admin-settings>summary{padding:11px 14px}
+.rental-admin-settings[open]>.rental-join-card,.rental-admin-settings[open]>.rental-business-meta,.rental-admin-settings[open]>.rental-members{margin:10px 14px}
+.rental-stats{order:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+.rental-stats article{position:relative;display:grid;justify-items:center;gap:7px;min-width:0;min-height:148px;padding:14px 9px 17px;border:1px solid #e2edf1;border-radius:20px;background:#fff;box-shadow:0 7px 20px #1d4d5b12;text-align:center;overflow:hidden}
+.rental-stat-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;color:#fff;background:linear-gradient(145deg,#0c9e9d,#087b84)}
+.rental-stat-icon svg{width:29px;height:29px;stroke-width:2.4}
+.rental-stat-icon.aqua{background:linear-gradient(145deg,#39c6cf,#1397a8)}
+.rental-stat-icon.green{background:linear-gradient(145deg,#51ce72,#20a94e)}
+.rental-stats article small{max-width:100%;font-size:clamp(10px,1.4vw,13px);font-weight:750;line-height:1.25;color:#344e60}
+.rental-stats article>b{font:850 clamp(25px,4vw,38px) Manrope,system-ui;line-height:1.05;color:#102f42;overflow-wrap:anywhere}
+.rental-stats article>b em{font-style:normal;font-size:.62em;color:#637b86}
+.rental-stats article>i{width:64%;height:6px;margin-top:3px;border-radius:9px;background:linear-gradient(90deg,#7ee2cb,#1bb99f)}
+.rental-stats article:nth-child(2)>i{background:linear-gradient(90deg,#10b99b var(--inventory-fill,0%),#e3edf0 var(--inventory-fill,0%))}
+.rental-toolbar{order:3;display:grid;grid-template-columns:1fr;gap:12px;margin:0}
+.rental-search{display:flex;align-items:center;gap:11px;min-height:58px;padding:0 17px;border:1px solid #dce9ed;border-radius:17px;background:#fff;box-shadow:0 4px 12px #153e4b0c;color:#526c7c}
+.rental-search svg{width:24px;height:24px;flex:0 0 auto}
+.rental-search input{min-width:0;flex:1;padding:15px 0;border:0!important;outline:0;background:transparent!important;font:500 14px Manrope,system-ui;color:#19384c}
+.rental-quick-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.rental-ledger-shortcut,.rental-tools-menu>summary{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0;min-height:66px;padding:10px 14px;border:1px solid #d5e9e7;border-radius:16px;background:#e5f7f4;color:#087c7e;box-shadow:0 4px 12px #153e4b0b;text-align:left}
+.rental-ledger-shortcut>span,.rental-tools-menu>summary>span{display:grid;gap:2px;flex:1;color:#17475a}
+.rental-ledger-shortcut b,.rental-tools-menu>summary b{font-size:14px}
+.rental-ledger-shortcut small,.rental-tools-menu>summary small{font-size:10px;font-weight:550;color:#627b83}
+.rental-tools-menu>summary{list-style:none}
+.rental-tools-menu>summary::-webkit-details-marker{display:none}
+.rental-tools-menu>summary:after{display:none}
+.rental-tools-menu>div{top:calc(100% + 7px);min-width:220px;border-color:#dce9ed;border-radius:13px;box-shadow:0 14px 32px #183e4c20}
+.rental-new-order{display:flex!important;align-items:center;justify-content:center;gap:13px;width:100%;min-height:66px!important;border:0!important;border-radius:17px!important;background:linear-gradient(100deg,#079b98,#087d84)!important;color:#fff!important;box-shadow:0 9px 22px #087f8428!important;font:850 21px Manrope,system-ui!important;letter-spacing:.01em}
+.rental-admin-grid{order:4;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,.85fr);gap:14px;margin:0}
+.rental-orders,.rental-inventory{min-width:0;padding:16px;border:1px solid #e1edf0;border-radius:20px;background:#fff;box-shadow:0 6px 18px #173d4a0c}
+.rental-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+.rental-section-head h3{margin:0;font:850 20px Manrope,system-ui;color:#102d43}
+.rental-section-head small{display:block;margin-top:3px;color:#748996;font-size:11px}
+.rental-section-head>b{display:grid;place-items:center;min-width:36px;height:36px;padding:0 9px;border-radius:50%;background:#c9f5eb;color:#087c77;font-size:15px}
+.rental-order-card{position:relative;display:grid;gap:11px;width:100%;margin:0 0 12px;padding:14px;border:1px solid #e3edf0;border-radius:18px;background:#fff;box-shadow:0 5px 15px #1b43500e;color:#17384c;text-align:left;cursor:pointer}
+.rental-order-card:hover,.rental-order-card.selected{border-color:#9bd9d2;box-shadow:0 7px 18px #0d827b16}
+.rental-order-top{display:flex;align-items:center;gap:10px;min-width:0}
+.rental-customer-avatar{width:48px;height:48px;display:grid;place-items:center;flex:0 0 auto;border-radius:50%;background:linear-gradient(145deg,#45a9ed,#247bc4);color:#fff}
+.rental-order-client{display:grid;gap:4px;flex:1;min-width:0}
+.rental-order-client>b{font:850 17px Manrope,system-ui;color:#122e45}
+.rental-order-client small{display:flex;align-items:center;gap:5px;min-width:0;color:#637b89;font-size:12px}
+.rental-state{max-width:42%;padding:8px 11px;border-radius:20px;font-size:11px;font-weight:800;line-height:1.15;text-align:center}
+.rental-state.received{background:#fff2d8;color:#95600a}
+.rental-state.confirmed,.rental-state.washer_assigned,.rental-state.preparing{background:#dff6ed;color:#14744c}
+.rental-state.worker_en_route,.rental-state.pickup_en_route{background:#dff2ff;color:#126da9}
+.rental-state.worker_arrived,.rental-state.pickup_arrived{background:#e9e4ff;color:#6046a5}
+.rental-state.delivered,.rental-state.pickup_scheduled,.rental-state.pickup_worker_assigned{background:#d8f7ef;color:#087d71}
+.rental-state.collected,.rental-state.inspected{background:#e9eef2;color:#526b7b}
+.rental-state.cancelled{background:#ffe5e5;color:#ae3434}
+.rental-order-meta{display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr);align-items:center;gap:11px;padding:10px 0;border-top:1px solid #e9eff1}
+.rental-order-meta>span{display:flex;align-items:center;gap:8px;min-width:0;color:#4d6878;font-size:12px}
+.rental-order-meta>span>svg{flex:0 0 auto;color:#607c89}
+.rental-order-meta>span>small{display:grid;gap:2px;font-size:11px}
+.rental-order-meta>span>small b{color:#087f7b;font-size:12px}
+.rental-order-meta>i{height:28px;background:#dce6e9}
+.rental-order-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#627b87;font-size:11px}
+.rental-order-bottom>span{display:flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere}
+.rental-order-bottom strong{flex:0 0 auto;color:#087f7b}
+.rental-order-open{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;border-radius:12px;background:#dcf7f0;color:#12666a;font-size:12px;font-weight:800}
+.rental-inventory{order:2}
+@media(max-width:760px){
+ .app.rentals-fullscreen .main{padding:0 0 100px}
+ .rental-admin{padding:0 11px 22px;gap:12px}
+ .rental-admin-hero{margin:0 -11px;border-radius:0 0 20px 20px;padding:13px 15px 16px}
+ .rental-admin-brand{min-height:42px}
+ .rental-admin-brandmark{width:38px;height:38px}
+ .rental-admin-brandname b{font-size:14px}
+ .rental-admin-brandname strong{font-size:19px}
+ .rental-admin-brand .rental-live-status{margin-left:auto;padding:7px 9px;font-size:10px}
+ .rental-admin-business{gap:9px}
+ .rental-admin-business .rental-admin-icon{width:42px;height:42px;border-radius:13px}
+ .rental-admin-business-copy h2{font-size:20px}
+ .rental-admin-business-copy>span{font-size:9px}
+ .rental-admin-business-copy p{font-size:11px}
+ .rental-admin-date{gap:5px;padding:8px 9px;font-size:10px}
+ .rental-business-tools{justify-content:flex-end}
+ .rental-business-tools select{flex:1;max-width:none}
+ .rental-stats{gap:8px}
+ .rental-stats article{min-height:132px;padding:11px 6px 13px;border-radius:17px;gap:6px}
+ .rental-stat-icon{width:45px;height:45px}
+ .rental-stat-icon svg{width:24px;height:24px}
+ .rental-stats article small{font-size:10px}
+ .rental-stats article>b{font-size:27px}
+ .rental-stats article>i{width:72%;height:5px}
+ .rental-search{min-height:54px;padding:0 13px;border-radius:15px}
+ .rental-search input{font-size:12px}
+ .rental-quick-tools{gap:8px}
+ .rental-ledger-shortcut,.rental-tools-menu>summary{min-height:61px;padding:9px 10px;gap:7px}
+ .rental-ledger-shortcut b,.rental-tools-menu>summary b{font-size:12px}
+ .rental-ledger-shortcut small,.rental-tools-menu>summary small{font-size:9px}
+ .rental-new-order{min-height:60px!important;font-size:19px!important}
+ .rental-admin-grid{grid-template-columns:1fr;gap:12px}
+ .rental-orders,.rental-inventory{padding:13px;border-radius:18px}
+ .rental-section-head h3{font-size:18px}
+ .rental-order-card{padding:12px;border-radius:16px;gap:9px}
+ .rental-customer-avatar{width:42px;height:42px}
+ .rental-order-client>b{font-size:14px}
+ .rental-order-client small{font-size:10px}
+ .rental-state{max-width:40%;padding:7px 8px;font-size:9px}
+ .rental-order-meta{gap:7px;padding:9px 0}
+ .rental-order-meta>span{gap:5px;font-size:10px}
+ .rental-order-meta>span>small{font-size:9px}
+ .rental-order-meta>span>small b{font-size:10px}
+ .rental-order-bottom{font-size:10px}
+}
+@media(max-width:390px){
+ .rental-admin-date{font-size:9px;padding:7px}
+ .rental-admin-business-copy h2{font-size:18px}
+ .rental-stats article{min-height:126px}
+ .rental-stats article small{font-size:9px}
+ .rental-stats article>b{font-size:23px}
+ .rental-order-meta{grid-template-columns:1fr}
+ .rental-order-meta>i{display:none}
+}
