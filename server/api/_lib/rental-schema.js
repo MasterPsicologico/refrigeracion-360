@@ -82,7 +82,7 @@ export async function ensureRentalSchema(){
     await tx`alter table rental_orders add column if not exists manager_acknowledged_at timestamptz`
     await tx`alter table rental_orders add column if not exists pickup_reminder_15m_sent_at timestamptz`
     await tx`alter table rental_orders add column if not exists pickup_reminder_due_sent_at timestamptz`
-    await tx`alter table rental_orders add column if not exists pickup_reminder_10m_acknowledged_at timestamptz`
+    await tx`alter table rental_orders add column if not exists pickup_reminder_15m_acknowledged_at timestamptz`
     await tx`alter table rental_orders add column if not exists pickup_reminder_due_acknowledged_at timestamptz`
    await tx`alter table rental_orders drop constraint if exists rental_orders_duration_mode_check`;
    await tx`alter table rental_orders add constraint rental_orders_duration_mode_check check(duration_mode in ('fixed','open_ended'))`;
