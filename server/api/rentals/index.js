@@ -5,6 +5,7 @@ import {handler,requireUser,only} from '../_lib/auth.js';
 import {rentalBusinessAccess} from '../_lib/rental-access.js';
 import {validateRentalOrder,cleanText,nextRentalStatus} from '../_lib/rental-domain.js';
 import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-service.js';
+import {syncRentalPickupReminders} from '../_lib/rental-jobs.js';
 const rentalHandler=handler(async(req,res)=>{
  if(!['GET','POST','PATCH'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'})}
  await ensureSchema();await ensureRentalSchema();
@@ -33,7 +34,7 @@ const rentalHandler=handler(async(req,res)=>{
       and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) order by r.created_at desc limit 250`;
   const reminderAcks=await sql`select rental_order_id,reminder_type from rental_order_reminder_acknowledgements where rental_business_id=${businessId} and user_id=${user.id}`;
   const ackSet=new Set(reminderAcks.map(x=>x.rental_order_id+':'+x.reminder_type));
-  orders=orders.map(order=>({...order,pickup_reminder_10m_acknowledged_by_me:ackSet.has(order.id+':10m'),pickup_reminder_due_acknowledged_by_me:ackSet.has(order.id+':due')}));
+  orders=orders.map(order=>({...order,pickup_reminder_15m_acknowledged_by_me:ackSet.has(order.id+':15m'),pickup_reminder_due_acknowledged_by_me:ackSet.has(order.id+':due')}));
   const workers=await sql`select u.id,u.full_name,u.username,m.role as business_role
    from rental_business_members m join users u on u.id=m.user_id
    where m.rental_business_id=${businessId} and m.active=true and u.active=true and (${canManage} or u.id=${user.id}) order by u.full_name`;
@@ -140,7 +141,7 @@ const rentalHandler=handler(async(req,res)=>{
   }
   if(action==='acknowledge_pickup_reminder'){
    if(!canManage&&current.delivery_worker_id!==user.id&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'No tienes permiso para confirmar este recordatorio.'});
-   const kind=body.reminder_type==='due'?'due':'10m';
+   const kind=body.reminder_type==='due'?'due':'15m';
    if(current.status!=='delivered')return res.status(409).json({error:'Este alquiler ya no está activo.'});
    const [order]=await sql`insert into rental_order_reminder_acknowledgements(organization_id,rental_business_id,rental_order_id,user_id,reminder_type) values(${business.organization_id},${businessId},${id},${user.id},${kind}) on conflict(rental_order_id,user_id,reminder_type) do update set acknowledged_at=now() returning *`;
    await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'pickup_reminder_acknowledged',${current.status},${current.status},${sql.json({reminder_type:kind})})`;
@@ -269,7 +270,11 @@ if(action==='adjust_hours'){
 export default async function(req,res){
  await rentalHandler(req,res);
  if(['POST','PATCH'].includes(req.method)&&Number(res.statusCode||200)<400){
-  try{await ensureSchema();await ensureRentalSchema();await dispatchRentalNotificationOutbox(db(),{limit:40})}
-  catch(error){console.error('rental notification dispatch:',error)}
+  try{
+   await ensureSchema();await ensureRentalSchema();
+   const action=String(req.body?.action||'');
+   if(req.method==='PATCH'&&req.body?.id&&['deliver','schedule_pickup','adjust_hours','collect','cancel','release'].includes(action))await syncRentalPickupReminders(String(req.body.id));
+   await dispatchRentalNotificationOutbox(db(),{limit:40});
+  }catch(error){console.error('rental notification dispatch:',error)}
  }
 }
