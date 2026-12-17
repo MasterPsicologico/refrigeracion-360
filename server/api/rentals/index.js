@@ -12,6 +12,7 @@ export default handler(async(req,res)=>{
  const access=await rentalBusinessAccess(user,requestedId),business=access.business,businessId=business.id,canManage=access.canManage;
  if(req.method==='GET'){
   const [settings]=await sql`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
+  const orderOffset=Math.max(0,Math.min(1000000,Number.parseInt(req.query?.offset||'0',10)||0));
   const machines=canManage
    ?await sql`select m.*,(select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at desc),'[]'::json) from rental_machine_events e where e.machine_id=m.id and e.rental_business_id=m.rental_business_id) as history from rental_machines m where m.organization_id=${business.organization_id} and m.rental_business_id=${businessId} and m.archived_at is null order by m.asset_code`
    :await sql`select * from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null and id in (select machine_id from rental_orders where rental_business_id=${businessId} and (delivery_worker_id=${user.id} or pickup_worker_id=${user.id})) order by asset_code`;
@@ -21,7 +22,7 @@ export default handler(async(req,res)=>{
       from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
      from rental_orders r left join rental_machines m on m.id=r.machine_id
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id
-     where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId} order by r.created_at desc limit 250`
+     where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId} order by r.created_at desc limit 250 offset ${orderOffset}`
    :await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,
      (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
       from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
@@ -32,7 +33,7 @@ export default handler(async(req,res)=>{
   const workers=await sql`select u.id,u.full_name,u.username,m.role as business_role
    from rental_business_members m join users u on u.id=m.user_id
    where m.rental_business_id=${businessId} and m.active=true and u.active=true and (${canManage} or u.id=${user.id}) order by u.full_name`;
-  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role},canManage,settings,machines,orders,workers});
+  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers});
  }
  if(req.method==='POST'){
   if(!canManage&&access.role!=='worker')return res.status(403).json({error:'No tienes permiso para registrar alquileres en esta empresa.'});
