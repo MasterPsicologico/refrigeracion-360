@@ -682,6 +682,22 @@ export async function ensureSchema() {
       await tx`alter table appointment_proposals add column if not exists proposed_start_at timestamptz`;
       await tx`alter table appointment_proposals add column if not exists proposed_end_at timestamptz`;
       await tx`alter table appointment_proposals add column if not exists timezone text not null default 'America/Bogota'`;
+
+      await tx`create or replace function r360_notify_changes() returns trigger language plpgsql as $
+       declare org text;
+       begin
+        org:=coalesce(to_jsonb(NEW)->>'organization_id',to_jsonb(OLD)->>'organization_id');
+        if org is not null then
+         perform pg_notify('r360_events',json_build_object('organization_id',org,'table',TG_TABLE_NAME,'operation',TG_OP)::text);
+        end if;
+        if TG_OP='DELETE' then return OLD; end if;
+        return NEW;
+       end;
+      $`;
+      for (const table of ['service_orders','appointment_proposals','notification_outbox','whatsapp_messages']) {
+       await tx.unsafe('drop trigger if exists r360_'+table+'_notify on '+table);
+       await tx.unsafe('create trigger r360_'+table+'_notify after insert or update or delete on '+table+' for each row execute function r360_notify_changes()');
+      }
     });
   })().catch((error) => {
     schemaReady = null;

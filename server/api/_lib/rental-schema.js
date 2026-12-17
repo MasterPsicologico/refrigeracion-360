@@ -152,6 +152,11 @@ export async function ensureRentalSchema(){
    )`;
    await tx`create index if not exists rental_machine_events_history on rental_machine_events(rental_business_id,machine_id,created_at desc)`;
 
+   for (const table of ['rental_orders','rental_machines','rental_customers','rental_order_events','rental_machine_events']) {
+    await tx.unsafe('drop trigger if exists r360_'+table+'_notify on '+table);
+    await tx.unsafe('create trigger r360_'+table+'_notify after insert or update or delete on '+table+' for each row execute function r360_notify_changes()');
+   }
+
    await tx`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
     select b.id,u.organization_id,u.id,case when u.role='admin' then 'admin' else 'worker' end
     from rental_businesses b join users u on u.organization_id=b.organization_id
