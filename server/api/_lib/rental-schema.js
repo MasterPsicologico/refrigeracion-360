@@ -6,6 +6,69 @@ export async function ensureRentalSchema(){
   const sql=db();
   await sql.begin(async tx=>{
    await tx`select pg_advisory_xact_lock(36020261215)`;
+   await tx`alter table users add column if not exists whatsapp_phone_e164 text`;
+   await tx`alter table users add column if not exists whatsapp_notifications_enabled boolean not null default false`;
+   await tx`alter table users add column if not exists whatsapp_consent_at timestamptz`;
+   await tx`create table if not exists rental_notification_preferences(
+    user_id uuid not null references users(id) on delete cascade,
+    rental_business_id uuid not null references rental_businesses(id) on delete cascade,
+    preferences jsonb not null default '{"in_app":true,"push":true,"whatsapp":false,"events":{"order_created":true,"worker_accepted":true,"worker_en_route":true,"worker_arrived":true,"delivered":true,"pickup_reminder_10m":true,"pickup_due":true,"pickup_en_route":true,"pickup_arrived":true,"collected":true,"payment_received":true}}'::jsonb,
+    updated_at timestamptz not null default now(),
+    primary key(user_id,rental_business_id)
+   )`;
+   await tx`create table if not exists rental_push_subscriptions(
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references organizations(id) on delete cascade,
+    rental_business_id uuid not null references rental_businesses(id) on delete cascade,
+    user_id uuid not null references users(id) on delete cascade,
+    endpoint text not null unique,
+    p256dh text not null,
+    auth text not null,
+    user_agent text not null default '',
+    expiration_time bigint,
+    active boolean not null default true,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+   )`;
+   await tx`create index if not exists rental_push_user_active on rental_push_subscriptions(user_id,rental_business_id,active)`;
+   await tx`create table if not exists rental_notification_outbox(
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references organizations(id) on delete cascade,
+    rental_business_id uuid not null references rental_businesses(id) on delete cascade,
+    rental_order_id uuid references rental_orders(id) on delete cascade,
+    event_id bigint references rental_order_events(id) on delete cascade,
+    recipient_user_id uuid references users(id) on delete cascade,
+    recipient_phone text,
+    channel text not null check(channel in ('push','whatsapp')),
+    event_key text not null,
+    payload jsonb not null default '{}'::jsonb,
+    status text not null default 'pending' check(status in ('pending','sending','sent','skipped','failed')),
+    attempts integer not null default 0,
+    available_at timestamptz not null default now(),
+    locked_at timestamptz,
+    sent_at timestamptz,
+    last_error text,
+    provider_message_id text,
+    created_at timestamptz not null default now(),
+    unique(rental_business_id,event_key,recipient_user_id,channel)
+   )`;
+   await tx`create index if not exists rental_notification_outbox_pending on rental_notification_outbox(status,available_at) where status in ('pending','failed')`;
+   await tx`create table if not exists rental_notification_jobs(
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references organizations(id) on delete cascade,
+    rental_business_id uuid not null references rental_businesses(id) on delete cascade,
+    rental_order_id uuid not null references rental_orders(id) on delete cascade,
+    job_type text not null check(job_type in ('pickup_reminder_10m','pickup_due')),
+    run_at timestamptz not null,
+    dedupe_key text not null unique,
+    payload jsonb not null default '{}'::jsonb,
+    status text not null default 'scheduled' check(status in ('scheduled','processing','sent','cancelled','failed')),
+    provider_schedule_id text,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+   )`;
+   await tx`create index if not exists rental_notification_jobs_due on rental_notification_jobs(run_at) where status='scheduled'`;
+
    await tx`create table if not exists rental_businesses(
     id uuid primary key default gen_random_uuid(),
     organization_id uuid not null references organizations(id) on delete cascade,
@@ -102,6 +165,9 @@ export async function ensureRentalSchema(){
     updated_at timestamptz not null default now(),
     unique(rental_business_id,phone)
    )`;
+
+   await tx`alter table rental_customers add column if not exists whatsapp_opt_in boolean not null default false`;
+   await tx`alter table rental_customers add column if not exists whatsapp_consent_at timestamptz`;
    await tx`alter table rental_orders add column if not exists customer_id uuid references rental_customers(id) on delete set null`;
    await tx`insert into rental_customers(organization_id,rental_business_id,full_name,phone,address,city,first_rental_at,last_rental_at,rental_count)
     select r.organization_id,r.rental_business_id,max(r.customer_name),r.phone,max(r.address),max(r.city),min(r.created_at),max(r.created_at),count(*)::int
