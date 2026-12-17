@@ -40,8 +40,8 @@ export default handler(async(req,res)=>{
   if(body.action==='machine'){
    const code=cleanText(body.asset_code,40).toUpperCase();
    if(!/^[A-Z0-9-]{2,40}$/.test(code))return res.status(400).json({error:'El código de lavadora debe tener entre 2 y 40 caracteres.'});
-   const [machine]=await sql`insert into rental_machines(organization_id,rental_business_id,asset_code,brand,model,serial_number,location,notes)
-    values(${business.organization_id},${businessId},${code},${cleanText(body.brand,80)},${cleanText(body.model,80)},${cleanText(body.serial_number,100)||null},${cleanText(body.location,160)},${cleanText(body.notes,1000)}) returning *`;
+   const [machine]=await sql`insert into rental_machines(organization_id,rental_business_id,asset_code,brand,model,serial_number,location,notes,next_maintenance_at)
+    values(${business.organization_id},${businessId},${code},${cleanText(body.brand,80)},${cleanText(body.model,80)},${cleanText(body.serial_number,100)||null},${cleanText(body.location,160)},${cleanText(body.notes,1000)},${cleanText(body.next_maintenance_at,10)||null}::date) returning *`;
    return res.status(201).json({machine});
   }
   if(body.action==='bulk_machines'){
