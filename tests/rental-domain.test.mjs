@@ -22,3 +22,29 @@ test('los alquileres privados se enlazan al cliente del negocio y se marcan como
 test('la API del cuaderno está registrada y el inventario conserva eventos de cada lavadora',async()=>{const {readFile}=await import('node:fs/promises');const router=await readFile(new URL('../api/index.js',import.meta.url),'utf8');const schema=await readFile(new URL('../server/api/_lib/rental-schema.js',import.meta.url),'utf8');const machines=await readFile(new URL('../server/api/rentals/machines.js',import.meta.url),'utf8');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');assert.match(router,/\/api\/rentals\/customers/);assert.match(schema,/create table if not exists rental_machine_events/);assert.match(machines,/insert into rental_machine_events/);assert.match(api,/rental_machine_events/)});
 
 test('la inspección de devolución permite liberar o enviar la lavadora a mantenimiento',async()=>{const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');assert.match(api,/body\.machine_condition==='maintenance'/);assert.match(api,/last_maintenance_at/);assert.match(ui,/Presenta daño · En mantenimiento/)});
+
+import {validateRentalOrder as validateRentalOrderWithMode} from '../server/api/_lib/rental-domain.js';
+test('la modalidad fija inicia con el mínimo de cuatro horas y tarifa configurada',()=>{
+ const order=validateRentalOrderWithMode({address:'Calle 10 # 4-20',hours:4,duration_mode:'fixed'},{hourly_rate:3000,minimum_hours:4});
+ assert.equal(order.duration_mode,'fixed');assert.equal(order.hours,4);assert.equal(order.amount,12000);
+});
+test('la modalidad de tiempo libre queda persistida como modalidad independiente',()=>{
+ const order=validateRentalOrderWithMode({address:'Calle 10 # 4-20',hours:4,duration_mode:'open_ended'},{hourly_rate:3000,minimum_hours:4});
+ assert.equal(order.duration_mode,'open_ended');assert.equal(order.hours,4);assert.equal(order.amount,12000);
+});
+test('tiempo libre respeta mínimos y tarifas particulares de cada empresa',()=>{
+ const order=validateRentalOrderWithMode({address:'Calle 10 # 4-20',hours:6,duration_mode:'open_ended'},{hourly_rate:3500,minimum_hours:6});
+ assert.equal(order.hours,6);assert.equal(order.amount,21000);
+});
+test('rechaza una modalidad de alquiler desconocida',()=>{
+ assert.throws(()=>validateRentalOrderWithMode({address:'Calle 10 # 4-20',hours:4,duration_mode:'flexible'},{hourly_rate:3000,minimum_hours:4}),/modalidad del alquiler no es válida/);
+});
+test('la recogida calcula en el servidor las horas reales y el importe del alquiler abierto',async()=>{
+ const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
+ assert.match(api,/locked\.duration_mode==='open_ended'/);assert.match(api,/ceil\(extract\(epoch from \(now\(\)-coalesce\(delivered_at,now\(\)\)\)\)\/3600\.0\)/);
+ assert.match(api,/amount=case when/);assert.match(api,/billed_hours:order\.hours/);assert.match(api,/final_amount:order\.amount/);
+});
+test('la modalidad del alquiler tiene restricción de base de datos',async()=>{
+ const {readFile}=await import('node:fs/promises');const schema=await readFile(new URL('../server/api/_lib/rental-schema.js',import.meta.url),'utf8');
+ assert.match(schema,/add column if not exists duration_mode text not null default 'fixed'/);assert.match(schema,/check\(duration_mode in \('fixed','open_ended'\)\)/);
+});
