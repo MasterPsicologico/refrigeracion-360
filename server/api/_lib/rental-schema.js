@@ -73,6 +73,9 @@ export async function ensureRentalSchema(){
     notes text not null default '',created_by uuid references users(id) on delete set null,created_at timestamptz not null default now(),updated_at timestamptz not null default now()
    )`;
    await tx`alter table rental_orders add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
+   await tx`alter table rental_orders add column if not exists duration_mode text not null default 'fixed'`;
+   await tx`alter table rental_orders drop constraint if exists rental_orders_duration_mode_check`;
+   await tx`alter table rental_orders add constraint rental_orders_duration_mode_check check(duration_mode in ('fixed','open_ended'))`;
    await tx`create table if not exists rental_customers(
     id uuid primary key default gen_random_uuid(),
     organization_id uuid not null references organizations(id) on delete cascade,
