@@ -146,6 +146,8 @@ export async function ensureRentalSchema(){
    await tx`create index if not exists rental_machines_org_status on rental_machines(organization_id,rental_business_id,status,asset_code)`;
    await tx`create index if not exists rental_orders_org_recent on rental_orders(organization_id,rental_business_id,created_at desc)`;
    await tx`create index if not exists rental_orders_org_status on rental_orders(organization_id,rental_business_id,status,created_at desc)`;
+    await tx`create table if not exists rental_order_reminder_acknowledgements(organization_id uuid not null references organizations(id) on delete cascade,rental_business_id uuid not null references rental_businesses(id) on delete cascade,rental_order_id uuid not null references rental_orders(id) on delete cascade,user_id uuid not null references users(id) on delete cascade,reminder_type text not null check(reminder_type in ('10m','due')),acknowledged_at timestamptz not null default now(),primary key(rental_order_id,user_id,reminder_type))`;
+    await tx`create index if not exists rental_reminder_ack_user on rental_order_reminder_acknowledgements(rental_business_id,user_id,rental_order_id)`;
    await tx`create index if not exists rental_order_events_business on rental_order_events(rental_business_id,rental_order_id,created_at)`;
    await tx`create table if not exists rental_machine_events(
     id bigserial primary key,
