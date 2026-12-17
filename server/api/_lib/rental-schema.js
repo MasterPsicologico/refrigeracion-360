@@ -214,6 +214,86 @@ export async function ensureRentalSchema(){
     updated_at timestamptz not null default now()
    )`;
    await tx`create index if not exists rental_notification_jobs_due on rental_notification_jobs(run_at) where status='scheduled'`;
+   await tx`create unique index if not exists rental_notification_customer_dedupe on rental_notification_outbox(rental_business_id,rental_order_id,event_key,channel) where recipient_user_id is null`;
+   await tx`create or replace function r360_queue_rental_event_notices() returns trigger language plpgsql as $
+    declare r record; k text; headline text; summary text;
+    begin
+     k:=case new.event_type
+      when 'worker_auto_assigned' then 'order_created'
+      when 'confirm' then 'worker_accepted'
+      when 'dispatch' then 'worker_en_route'
+      when 'arrive' then 'worker_arrived'
+      when 'deliver' then 'delivered'
+      when 'dispatch_pickup' then 'pickup_en_route'
+      when 'arrive_pickup' then 'pickup_arrived'
+      when 'collect' then 'collected'
+      when 'payment_received' then 'payment_received'
+      else null end;
+     if k is null then return new; end if;
+     select o.*,b.name as business_name into r
+      from rental_orders o join rental_businesses b on b.id=o.rental_business_id
+      where o.id=new.rental_order_id;
+     if not found then return new; end if;
+     headline:=case k
+      when 'order_created' then 'Nuevo alquiler registrado'
+      when 'worker_accepted' then 'Pedido aceptado'
+      when 'worker_en_route' then 'Lavadora en camino'
+      when 'worker_arrived' then 'Trabajador llegó al domicilio'
+      when 'delivered' then 'Lavadora entregada'
+      when 'pickup_en_route' then 'Recogida en camino'
+      when 'pickup_arrived' then 'Llegada para recoger'
+      when 'collected' then 'Lavadora recogida'
+      else 'Pago recibido' end;
+     summary:=case k
+      when 'order_created' then 'Se registró el alquiler de '||r.customer_name||'.'
+      when 'worker_accepted' then 'El trabajador aceptó el pedido de '||r.customer_name||'.'
+      when 'worker_en_route' then 'La lavadora va en camino a '||r.customer_name||'.'
+      when 'worker_arrived' then 'El trabajador llegó al domicilio de '||r.customer_name||'.'
+      when 'delivered' then 'La lavadora fue entregada a '||r.customer_name||'.'
+      when 'pickup_en_route' then 'El trabajador va a recoger la lavadora de '||r.customer_name||'.'
+      when 'pickup_arrived' then 'El trabajador llegó para recoger la lavadora de '||r.customer_name||'.'
+      when 'collected' then 'La lavadora de '||r.customer_name||' ya fue recogida.'
+      else 'Se registró un pago para el alquiler de '||r.customer_name||'.' end;
+     insert into rental_notification_outbox(organization_id,rental_business_id,rental_order_id,event_id,recipient_user_id,recipient_phone,channel,event_key,payload)
+     select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,u.id,u.whatsapp_phone_e164,'push',
+       new.id::text||':push:'||u.id::text,
+       jsonb_build_object('title',headline,'body',summary,'url','/','event_key',k,'customer_name',r.customer_name,'status',r.status,'business_name',r.business_name)
+     from users u
+     left join rental_business_members bm on bm.user_id=u.id and bm.rental_business_id=new.rental_business_id and bm.active=true
+     left join rental_notification_preferences pref on pref.user_id=u.id and pref.rental_business_id=new.rental_business_id
+     where u.organization_id=new.organization_id and u.active=true
+      and (u.id in (r.delivery_worker_id,r.pickup_worker_id) or u.role='owner' or bm.role='admin')
+      and coalesce(pref.preferences->>'push','true')<>'false'
+      and coalesce(pref.preferences->'events'->>k,'true')<>'false'
+     on conflict do nothing;
+     insert into rental_notification_outbox(organization_id,rental_business_id,rental_order_id,event_id,recipient_user_id,recipient_phone,channel,event_key,payload)
+     select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,u.id,u.whatsapp_phone_e164,'whatsapp',
+       new.id::text||':whatsapp:'||u.id::text,
+       jsonb_build_object('kind','rental_update','event_key',k,'title',headline,'body',summary,'customer_name',r.customer_name,'status',r.status,'business_name',r.business_name)
+     from users u
+     left join rental_business_members bm on bm.user_id=u.id and bm.rental_business_id=new.rental_business_id and bm.active=true
+     left join rental_notification_preferences pref on pref.user_id=u.id and pref.rental_business_id=new.rental_business_id
+     where u.organization_id=new.organization_id and u.active=true and u.whatsapp_notifications_enabled=true
+      and coalesce(u.whatsapp_phone_e164,'')<>''
+      and (u.id in (r.delivery_worker_id,r.pickup_worker_id) or u.role='owner' or bm.role='admin')
+      and coalesce(pref.preferences->>'whatsapp','false')='true'
+      and coalesce(pref.preferences->'events'->>k,'true')<>'false'
+     on conflict do nothing;
+     if r.customer_id is not null then
+      insert into rental_notification_outbox(organization_id,rental_business_id,rental_order_id,event_id,recipient_user_id,recipient_phone,channel,event_key,payload)
+      select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,null,c.phone,'whatsapp',
+       new.id::text||':customer:whatsapp',
+       jsonb_build_object('kind','rental_update','event_key',k,'title',headline,'body',summary,'customer_name',r.customer_name,'status',r.status,'business_name',r.business_name)
+      from rental_customers c where c.id=r.customer_id and c.whatsapp_opt_in=true and coalesce(c.phone,'')<>''
+      on conflict do nothing;
+     end if;
+     perform pg_notify('r360_events',json_build_object('organization_id',new.organization_id,'table','rental_notification_outbox','operation','INSERT')::text);
+     return new;
+    end;
+   $`;
+   await tx`drop trigger if exists r360_rental_event_notices on rental_order_events`;
+   await tx`create trigger r360_rental_event_notices after insert on rental_order_events for each row execute function r360_queue_rental_event_notices()`;
+
 
 
    await tx`create table if not exists rental_machine_events(
