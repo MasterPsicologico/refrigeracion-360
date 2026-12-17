@@ -325,6 +325,8 @@ export async function ensureSchema() {
         )
       `;
 
+      await tx`alter table customers add column if not exists city text not null default ''`;
+
       await tx`
         create index if not exists customers_org_name
         on customers(organization_id, full_name)

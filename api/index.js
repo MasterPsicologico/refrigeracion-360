@@ -18,6 +18,7 @@ const routes = [
   ["/api/analytics/dashboard", () => import("../server/api/analytics/dashboard.js")],
   ["/api/dashboard", () => import("../server/api/dashboard.js")],
   ["/api/orders", () => import("../server/api/orders/index.js")],
+  ["/api/customers", () => import("../server/api/customers/index.js")],
   ["/api/rentals", () => import("../server/api/rentals/index.js")],
   ["/api/rentals/businesses", () => import("../server/api/rentals/businesses.js")],
   ["/api/rentals/settings", () => import("../server/api/rentals/settings.js")],
