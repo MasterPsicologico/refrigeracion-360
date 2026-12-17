@@ -6,9 +6,10 @@ import {handler,requireUser} from './_lib/auth.js';
 import {rentalBusinessAccess} from './_lib/rental-access.js';
 import {sendMetaMessage} from './_lib/appointment-service.js';
 
-const eventKeys=['order_created','worker_accepted','worker_en_route','worker_arrived','delivered','pickup_reminder_10m','pickup_due','pickup_en_route','pickup_arrived','collected','payment_received'];
+const eventKeys=['order_created','worker_accepted','worker_en_route','worker_arrived','delivered','pickup_reminder_15m','pickup_due','pickup_en_route','pickup_arrived','collected','payment_received'];
 const normalizePhone=value=>{
  const raw=String(value||'').trim();
+ if(!raw.startsWith('+'))return null;
  const digits=raw.replace(/[^0-9]/g,'');
  if(digits.length<10||digits.length>15)return null;
  return '+'+digits;
@@ -28,7 +29,7 @@ export default handler(async(req,res)=>{
   const [contact]=await sql`select whatsapp_phone_e164,whatsapp_notifications_enabled,whatsapp_consent_at from users where id=${user.id} and organization_id=${user.organization_id}`;
   const [saved]=await sql`select preferences from rental_notification_preferences where user_id=${user.id} and rental_business_id=${access.business.id}`;
   const subscriptions=await sql`select id,active,created_at,updated_at from rental_push_subscriptions where user_id=${user.id} and rental_business_id=${access.business.id} order by created_at desc`;
-  return res.json({contact,preferences:saved?.preferences||null,subscriptions,push:{available:vapidReady(),publicKey:process.env.VAPID_PUBLIC_KEY||null},whatsapp:{configured:Boolean(process.env.WHATSAPP_ACCESS_TOKEN&&process.env.WHATSAPP_API_VERSION)}});
+  return res.json({contact,preferences:saved?.preferences||null,subscriptions,push:{available:vapidReady(),publicKey:process.env.VAPID_PUBLIC_KEY||null},whatsapp:{configured:Boolean(process.env.WHATSAPP_ACCESS_TOKEN&&process.env.WHATSAPP_API_VERSION)},reminders:{configured:Boolean(process.env.QSTASH_TOKEN&&process.env.RENTAL_JOBS_SECRET&&(process.env.APP_BASE_URL||process.env.VERCEL_PROJECT_PRODUCTION_URL))}});
  }
  if(req.method==='DELETE'){
   const id=String(req.body?.subscription_id||'');
