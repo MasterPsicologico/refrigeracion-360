@@ -2,8 +2,8 @@ import webpush from 'web-push';
 import {sendMetaMessage} from './appointment-service.js';
 
 const configurePush=()=>{
- if(!process.env.VAPID_PUBLIC_KEY||!process.env.VAPID_PRIVATE_KEY)return false;
- webpush.setVapidDetails(process.env.VAPID_SUBJECT||'mailto:soporte@refrigeracion360.app',process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
+ if(!process.env.VAPID_PUBLIC_KEY||!process.env.VAPID_PRIVATE_KEY||!process.env.VAPID_SUBJECT)return false;
+ webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
  return true;
 };
 const toText=row=>{
