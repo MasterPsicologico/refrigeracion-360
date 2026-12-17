@@ -2,7 +2,8 @@ import test from 'node:test';import assert from 'node:assert/strict';import {val
 test('valida y normaliza una orden de alquiler',()=>{const v=validateRentalOrder({customer_name:' Ana Pérez ',phone:'3001234567',address:'Calle 10 # 4-20',hours:4,amount:12000,city:'Aguachica'});assert.equal(v.customer_name,'Ana Pérez');assert.equal(v.hours,4);assert.equal(v.amount,12000)});
 test('rechaza dirección incompleta, horas inválidas y fecha incorrecta; calcula el precio en servidor',()=>{assert.throws(()=>validateRentalOrder({customer_name:'Ana',phone:'3001234567',address:'',hours:4}));assert.throws(()=>validateRentalOrder({customer_name:'Ana',phone:'3001234567',address:'Calle 1 # 2',hours:0}));assert.throws(()=>validateRentalOrder({customer_name:'Ana',phone:'3001234567',address:'Calle 1 # 2',hours:3}));assert.throws(()=>validateRentalOrder({customer_name:'Ana',phone:'3001234567',address:'Calle 1 # 2',hours:4,start_at:'fecha inválida'}));assert.equal(validateRentalOrder({address:'Calle 1 # 2',hours:5,amount:-1},{hourly_rate:3000,minimum_hours:4}).amount,15000)});
 test('permite nombre y teléfono opcionales y mantiene el mínimo de cuatro horas',()=>{const order=validateRentalOrder({address:'Calle 1 # 2'});assert.equal(order.customer_name,'Cliente pendiente');assert.equal(order.phone,'');assert.equal(order.hours,4);assert.equal(order.amount,12000)});
-test('el flujo completo exige entrega, recogida, inspección y liberación',()=>{let s='received';for(const a of ['confirm','assign','prepare','dispatch','arrive','deliver','schedule_pickup','assign_pickup','dispatch_pickup','arrive_pickup','collect','inspect','release'])s=nextRentalStatus(s,a);assert.equal(s,'available');assert.throws(()=>nextRentalStatus('received','deliver'))});
+test('el flujo nuevo acepta el pedido y permite salida inmediata, entrega, recogida e inspección',()=>{let s='received';for(const a of ['confirm','dispatch','arrive','deliver','dispatch_pickup','arrive_pickup','collect','inspect','release'])s=nextRentalStatus(s,a);assert.equal(s,'available');assert.throws(()=>nextRentalStatus('received','deliver'))});
+test('el flujo antiguo de pedidos conserva compatibilidad',()=>{let s='received';for(const a of ['confirm','assign','prepare','dispatch','arrive','deliver','schedule_pickup','assign_pickup','dispatch_pickup','arrive_pickup','collect','inspect','release'])s=nextRentalStatus(s,a);assert.equal(s,'available')});
 test('la API está autenticada y separa las organizaciones',async()=>{const {readFile}=await import('node:fs/promises');const src=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');assert.match(src,/requireUser/);assert.match(src,/organization_id=\$\{business\.organization_id\}/);assert.match(src,/rental_business_id=\$\{businessId\}/);assert.match(src,/rental_order_events/)});
 
 test('las empresas de alquiler conservan LavaExpress y separan sus datos y miembros',async()=>{const {readFile}=await import('node:fs/promises');const schema=await readFile(new URL('../server/api/_lib/rental-schema.js',import.meta.url),'utf8');const access=await readFile(new URL('../server/api/_lib/rental-access.js',import.meta.url),'utf8');assert.match(schema,/'LavaExpress'/);assert.match(schema,/rental_business_members/);assert.match(schema,/rental_business_id/);assert.match(access,/rental_business_members/);assert.match(access,/membership_role==='admin'/)});
@@ -52,4 +53,17 @@ test('la modalidad del alquiler tiene restricción de base de datos',async()=>{
 test('el administrador autorizado puede confirmar una recogida aunque no sea el trabajador asignado',async()=>{
  const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
  assert.match(api,/if\(!canManage&&\['dispatch_pickup','arrive_pickup','collect'\]\.includes\(action\)&&current\.pickup_worker_id!==user\.id\)/);
+});
+
+test('al guardar un alquiler el servidor asigna trabajador, equipo y trabajador de recogida automáticamente',async()=>{
+ const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
+ assert.match(api,/if\(!assignedWorker\)/);assert.match(api,/if\(!machine\)/);assert.match(api,/delivery_worker_id,pickup_worker_id,machine_id,duration_mode/);assert.match(api,/auto_reserved/);
+});
+test('el trabajador recibe un pedido nuevo y puede aceptarlo antes de iniciar la entrega',async()=>{
+ const {readFile}=await import('node:fs/promises');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
+ assert.match(ui,/¡Tienes un nuevo pedido!/);assert.match(ui,/Aceptar pedido/);assert.match(api,/manager_acknowledged_worker_acceptance/);
+});
+test('el cuaderno digital se abre desde un acceso discreto dentro de alquileres',async()=>{
+ const {readFile}=await import('node:fs/promises');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');
+ assert.match(ui,/rental-ledger-shortcut/);assert.match(ui,/setCustomerBookOpen\(true\)/);
 });
