@@ -40,8 +40,8 @@ export default async function events(req,res){
    }catch{}
   });
   res.write('retry: 2500\nevent: ready\ndata: {}\n\n');
-  heartbeat=setInterval(()=>{if(!closed)try{res.write(': heartbeat\\n\\n')}catch{}},15000);
-  limit=setTimeout(()=>{if(!closed){try{res.write('event: reconnect\\ndata: {}\\n\\n');res.end()}catch{}cleanup()}},45000);
+  heartbeat=setInterval(()=>{if(!closed)try{res.write(': heartbeat\n\n')}catch{}},15000);
+  limit=setTimeout(()=>{if(!closed){try{res.write('event: reconnect\ndata: {}\n\n');res.end()}catch{}cleanup()}},45000);
   await new Promise(resolve=>{if(closed)return resolve();res.once('close',resolve)});
  }catch(error){
   if(!res.headersSent){res.statusCode=200;res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('Cache-Control','no-cache');}
