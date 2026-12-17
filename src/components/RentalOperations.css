@@ -329,3 +329,22 @@
  .rental-order-meta{grid-template-columns:1fr}
  .rental-order-meta>i{display:none}
 }
+
+/* Keep the identity inside the Unidad de negocio header; no separate top banner */
+.rental-admin-business{flex-wrap:wrap;align-items:center;gap:12px}
+.rental-admin-identity{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.rental-admin-identity>i{width:1px;height:42px;margin:0 5px;background:#ffffff75}
+.rental-admin-business>.rental-live-status{display:flex;align-items:center;gap:7px;margin-left:auto;padding:8px 12px;border:1px solid #ffffff52;border-radius:24px;background:#ffffff12;color:#e9ffff;font-size:11px;font-weight:750;white-space:nowrap}
+.rental-admin-business>.rental-live-status em{width:9px;height:9px;border-radius:50%;background:#a9c5c9}
+.rental-admin-business>.rental-live-status.is-live em{background:#25d366;box-shadow:0 0 0 4px #25d36628}
+@media(max-width:760px){
+ .rental-admin-business{gap:8px}
+ .rental-admin-identity{gap:6px}
+ .rental-admin-identity .rental-admin-brandmark{width:34px;height:34px}
+ .rental-admin-identity .rental-admin-brandname b{font-size:11px}
+ .rental-admin-identity .rental-admin-brandname strong{font-size:16px}
+ .rental-admin-identity>i{height:34px;margin:0 2px}
+ .rental-admin-business>.rental-admin-icon{display:none}
+ .rental-admin-business-copy{flex:1 1 145px}
+ .rental-admin-business>.rental-live-status{margin-left:0;padding:6px 8px;font-size:9px}
+}
