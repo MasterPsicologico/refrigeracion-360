@@ -112,7 +112,7 @@ export default handler(async(req,res)=>{
  const [current]=await sql`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId}`;
  if(!current)return res.status(404).json({error:'Alquiler no encontrado en esta empresa.'});
  if(!canManage){
-  const delivery=['dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id===user.id;
+  const delivery=['confirm','dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id===user.id;
   const pickup=['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id===user.id;
   if(!delivery&&!pickup)return res.status(403).json({error:'Solo puedes actualizar las entregas o recogidas que te asignaron en esta empresa.'});
  }
