@@ -85,10 +85,24 @@ export default handler(async(req,res)=>{
      returning id`;
     customerId=customer.id;
    }
-   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,amount,delivery_fee,start_at,notes,created_by)
-    values(${business.organization_id},${businessId},${customerId},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.amount},${settings.delivery_fee},null,${order.notes},${user.id}) returning *`;
+   const [assignedWorker]=await tx`select u.id from rental_business_members bm
+    join users u on u.id=bm.user_id
+    where bm.rental_business_id=${businessId} and bm.active=true and bm.role='worker' and u.active=true
+    order by
+     (select count(*) from rental_orders active_order
+      where active_order.rental_business_id=${businessId}
+       and active_order.delivery_worker_id=u.id
+       and active_order.status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived')) asc,
+     (select max(last_order.created_at) from rental_orders last_order
+      where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,
+     u.full_name asc
+    limit 1 for update of bm`;
+   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,amount,delivery_fee,start_at,notes,created_by,delivery_worker_id)
+    values(${business.organization_id},${businessId},${customerId},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.amount},${settings.delivery_fee},null,${order.notes},${user.id},${assignedWorker?.id||null}) returning *`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,to_status,details)
-    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'created',${createdOrder.status},${tx.json({hours:order.hours,amount:order.amount,source:'private'})})`;
+    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'created',${createdOrder.status},${tx.json({hours:order.hours,amount:order.amount,source:'private',delivery_worker_id:assignedWorker?.id||null})})`;
+   if(assignedWorker)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'worker_auto_assigned',null,${createdOrder.status},${tx.json({worker_id:assignedWorker.id,rule:'least_active_then_oldest_assignment'})})`;
    return createdOrder;
   });
   return res.status(201).json({order:created});
