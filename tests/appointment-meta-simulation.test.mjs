@@ -95,6 +95,26 @@ test('public tracking can accept, reject or counterpropose with the hashed track
   assert.match(app,/Aceptar cita/);
 });
 
+test('appointment proposals accept precise time slots, validate technician hours and prevent overlaps',async()=>{
+ const service=await readFile(new URL('../server/api/_lib/appointment-service.js',import.meta.url),'utf8');
+ const availability=await readFile(new URL('../server/api/orders/[id]/availability.js',import.meta.url),'utf8');
+ assert.match(service,/parseTimeWindow/);
+ assert.match(service,/technician_working_hours/);
+ assert.match(service,/technician_schedule_blocks/);
+ assert.match(service,/for update/);
+ assert.match(service,/proposed_start_at/);
+ assert.match(availability,/appointment_proposals/);
+ assert.match(availability,/pending\.some/);
+});
+
+test('el selector de citas usa el reloj nativo del móvil y solo ofrece horarios libres',async()=>{
+ const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8');
+ assert.match(app,/type="time" step="1800"/);
+ assert.match(app,/\/availability\?date=/);
+ assert.match(app,/scheduleSlots\.map/);
+ assert.match(app,/Selecciona uno de los horarios disponibles/);
+});
+
 test('technician order cards can submit a proposal and accept a customer counterproposal',async()=>{
   const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8');
   assert.match(app,/Programar \/ revisar cita/);

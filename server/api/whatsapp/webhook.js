@@ -139,6 +139,12 @@ export default async function handler(req, res) {
 
         for (const status of value.statuses || []) {
           const stamp = status.timestamp ? new Date(Number(status.timestamp) * 1000) : new Date();
+          if (status.status === 'delivered') await sql`update notification_outbox set delivered_at=${stamp} where provider_message_id=${status.id} and organization_id=${account.organization_id}`;
+          else if (status.status === 'read') await sql`update notification_outbox set read_at=${stamp},delivered_at=coalesce(delivered_at,${stamp}) where provider_message_id=${status.id} and organization_id=${account.organization_id}`;
+          else if (status.status === 'failed') {
+            await sql`update notification_outbox set status='failed',last_error=${String(status.errors?.[0]?.title||status.errors?.[0]?.message||'Meta reportó fallo de entrega').slice(0,500)},available_at=now()+interval '5 minutes'
+              where provider_message_id=${status.id} and organization_id=${account.organization_id}`;
+          }
           if (status.status === 'delivered') {
             await sql`update whatsapp_messages set delivery_status='delivered', delivered_at=${stamp} where external_message_id=${status.id} and exists (select 1 from whatsapp_conversations c where c.id=whatsapp_messages.conversation_id and c.organization_id=${account.organization_id})`;
           } else if (status.status === 'read') {

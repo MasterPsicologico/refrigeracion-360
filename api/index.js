@@ -1,4 +1,4 @@
-export const config = { api: { bodyParser: false } };
+export const config = { api: { bodyParser: false }, maxDuration: 60 };
 
 // Load each endpoint only when requested. A failure while importing an unrelated
 // module must never prevent the authentication endpoint from starting.
@@ -8,15 +8,23 @@ const routes = [
   ["/api/auth/me", () => import("../server/api/auth/me.js")],
   ["/api/auth/register-owner", () => import("../server/api/auth/register-owner.js")],
   ["/api/health", () => import("../server/api/health.js")],
+  ["/api/cron/notifications", () => import("../server/api/cron/notifications.js")],
+  ["/api/notifications/health", () => import("../server/api/notifications/health.js")],
   ["/api/ai/test", () => import("../server/api/ai/test.js")],
   ["/api/ai/knowledge", () => import("../server/api/ai/knowledge.js")],
   ["/api/ai/metrics", () => import("../server/api/ai/metrics.js")],
   ["/api/ai/playground", () => import("../server/api/ai/playground.js")],
   ["/api/ai/meta-readiness", () => import("../server/api/ai/meta-readiness.js")],
+  ["/api/analytics/dashboard", () => import("../server/api/analytics/dashboard.js")],
+  ["/api/dashboard", () => import("../server/api/dashboard.js")],
   ["/api/orders", () => import("../server/api/orders/index.js")],
+  ["/api/customers", () => import("../server/api/customers/index.js")],
+  ["/api/events", () => import("../server/api/events.js")],
   ["/api/rentals", () => import("../server/api/rentals/index.js")],
+  ["/api/rentals/businesses", () => import("../server/api/rentals/businesses.js")],
   ["/api/rentals/settings", () => import("../server/api/rentals/settings.js")],
   ["/api/rentals/machines", () => import("../server/api/rentals/machines.js")],
+  ["/api/rentals/customers", () => import("../server/api/rentals/customers.js")],
   ["/api/services", () => import("../server/api/services/index.js")],
   ["/api/payments", () => import("../server/api/payments/index.js")],
   ["/api/permissions", () => import("../server/api/permissions/index.js")],
@@ -86,7 +94,10 @@ export default async function apiRouter(req, res) {
 
     let loader = routes.find(([path]) => path === pathname)?.[1];
     let match;
-    if (!loader && (match = pathname.match(/^\/api\/orders\/([^/]+)\/schedule$/))) {
+    if (!loader && (match = pathname.match(/^\/api\/orders\/([^/]+)\/availability$/))) {
+      req.query.id = decodeURIComponent(match[1]);
+      loader = () => import("../server/api/orders/[id]/availability.js");
+    } else if (!loader && (match = pathname.match(/^\/api\/orders\/([^/]+)\/schedule$/))) {
       req.query.id = decodeURIComponent(match[1]);
       loader = () => import("../server/api/orders/[id]/schedule.js");
     } else if (!loader && (match = pathname.match(/^\/api\/orders\/([^/]+)\/attachments$/))) {

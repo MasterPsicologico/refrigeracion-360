@@ -1,3 +1,169 @@
 import {db} from './db.js';
 let ready;
-export async function ensureRentalSchema(){if(ready)return ready;ready=(async()=>{const sql=db();await sql.begin(async tx=>{await tx`select pg_advisory_xact_lock(36020261215)`;await tx`create table if not exists rental_machines(id uuid primary key default gen_random_uuid(),organization_id uuid not null references organizations(id) on delete cascade,asset_code text not null,brand text not null default '',model text not null default '',serial_number text,status text not null default 'available' check(status in ('available','assigned','rented','maintenance','inactive')),location text not null default '',cumulative_rental_hours integer not null default 0 check(cumulative_rental_hours>=0),last_maintenance_at date,notes text not null default '',created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(organization_id,asset_code))`;await tx`create index if not exists rental_machines_org_status on rental_machines(organization_id,status,asset_code)`;await tx`create table if not exists rental_settings(organization_id uuid primary key references organizations(id) on delete cascade,hourly_rate numeric(14,2) not null default 3000 check(hourly_rate>=0),minimum_hours integer not null default 4 check(minimum_hours between 1 and 720),delivery_fee numeric(14,2) not null default 0 check(delivery_fee>=0),currency text not null default 'COP',updated_at timestamptz not null default now())`;await tx`create table if not exists rental_orders(id uuid primary key default gen_random_uuid(),organization_id uuid not null references organizations(id) on delete cascade,customer_name text not null,phone text not null,address text not null,city text not null default '',hours integer not null check(hours between 1 and 720),amount numeric(14,2) not null check(amount>0),delivery_fee numeric(14,2) not null default 0,payment_status text not null default 'pending' check(payment_status in ('pending','paid','refunded')),status text not null default 'received' check(status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available','cancelled')),machine_id uuid references rental_machines(id) on delete set null,delivery_worker_id uuid references users(id) on delete set null,pickup_worker_id uuid references users(id) on delete set null,start_at timestamptz,delivered_at timestamptz,pickup_at timestamptz,collected_at timestamptz,notes text not null default '',created_by uuid references users(id) on delete set null,created_at timestamptz not null default now(),updated_at timestamptz not null default now())`;await tx`create index if not exists rental_orders_org_recent on rental_orders(organization_id,created_at desc)`;await tx`create index if not exists rental_orders_org_status on rental_orders(organization_id,status,created_at desc)`;await tx`create table if not exists rental_order_events(id bigserial primary key,organization_id uuid not null references organizations(id) on delete cascade,rental_order_id uuid not null references rental_orders(id) on delete cascade,actor_id uuid references users(id) on delete set null,event_type text not null,from_status text,to_status text,details jsonb not null default '{}'::jsonb,created_at timestamptz not null default now())`;await tx`insert into rental_settings(organization_id) select id from organizations on conflict(organization_id) do nothing`})})().catch(e=>{ready=null;throw e});await ready;await db()`insert into rental_settings(organization_id) select id from organizations on conflict(organization_id) do nothing`;return ready}
+export async function ensureRentalSchema(){
+ if(ready)return ready;
+ ready=(async()=>{
+  const sql=db();
+  await sql.begin(async tx=>{
+   await tx`select pg_advisory_xact_lock(36020261215)`;
+   await tx`create table if not exists rental_businesses(
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references organizations(id) on delete cascade,
+    name text not null,
+    access_code text not null unique default lpad((floor(random()*1000000))::int::text,6,'0'),
+    is_default boolean not null default false,
+    active boolean not null default true,
+    created_by uuid references users(id) on delete set null,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    check(access_code ~ '^[0-9]{6}$')
+   )`;
+   await tx`create index if not exists rental_businesses_org on rental_businesses(organization_id,active,is_default)`;
+   await tx`create table if not exists rental_business_members(
+    id uuid primary key default gen_random_uuid(),
+    rental_business_id uuid not null references rental_businesses(id) on delete cascade,
+    organization_id uuid not null references organizations(id) on delete cascade,
+    user_id uuid not null references users(id) on delete cascade,
+    role text not null check(role in ('admin','worker')),
+    active boolean not null default true,
+    joined_at timestamptz not null default now(),
+    unique(rental_business_id,user_id)
+   )`;
+   await tx`create index if not exists rental_business_members_user on rental_business_members(user_id,active)`;
+   await tx`create table if not exists rental_business_join_attempts(
+    id bigserial primary key,user_id uuid not null references users(id) on delete cascade,
+    attempted_at timestamptz not null default now()
+   )`;
+   await tx`create index if not exists rental_business_join_attempts_user_time on rental_business_join_attempts(user_id,attempted_at desc)`;
+   await tx`create table if not exists rental_machines(
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references organizations(id) on delete cascade,
+    asset_code text not null,brand text not null default '',model text not null default '',serial_number text,
+    status text not null default 'available' check(status in ('available','assigned','rented','maintenance','inactive')),
+    location text not null default '',cumulative_rental_hours integer not null default 0 check(cumulative_rental_hours>=0),
+    last_maintenance_at date,notes text not null default '',created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+   )`;
+   await tx`alter table rental_machines add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
+   await tx`alter table rental_machines add column if not exists archived_at timestamptz`;
+   await tx`alter table rental_machines add column if not exists next_maintenance_at date`;
+   await tx`create index if not exists rental_machines_active_inventory on rental_machines(rental_business_id,asset_code) where archived_at is null`;
+   await tx`create table if not exists rental_settings(
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references organizations(id) on delete cascade,
+    rental_business_id uuid references rental_businesses(id) on delete cascade,
+    hourly_rate numeric(14,2) not null default 3000 check(hourly_rate>=0),
+    minimum_hours integer not null default 4 check(minimum_hours between 1 and 720),
+    delivery_fee numeric(14,2) not null default 0 check(delivery_fee>=0),
+    currency text not null default 'COP',updated_at timestamptz not null default now()
+   )`;
+   await tx`alter table rental_settings add column if not exists id uuid default gen_random_uuid()`;
+   await tx`alter table rental_settings add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
+   await tx`alter table rental_settings alter column id set not null`;
+   await tx`alter table rental_settings drop constraint if exists rental_settings_pkey`;
+   await tx`alter table rental_settings add constraint rental_settings_pkey primary key(id)`;
+   await tx`create table if not exists rental_orders(
+    id uuid primary key default gen_random_uuid(),organization_id uuid not null references organizations(id) on delete cascade,
+    customer_name text not null,phone text not null,address text not null,city text not null default '',
+    hours integer not null check(hours between 1 and 720),amount numeric(14,2) not null check(amount>0),
+    delivery_fee numeric(14,2) not null default 0,payment_status text not null default 'pending' check(payment_status in ('pending','paid','refunded')),
+    status text not null default 'received' check(status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available','cancelled')),
+    machine_id uuid references rental_machines(id) on delete set null,
+    delivery_worker_id uuid references users(id) on delete set null,pickup_worker_id uuid references users(id) on delete set null,
+    start_at timestamptz,delivered_at timestamptz,pickup_at timestamptz,collected_at timestamptz,
+    notes text not null default '',created_by uuid references users(id) on delete set null,created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+   )`;
+   await tx`alter table rental_orders add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
+   await tx`create table if not exists rental_customers(
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references organizations(id) on delete cascade,
+    rental_business_id uuid not null references rental_businesses(id) on delete cascade,
+    full_name text not null,
+    phone text not null,
+    address text not null default '',
+    city text not null default '',
+    first_rental_at timestamptz,
+    last_rental_at timestamptz,
+    rental_count integer not null default 0 check(rental_count>=0),
+    frequency text not null default 'unknown' check(frequency in ('daily','weekly','monthly','occasional','unknown')),
+    followup_at timestamptz,
+    notes text not null default '',
+    balance numeric(14,2) not null default 0,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    unique(rental_business_id,phone)
+   )`;
+   await tx`alter table rental_orders add column if not exists customer_id uuid references rental_customers(id) on delete set null`;
+   await tx`insert into rental_customers(organization_id,rental_business_id,full_name,phone,address,city,first_rental_at,last_rental_at,rental_count)
+    select r.organization_id,r.rental_business_id,max(r.customer_name),r.phone,max(r.address),max(r.city),min(r.created_at),max(r.created_at),count(*)::int
+    from rental_orders r where r.rental_business_id is not null and coalesce(r.phone,'')<>''
+    group by r.organization_id,r.rental_business_id,r.phone
+    on conflict(rental_business_id,phone) do nothing`;
+   await tx`update rental_orders r set customer_id=c.id from rental_customers c
+    where r.customer_id is null and c.rental_business_id=r.rental_business_id and c.phone=r.phone`;
+   await tx`alter table rental_orders add column if not exists order_source text not null default 'private'`;
+   await tx`alter table rental_orders drop constraint if exists rental_orders_order_source_check`;
+   await tx`alter table rental_orders add constraint rental_orders_order_source_check check(order_source in ('private','network'))`;
+   await tx`alter table rental_businesses add column if not exists network_enabled boolean not null default false`;
+   await tx`alter table rental_businesses add column if not exists network_zones text[] not null default '{}'::text[]`;
+   await tx`alter table rental_businesses add column if not exists network_capacity integer not null default 0 check(network_capacity>=0)`;
+   await tx`alter table rental_machines add column if not exists network_enabled boolean not null default false`;
+   await tx`create index if not exists rental_customers_business_name on rental_customers(rental_business_id,full_name)`;
+   await tx`create index if not exists rental_customers_followup on rental_customers(rental_business_id,followup_at) where followup_at is not null`;
+   await tx`create index if not exists rental_orders_customer on rental_orders(rental_business_id,customer_id,created_at desc)`;
+   await tx`create table if not exists rental_order_events(
+    id bigserial primary key,organization_id uuid not null references organizations(id) on delete cascade,
+    rental_order_id uuid not null references rental_orders(id) on delete cascade,actor_id uuid references users(id) on delete set null,
+    event_type text not null,from_status text,to_status text,details jsonb not null default '{}'::jsonb,created_at timestamptz not null default now()
+   )`;
+   await tx`alter table rental_order_events add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
+   await tx`insert into rental_businesses(organization_id,name,is_default)
+    select o.id,'LavaExpress',true from organizations o
+    where not exists(select 1 from rental_businesses b where b.organization_id=o.id)`;
+   await tx`update rental_machines m set rental_business_id=b.id from rental_businesses b where m.organization_id=b.organization_id and m.rental_business_id is null and b.is_default=true`;
+   await tx`update rental_orders r set rental_business_id=b.id from rental_businesses b where r.organization_id=b.organization_id and r.rental_business_id is null and b.is_default=true`;
+   await tx`update rental_order_events e set rental_business_id=r.rental_business_id from rental_orders r where e.rental_order_id=r.id and e.rental_business_id is null`;
+   await tx`update rental_settings s set rental_business_id=b.id from rental_businesses b where s.organization_id=b.organization_id and s.rental_business_id is null and b.is_default=true`;
+   await tx`insert into rental_settings(organization_id,rental_business_id)
+    select b.organization_id,b.id from rental_businesses b
+    where not exists(select 1 from rental_settings s where s.rental_business_id=b.id)`;
+   await tx`create unique index if not exists rental_settings_business_unique on rental_settings(rental_business_id)`;
+   await tx`alter table rental_machines drop constraint if exists rental_machines_organization_id_asset_code_key`;
+   await tx`alter table rental_machines alter column rental_business_id set not null`;
+   await tx`alter table rental_orders alter column rental_business_id set not null`;
+   await tx`alter table rental_order_events alter column rental_business_id set not null`;
+   await tx`alter table rental_settings alter column rental_business_id set not null`;
+   await tx`create unique index if not exists rental_machines_business_asset_unique on rental_machines(rental_business_id,asset_code)`;
+   await tx`create index if not exists rental_machines_org_status on rental_machines(organization_id,rental_business_id,status,asset_code)`;
+   await tx`create index if not exists rental_orders_org_recent on rental_orders(organization_id,rental_business_id,created_at desc)`;
+   await tx`create index if not exists rental_orders_org_status on rental_orders(organization_id,rental_business_id,status,created_at desc)`;
+   await tx`create index if not exists rental_order_events_business on rental_order_events(rental_business_id,rental_order_id,created_at)`;
+   await tx`create table if not exists rental_machine_events(
+    id bigserial primary key,
+    organization_id uuid not null references organizations(id) on delete cascade,
+    rental_business_id uuid not null references rental_businesses(id) on delete cascade,
+    machine_id uuid not null references rental_machines(id) on delete cascade,
+    rental_order_id uuid references rental_orders(id) on delete set null,
+    actor_id uuid references users(id) on delete set null,
+    event_type text not null,
+    from_status text,
+    to_status text,
+    details jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now()
+   )`;
+   await tx`create index if not exists rental_machine_events_history on rental_machine_events(rental_business_id,machine_id,created_at desc)`;
+
+   for (const table of ['rental_orders','rental_machines','rental_customers','rental_order_events','rental_machine_events']) {
+    await tx.unsafe('drop trigger if exists r360_'+table+'_notify on '+table);
+    await tx.unsafe('create trigger r360_'+table+'_notify after insert or update or delete on '+table+' for each row execute function r360_notify_changes()');
+   }
+
+   await tx`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
+    select b.id,u.organization_id,u.id,case when u.role='admin' then 'admin' else 'worker' end
+    from rental_businesses b join users u on u.organization_id=b.organization_id
+    where b.is_default=true and u.role in ('admin','technician')
+    on conflict(rental_business_id,user_id) do nothing`;
+  });
+  return true;
+ })().catch(e=>{ready=null;throw e});
+ return ready;
+}

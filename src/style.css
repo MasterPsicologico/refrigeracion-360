@@ -1074,3 +1074,145 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 .landing-direct-grid a>i{font-size:11px;font-style:normal;color:#a9c8e3}
 @media(max-width:700px){.landing-direct-access{padding:32px 18px 38px}.landing-direct-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.landing-direct-grid a{padding:12px 10px;grid-template-columns:24px 1fr;gap:3px 7px}.landing-direct-grid a>b{font-size:11px}.landing-direct-grid a>i{font-size:10px}}
 @media(max-width:380px){.landing-direct-grid{grid-template-columns:1fr}}
+
+
+
+
+/* AI Control Center: immersive fullscreen view and in-flow menu control */
+.app.ai-fullscreen{
+  position:fixed;inset:0;width:100%;height:100vh;height:100dvh;min-height:0;
+  margin:0;padding:0;overflow:hidden;display:block;background:#050b16;
+}
+.app.ai-fullscreen>.mobile-admin-topbar,
+.app.ai-fullscreen>.mobile-bottom-nav,
+.app.ai-fullscreen>.main>header,
+.app.ai-fullscreen>.main>footer,
+.app.ai-fullscreen>.main>.mobile-dashboard-heading{display:none!important}
+.app.ai-fullscreen>.sidebar{
+  display:flex!important;position:fixed;inset:0 auto 0 0;z-index:1101;
+  transform:translateX(-105%);transition:transform .24s ease;box-shadow:18px 0 55px rgba(0,0,0,.42);
+}
+.app.ai-fullscreen>.sidebar.open{transform:translateX(0)}
+.app.ai-fullscreen>.sidebarbackdrop{
+  display:block;position:fixed;inset:0;z-index:1100;border:0;padding:0;
+  background:rgba(1,7,16,.62);backdrop-filter:blur(5px)
+}
+.app.ai-fullscreen>.drawer-toggle{display:none!important}
+.app.ai-fullscreen>.main{
+  display:block;width:100%;height:100%;min-height:0;max-width:none;
+  margin:0;padding:0;overflow:auto;overscroll-behavior:contain;background:#050b16
+}
+.app.ai-fullscreen>.main>.ai-fullscreen-shell{
+  position:relative;width:100%;min-height:100vh;min-height:100dvh;height:auto;
+  margin:0;padding:0;overflow:visible
+}
+.app.ai-fullscreen .ai-container-menu{
+  display:flex!important;position:absolute;top:14px;right:clamp(14px,2vw,28px);left:auto;z-index:20;
+  width:42px;height:42px;align-items:center;justify-content:center;
+  border:1px solid rgba(84,202,255,.48);border-radius:13px;
+  background:rgba(7,24,43,.72);color:#bdeeff;backdrop-filter:blur(12px);
+  box-shadow:0 0 18px rgba(0,174,255,.15);cursor:pointer
+}
+.app.ai-fullscreen .ai-container-menu.is-open{background:rgba(14,43,66,.96);color:#fff}
+.app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console{
+  width:100%;min-height:100vh;min-height:100dvh;height:auto;margin:0;
+  padding:72px clamp(14px,2.6vw,38px) 28px;border:0;border-radius:0;
+  box-shadow:none;overflow:visible
+}
+.app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console>.ai-console-hero{padding-right:76px}
+@media(max-width:800px){
+ .app.ai-fullscreen{padding:0!important}
+ .app.ai-fullscreen>.main{width:100%;max-width:none;margin:0;padding:0}
+ .app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console{
+   width:100%;min-height:100vh;min-height:100dvh;padding:72px 12px 24px;
+   border-radius:0;gap:13px
+ }
+ .app.ai-fullscreen .ai-container-menu{top:12px;right:12px}
+ .app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console>.ai-console-hero{padding:18px 16px}
+}
+@media(min-width:801px){
+ .app.ai-fullscreen>.main>.ai-fullscreen-shell>.ai-console{padding-left:clamp(24px,4vw,64px);padding-right:clamp(24px,4vw,64px)}
+}
+
+
+/* Dedicated visible menu control inside the AI fullscreen shell.
+   A unique class prevents legacy mobile rules from hiding .drawer-toggle. */
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:absolute!important;top:14px!important;right:clamp(14px,2vw,28px)!important;
+  left:auto!important;z-index:1250!important;
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  padding:0!important;margin:0!important;
+  align-items:center!important;justify-content:center!important;
+  border:1px solid rgba(84,202,255,.58)!important;border-radius:13px!important;
+  background:rgba(7,24,43,.9)!important;color:#bdeeff!important;
+  box-shadow:0 0 20px rgba(0,174,255,.22)!important;
+  cursor:pointer!important;pointer-events:auto!important;
+}
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger svg{
+  display:block!important;width:24px!important;height:24px!important;
+  color:#bdeeff!important;stroke:currentColor!important;opacity:1!important;
+}
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger.is-open{
+  background:rgba(14,43,66,.98)!important;color:#fff!important;
+}
+.app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger.is-open svg{color:#fff!important}
+@media(max-width:800px){
+  .app.ai-fullscreen .ai-fullscreen-shell>.ai-menu-trigger{
+    top:12px!important;right:12px!important;
+  }
+}
+
+
+/* Cuaderno digital y creación rápida de solicitudes */
+
+.quick-order-modal{width:min(760px,calc(100vw - 24px));max-height:min(88dvh,900px);overflow:auto;padding:0}
+.quick-order-shell{display:grid;gap:16px;padding:clamp(16px,3vw,26px)}
+.quick-order-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px;border-radius:18px;background:linear-gradient(125deg,#073d48,#087f79);color:#fff}
+.quick-order-hero h2{margin:4px 0;font-size:clamp(21px,4vw,29px)}
+.quick-order-hero p{margin:0;color:#c8e9e7;font-size:12px}
+.quick-order-hero .quick-order-close{border:1px solid #ffffff44;background:#ffffff18;color:#fff;border-radius:12px;width:42px;height:42px;display:grid;place-items:center}
+.quick-order-search{position:relative;display:grid;gap:8px}
+.quick-order-searchbox{display:flex;align-items:center;gap:10px;border:1px solid #cbd9df;border-radius:14px;padding:0 13px;background:#fff}
+.quick-order-searchbox input{width:100%;min-width:0;border:0!important;outline:0!important;box-shadow:none!important;padding:15px 0!important}
+.quick-order-results{display:grid;gap:7px;max-height:250px;overflow:auto}
+.quick-order-result{display:flex;align-items:center;gap:11px;text-align:left;border:1px solid #e0e9ed;background:#fff;border-radius:13px;padding:12px;cursor:pointer;color:#173a43}
+.quick-order-result:hover{border-color:#0e9b85;background:#f0fbf8}
+.quick-order-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:50%;background:#e4f5f2;color:#087f79;font-weight:800}
+.quick-order-result small{display:block;color:#71828a;margin-top:3px;font-size:11px}
+.quick-order-selected{border:1px solid #9bd9c9;background:#f1fbf7;border-radius:16px;padding:15px;display:grid;gap:10px}
+.quick-order-selected-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.quick-order-selected-head strong{font-size:17px;color:#17434a}
+.quick-order-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quick-order-grid label,.quick-order-wide label{display:grid;gap:6px;font-size:12px;font-weight:700;color:#52636d}
+.quick-order-grid input,.quick-order-grid select,.quick-order-wide input,.quick-order-wide textarea,.quick-order-wide select{width:100%;min-width:0;border:1px solid #d5e0e5;border-radius:10px;padding:11px;background:#fff;color:#17343c}
+.quick-order-wide{display:grid;gap:12px}
+.quick-order-wide textarea{min-height:78px;resize:vertical}
+.quick-order-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.quick-order-primary{border:0;border-radius:12px;padding:13px 18px;background:#087f79;color:white;font-weight:800;cursor:pointer}
+.quick-order-primary:disabled{opacity:.55;cursor:wait}
+.quick-order-muted{font-size:11px;color:#70818a}
+.customer-book-screen{display:grid;gap:18px}
+.customer-book-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px;border-radius:20px;background:linear-gradient(125deg,#073d48,#087f79);color:#fff}
+.customer-book-hero h2{margin:0;font-size:clamp(22px,4vw,30px)}
+.customer-book-hero p{margin:5px 0 0;color:#c9e8e5;font-size:12px}
+.customer-book-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.customer-book-search{display:flex;align-items:center;gap:9px;flex:1;min-width:210px;border:1px solid #d8e3e7;border-radius:13px;background:#fff;padding:0 12px}
+.customer-book-search input{border:0!important;outline:0!important;box-shadow:none!important;width:100%;padding:13px 0!important}
+.customer-book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.customer-card{display:grid;gap:12px;padding:16px;border:1px solid #e0e9ed;border-radius:17px;background:#fff;box-shadow:0 5px 18px #143b4b0a;min-width:0}
+.customer-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.customer-card h3{margin:0;color:#173b43;font-size:16px;overflow-wrap:anywhere}
+.customer-card small{color:#75858d;font-size:11px}
+.customer-card-line{display:flex;align-items:flex-start;gap:8px;color:#536970;font-size:12px;overflow-wrap:anywhere}
+.customer-card-actions{display:flex;gap:7px;flex-wrap:wrap}
+.customer-card-actions a,.customer-card-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 11px;border:1px solid #dbe6e8;border-radius:10px;background:#f7fbfa;color:#126e66;text-decoration:none;font-size:11px;font-weight:800;cursor:pointer}
+.customer-book-add{border:1px dashed #a9c7c6;border-radius:15px;background:#f7fcfb;color:#176c66;padding:13px 15px;font-weight:800;cursor:pointer}
+.customer-book-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:15px;border:1px solid #dce8e8;border-radius:15px;background:#f8fbfb}
+.customer-book-form label{display:grid;gap:5px;color:#536970;font-size:11px;font-weight:700}
+.customer-book-form input{min-width:0;border:1px solid #d5e0e5;border-radius:9px;padding:10px;background:white}
+.customer-book-empty{padding:30px 18px;text-align:center;border:1px dashed #cbdadd;border-radius:16px;color:#70818a}
+@media(max-width:650px){.quick-order-grid,.customer-book-grid,.customer-book-form{grid-template-columns:1fr}.quick-order-shell{padding:13px}.customer-book-hero{padding:16px}.quick-order-actions>*{width:100%}}
+
+
+.appointment-availability{display:grid;gap:9px;padding:12px;border:1px solid #dbe8e9;border-radius:13px;background:#f7fbfa}.appointment-availability>div:first-child{display:grid;gap:3px}.appointment-availability small{font-size:11px;color:#71838a}.appointment-slots{display:flex;flex-wrap:wrap;gap:7px}.appointment-slots button{border:1px solid #cbdcde;border-radius:10px;padding:8px 11px;background:white;color:#31535a;font-size:12px;font-weight:700}.appointment-slots button.selected{border-color:#078b7a;background:#e7f7f3;color:#087b6d;box-shadow:0 0 0 2px #0b9c831c}

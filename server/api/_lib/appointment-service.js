@@ -1,4 +1,4 @@
-const WINDOWS = new Set(['08:00-12:00','12:00-16:00','16:00-19:00']);
+const parseTimeWindow=value=>{const match=/^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/.exec(String(value||''));if(!match)return null;const start=Number(match[1])*60+Number(match[2]),end=Number(match[3])*60+Number(match[4]);if(end<=start)return null;return {startTime:match[1]+':'+match[2],endTime:match[3]+':'+match[4],durationMinutes:end-start}};
 export const isValidAppointmentDate = value => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
   const d = new Date(String(value) + 'T00:00:00.000Z');
@@ -16,17 +16,29 @@ export async function queueAppointmentNotice(tx, { organizationId, orderId, conv
 
 export async function proposeAppointment(tx, { organizationId, orderId, actor, date, timeWindow, userId = null, conversationId = null }) {
   if (!['technician','admin','customer'].includes(actor)) throw Object.assign(new Error('Actor de programación inválido.'),{status:400});
-  if (!isValidAppointmentDate(date) || new Date(date+'T00:00:00Z').getTime() < new Date(new Date().toISOString().slice(0,10)+'T00:00:00Z').getTime() || !WINDOWS.has(timeWindow)) throw Object.assign(new Error('Fecha o franja horaria inválida.'),{status:400});
+  const window=parseTimeWindow(timeWindow);
+  if (!isValidAppointmentDate(date) || new Date(date+'T00:00:00Z').getTime() < new Date(new Date().toISOString().slice(0,10)+'T00:00:00Z').getTime() || !window) throw Object.assign(new Error('Fecha u horario inválido.'),{status:400});
   const [order] = await tx`select id,phone,customer_name,assigned_to from service_orders where id=${orderId} and organization_id=${organizationId} for update`;
   if (!order) throw Object.assign(new Error('Orden no encontrada.'),{status:404});
-  if (actor === 'technician' && !order.assigned_to) throw Object.assign(new Error('La orden debe estar asignada antes de proponer una cita.'),{status:409});
+  if (!order.assigned_to) throw Object.assign(new Error('Asigna un técnico antes de proponer una cita.'),{status:409});
+  await tx`select id from users where id=${order.assigned_to} and organization_id=${organizationId} for update`;
+  const weekday=new Date(date+'T12:00:00Z').getUTCDay();
+  const [working]=await tx`select exists(select 1 from technician_working_hours where organization_id=${organizationId} and user_id=${order.assigned_to} and weekday=${weekday} and active=true and start_time<=${window.startTime}::time and end_time>=${window.endTime}::time) as allowed`;
+  if(!working?.allowed)throw Object.assign(new Error('El horario seleccionado está fuera de la jornada laboral del técnico.'),{status:409});
+  const [range]=await tx`select (${date}::date+${window.startTime}::time) at time zone 'America/Bogota' as starts_at,(${date}::date+${window.endTime}::time) at time zone 'America/Bogota' as ends_at`;
+  if(new Date(range.starts_at).getTime()<=Date.now())throw Object.assign(new Error('No puedes proponer una hora que ya pasó.'),{status:409});
+  const [conflict]=await tx`select
+   exists(select 1 from technician_schedule_blocks b where b.organization_id=${organizationId} and b.user_id=${order.assigned_to} and b.starts_at<${range.ends_at} and b.ends_at>${range.starts_at}) or
+   exists(select 1 from service_orders s where s.organization_id=${organizationId} and s.assigned_to=${order.assigned_to} and s.id<>${orderId} and s.scheduled_at<${range.ends_at} and s.scheduled_at+(${window.durationMinutes}::text||' minutes')::interval>${range.starts_at} and s.status not in ('Cancelada','Cancelado','Completada','Finalizada','Terminado','Pagado')) or
+   exists(select 1 from appointment_proposals p where p.organization_id=${organizationId} and p.order_id<>${orderId} and p.state in ('waiting_customer','waiting_technician','confirmed') and coalesce(p.proposed_start_at,(p.proposed_date::date+split_part(p.time_window,'-',1)::time) at time zone 'America/Bogota')<${range.ends_at} and coalesce(p.proposed_end_at,(p.proposed_date::date+split_part(p.time_window,'-',2)::time) at time zone 'America/Bogota')>${range.starts_at}) as occupied`;
+  if(conflict?.occupied)throw Object.assign(new Error('Ese horario acaba de ocuparse. Actualiza la disponibilidad y selecciona otro.'),{status:409});
   await tx`update appointment_proposals set state='superseded',updated_at=now() where organization_id=${organizationId} and order_id=${orderId} and state in ('waiting_customer','waiting_technician')`;
   const expiresAt = new Date(Date.now() + 48*60*60*1000);
   const state = actor === 'customer' ? 'waiting_technician' : 'waiting_customer';
   const [proposal] = await tx`
-    insert into appointment_proposals(organization_id,order_id,proposed_by,proposed_date,time_window,state,
+    insert into appointment_proposals(organization_id,order_id,proposed_by,proposed_date,time_window,proposed_start_at,proposed_end_at,timezone,state,
       customer_accepted_at,technician_accepted_at,expires_at,created_by)
-    values(${organizationId},${orderId},${actor},${date},${timeWindow},${state},
+    values(${organizationId},${orderId},${actor},${date},${timeWindow},${range.starts_at},${range.ends_at},'America/Bogota',${state},
       ${actor==='customer'?new Date():null},${actor==='technician'?new Date():null},${expiresAt},${userId})
     returning *
   `;
@@ -70,7 +82,7 @@ export async function respondAppointment(tx, { organizationId, orderId = null, p
     customer_accepted_at=${customerAccepted},technician_accepted_at=${technicianAccepted},
     responded_at=now(),updated_at=now() where id=${proposal.id}`;
   if (confirmed) {
-    await tx`update service_orders set scheduled_at=(${proposal.proposed_date}::date + ${proposal.time_window.split('-')[0]}::time),updated_at=now()
+    await tx`update service_orders set scheduled_at=coalesce(${proposal.proposed_start_at},(${proposal.proposed_date}::date + ${proposal.time_window.split('-')[0]}::time) at time zone 'America/Bogota'),updated_at=now()
       where id=${proposal.order_id} and organization_id=${organizationId}`;
   }
   await tx`insert into order_history(order_id,changed_by,status,event_type,details)
@@ -113,10 +125,12 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
       await sql`update notification_outbox set status='skipped',last_error='Fuera de ventana de 24 horas y sin consentimiento/plantilla aprobada.' where id=${row.id}`;
       skipped++; continue;
     }
-    const [claimed]=await sql`update notification_outbox set status='sending',attempts=attempts+1 where id=${row.id} and status in ('pending','failed') returning id`;
+    const [claimed]=await sql`update notification_outbox set status='sending',attempts=attempts+1,locked_at=now() where id=${row.id} and status in ('pending','failed') and available_at<=now() and attempts<5 returning id`;
     if (!claimed) continue;
     const p=row.payload||{};
-    const textBody=p.kind==='appointment_proposed'
+    const textBody=p.kind==='request_received'
+      ? 'Refrigeración 360: '+p.customer_name+', recibimos tu solicitud '+p.order_code+'. Nuestro equipo revisará la disponibilidad y te contactará para confirmar la visita.'
+      : p.kind==='appointment_proposed'
       ? 'Refrigeración 360: '+p.customer_name+', el técnico propone '+p.date+' ('+p.time_window+'). Responde desde este chat: ACEPTAR o RECHAZAR. Código '+p.proposal_id
       : p.kind==='appointment_confirmed'
       ? 'Refrigeración 360: cita confirmada para '+p.date+' ('+p.time_window+').'
@@ -142,10 +156,13 @@ export async function dispatchPendingNotifications(sql, { limit = 10 } = {}) {
         await sql`insert into whatsapp_messages(conversation_id,external_message_id,direction,message_type,body,delivery_status,payload,sent_at)
           values(${row.resolved_conversation_id},${result.messages?.[0]?.id||null},'outbound',${payload.type},${payload.text?.body||payload.interactive?.body?.text||('Plantilla: '+payload.template?.name)},'sent',${sql.json({source:'notification_outbox',outbox_id:row.id,payload})},now())`;
       }
-      await sql`update notification_outbox set status='sent',sent_at=now(),last_error=null where id=${row.id}`;
+      await sql`update notification_outbox set status='sent',sent_at=now(),locked_at=null,last_error=null,provider_message_id=${result.messages?.[0]?.id||null} where id=${row.id}`;
       sent++;
     } catch(error) {
-      await sql`update notification_outbox set status='failed',last_error=${String(error.message).slice(0,500)},available_at=now()+make_interval(mins=>least(60,5*attempts)) where id=${row.id}`;
+      await sql`update notification_outbox set status='failed',locked_at=null,last_error=${String(error.message).slice(0,500)},available_at=now()+make_interval(mins=>least(60,5*attempts)) where id=${row.id}`;
+      await sql`insert into notification_incidents(organization_id,outbox_id,event_key,severity,error_code,message,details)
+        values(${row.organization_id},${row.id},${row.event_key},case when ${Number(row.attempts||0)+1}>=5 then 'critical' else 'warning' end,
+          'WHATSAPP_DELIVERY_FAILED',${String(error.message||'Fallo de envío').slice(0,500)},${sql.json({attempt:Number(row.attempts||0)+1,recipient:row.recipient_phone})})`;
     }
   }
   return {sent,skipped};
