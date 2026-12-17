@@ -1,6 +1,6 @@
 import {db} from './db.js';
 
-const baseUrl=()=>String(process.env.APP_BASE_URL||process.env.VERCEL_PROJECT_PRODUCTION_URL&&'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL||'').replace(/\/$/,'');
+const baseUrl=()=>String(process.env.APP_BASE_URL||(process.env.VERCEL_URL&&'https://'+process.env.VERCEL_URL)||(process.env.VERCEL_PROJECT_PRODUCTION_URL&&'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL)||'').replace(/\/$/,'');
 async function cancelRemote(id){
  if(!id||!process.env.QSTASH_TOKEN)return;
  try{await fetch('https://qstash.upstash.io/v2/messages/'+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+process.env.QSTASH_TOKEN}})}catch{}
