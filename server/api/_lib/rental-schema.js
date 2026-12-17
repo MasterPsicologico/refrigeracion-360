@@ -160,7 +160,7 @@ export async function ensureRentalSchema(){
    await tx`create table if not exists rental_notification_preferences(
     user_id uuid not null references users(id) on delete cascade,
     rental_business_id uuid not null references rental_businesses(id) on delete cascade,
-    preferences jsonb not null default '{"in_app":true,"push":true,"whatsapp":false,"events":{"order_created":true,"worker_accepted":true,"worker_en_route":true,"worker_arrived":true,"delivered":true,"pickup_reminder_15m":true,"pickup_due":true,"pickup_en_route":true,"pickup_arrived":true,"collected":true,"payment_received":true}}'::jsonb,
+    preferences jsonb not null default '{"in_app":true,"push":true,"whatsapp":false,"events":{"order_created":true,"worker_accepted":true,"worker_assigned":true,"pickup_worker_assigned":true,"pickup_scheduled":true,"pickup_rescheduled":true,"worker_en_route":true,"worker_arrived":true,"delivered":true,"pickup_reminder_15m":true,"pickup_due":true,"pickup_en_route":true,"pickup_arrived":true,"collected":true,"payment_received":true}}'::jsonb,
     updated_at timestamptz not null default now(),
     primary key(user_id,rental_business_id)
    )`;
