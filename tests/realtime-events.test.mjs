@@ -7,7 +7,7 @@ test('eventos de PostgreSQL solo notifican el identificador de organización y n
  const schema=await read('../server/api/_lib/schema.js');
  const stream=await read('../server/api/events.js');
  assert.match(schema,/pg_notify\('r360_events'/);
- assert.match(schema,/service_orders/);
+ assert.match(schema,/service_orders/);\n assert.match(schema,/service_payment_records/);\n assert.match(schema,/customers/);
  assert.match(stream,/event\.organization_id/);
  assert.match(stream,/requirePermission\(user,'orders\.view'\)/);
  assert.match(stream,/direct_database_url_missing/);

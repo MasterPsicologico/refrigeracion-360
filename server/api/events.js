@@ -44,7 +44,7 @@ export default async function events(req,res){
   limit=setTimeout(()=>{if(!closed){try{res.write('event: reconnect\ndata: {}\n\n');res.end()}catch{}cleanup()}},45000);
   await new Promise(resolve=>{if(closed)return resolve();res.once('close',resolve)});
  }catch(error){
-  if(!res.headersSent){res.statusCode=200;res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('Cache-Control','no-cache');}
+  if(!res.headersSent){return res.status(error.status||500).json({error:error.message||'No fue posible iniciar la sincronización.'});}
   try{res.write('event: fallback\ndata: {"reason":"realtime_unavailable"}\n\n');res.end()}catch{}
  }finally{await cleanup()}
 }

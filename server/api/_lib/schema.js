@@ -694,7 +694,7 @@ export async function ensureSchema() {
         return NEW;
        end;
       $`;
-      for (const table of ['service_orders','appointment_proposals','notification_outbox','whatsapp_messages']) {
+      for (const table of ['service_orders','appointment_proposals','notification_outbox','whatsapp_messages','customers','service_payment_records','platform_commission_entries']) {
        await tx.unsafe('drop trigger if exists r360_'+table+'_notify on '+table);
        await tx.unsafe('create trigger r360_'+table+'_notify after insert or update or delete on '+table+' for each row execute function r360_notify_changes()');
       }
