@@ -44,7 +44,7 @@ export default handler(async(req,res)=>{
   if(user.role==='customer')return res.status(403).json({error:'Las cuentas de cliente no pueden vincularse como personal de una empresa.'});
   await sql`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
    values(${business.id},${business.organization_id},${user.id},'worker')
-   on conflict(rental_business_id,user_id) do update set active=true`;
+   on conflict(rental_business_id,user_id) do update set role='worker',active=true`;
   return res.status(200).json({business:{id:business.id,name:business.name,membership_role:'worker'},message:'Tu cuenta quedó vinculada como trabajador.'});
  }
  const businessId=clean(body.business_id);
@@ -62,7 +62,7 @@ export default handler(async(req,res)=>{
   const [target]=await sql`select u.id,u.role from users u join rental_business_members m on m.user_id=u.id where u.id=${targetId} and m.rental_business_id=${businessId} and m.active=true and u.active=true`;
   if(!target||target.role==='owner')return res.status(404).json({error:'No se encontró un trabajador válido para este cambio.'});
   const [member]=await sql`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
-   values(${businessId},${business.organization_id},${targetId},${role})
+   values(${businessId},${access.business.organization_id},${targetId},${role})
    on conflict(rental_business_id,user_id) do update set role=excluded.role,active=true
    returning user_id,role,active`;
   return res.json({member,message:role==='admin'?'Ahora administra esta empresa, sin convertirse en propietario de la plataforma.':'El acceso quedó configurado como trabajador.'});
