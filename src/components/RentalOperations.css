@@ -141,3 +141,24 @@
 .rental-duration-choice{display:flex;align-items:center;gap:10px;padding:12px 14px;margin:8px 0;border:1px solid #d7e5e5;border-radius:12px;background:#fff;color:#25464b;font-weight:650}
 .rental-duration-choice input{width:18px;height:18px;accent-color:#0f8b80;flex:0 0 auto}
 .rental-duration-help{margin:8px 0 12px;padding:12px 14px;border-radius:12px;background:#eaf7f4;color:#285a56;font-size:13px;line-height:1.5}
+
+
+.rental-quick-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.rental-ledger-shortcut{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 12px;border:1px solid #d7e8e5;border-radius:12px;background:#f2faf8;color:#167d73;font-size:12px;font-weight:750;box-shadow:0 2px 8px #0d766e0d;cursor:pointer}
+.rental-ledger-shortcut svg{stroke-width:1.9}
+.rental-ledger-shortcut:hover{background:#e5f5f1;border-color:#a9d8cf}
+.rental-incoming-overlay,.rental-accepted-overlay{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at 50% 0%,#0d9488 0,#083e45 52%,#062e35 100%);overflow:auto}
+.rental-incoming-card,.rental-accepted-card{width:min(100%,470px);padding:30px 24px;border:1px solid #ffffff30;border-radius:28px;background:linear-gradient(155deg,#ffffff 0%,#f0faf8 100%);box-shadow:0 28px 90px #001c254d;text-align:center;color:#17363b}
+.rental-incoming-card>span,.rental-accepted-card>span{display:block;margin-top:14px;color:#0b8279;font-size:11px;font-weight:850;letter-spacing:2px}
+.rental-incoming-card h2,.rental-accepted-card h2{margin:10px 0;font-size:clamp(26px,6vw,34px);line-height:1.12;color:#103d42}
+.rental-incoming-card>p,.rental-accepted-card>p{margin:0 auto 20px;max-width:360px;color:#64777a;font-size:14px;line-height:1.55}
+.rental-incoming-pulse{display:grid;place-items:center;width:76px;height:76px;margin:0 auto;border-radius:24px;background:#dcf7ef;color:#078b7d;box-shadow:0 0 0 9px #e8f9f5}
+.rental-incoming-details{display:grid;gap:12px;margin:18px 0 22px;padding:17px;border:1px solid #dcebe8;border-radius:17px;background:#fff;text-align:left}
+.rental-incoming-details>b{font-size:17px;color:#17363b}
+.rental-incoming-details>span{display:flex;align-items:flex-start;gap:9px;color:#5b7073;font-size:13px;line-height:1.4}
+.rental-incoming-details>span svg{flex:0 0 auto;color:#0c8b80}
+.rental-incoming-card>.rental-primary,.rental-accepted-card>.rental-primary{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border:0;border-radius:15px;background:linear-gradient(120deg,#078b7e,#0b746d);color:#fff;font-size:16px;font-weight:800;box-shadow:0 8px 22px #087c7233}
+.rental-alarm-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:10px 14px;border:1px solid #d9e8e5;border-radius:12px;background:#fff;color:#557074;font-size:12px;font-weight:700}
+.rental-accepted-card>svg{color:#0eae70}
+.rental-accepted-card{max-width:420px}
+@media(max-width:700px){.rental-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto}.rental-toolbar>.rental-search{grid-column:1/-1;width:100%}.rental-toolbar>.rental-primary{grid-column:1/-1}.rental-quick-tools{grid-column:1/-1;justify-content:space-between}.rental-quick-tools .rental-tools-menu{flex:1}.rental-tools-menu>summary{width:100%}.rental-incoming-overlay,.rental-accepted-overlay{padding:16px}.rental-incoming-card,.rental-accepted-card{padding:26px 18px;border-radius:24px}}
