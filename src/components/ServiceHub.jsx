@@ -11,7 +11,7 @@ const services = [
   {slug:'mantenimiento-empresarial',title:'Mantenimiento empresarial',subtitle:'Planes y atención para empresas',image:'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=1000&q=85',Icon:Building2}
 ];
 
-export default function ServiceHub({onSelect,onManage,services:visibleServices=services,onClose,compact=false}){
+export default function ServiceHub({onSelect,onManage,services:visibleServices=services,allowedSlugs,onClose,compact=false}){
  return <section className={"service-hub"+(compact?" service-hub-picker":"")}>
   <header className="service-hub-heading">{onClose&&<button type="button" className="service-hub-close" onClick={onClose} aria-label="Cerrar selección">×</button>}
    <div className="service-hub-kicker"><ShieldCheck size={15}/> SUPERADMINISTRACIÓN · REFRIGERACIÓN 360°</div>
@@ -19,7 +19,7 @@ export default function ServiceHub({onSelect,onManage,services:visibleServices=s
    <p>Selecciona una unidad para crear solicitudes y supervisar su operación.</p>
   </header>
   <div className="service-hub-grid">
-   {visibleServices.map(({slug,title,subtitle,image,Icon})=><button type="button" className="service-hub-card" key={slug} onClick={()=>onSelect(slug)} style={{'--service-image':`url("${image}")`}}>
+   {visibleServices.filter(item=>!allowedSlugs||allowedSlugs.includes(item.slug)).map(({slug,title,subtitle,image,Icon})=><button type="button" className="service-hub-card" key={slug} onClick={()=>onSelect(slug)} style={{'--service-image':`url("${image}")`}}>
     <span className="service-hub-photo" aria-hidden="true"/>
     <span className="service-hub-shade" aria-hidden="true"/>
     <span className="service-hub-icon"><Icon size={23}/></span>
