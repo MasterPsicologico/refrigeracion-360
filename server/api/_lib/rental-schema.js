@@ -44,6 +44,9 @@ export async function ensureRentalSchema(){
     last_maintenance_at date,notes text not null default '',created_at timestamptz not null default now(),updated_at timestamptz not null default now()
    )`;
    await tx`alter table rental_machines add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
+   await tx`alter table rental_machines add column if not exists archived_at timestamptz`;
+   await tx`alter table rental_machines add column if not exists next_maintenance_at date`;
+   await tx`create index if not exists rental_machines_active_inventory on rental_machines(rental_business_id,asset_code) where archived_at is null`;
    await tx`create table if not exists rental_settings(
     id uuid primary key default gen_random_uuid(),
     organization_id uuid not null references organizations(id) on delete cascade,
