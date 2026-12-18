@@ -50,7 +50,7 @@ export async function processRentalPickupReminder(jobId){
  const [job]=await sql`select * from rental_notification_jobs where id=${jobId} for update`;
  if(!job||job.status!=='scheduled')return {ok:true,ignored:true};
  const [order]=await sql`select * from rental_orders where id=${job.rental_order_id} and rental_business_id=${job.rental_business_id}`;
- if(!order||!['delivered','pickup_scheduled','pickup_worker_assigned'].includes(order.status)||!order.pickup_at){
+ if(!order||!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(order.status)||!order.pickup_at){
   await sql`update rental_notification_jobs set status='cancelled',updated_at=now() where id=${job.id}`;
   return {ok:true,ignored:true};
  }
