@@ -310,7 +310,7 @@ export async function ensureRentalSchema(){
    )`;
    await tx`create index if not exists rental_machine_events_history on rental_machine_events(rental_business_id,machine_id,created_at desc)`;
 
-   for (const table of ['rental_orders','rental_machines','rental_customers','rental_order_events','rental_machine_events']) {
+   for (const table of ['rental_orders','rental_machines','rental_customers','rental_order_events','rental_machine_events','rental_public_requests']) {
     await tx.unsafe('drop trigger if exists r360_'+table+'_notify on '+table);
     await tx.unsafe('create trigger r360_'+table+'_notify after insert or update or delete on '+table+' for each row execute function r360_notify_changes()');
    }
