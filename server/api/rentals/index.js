@@ -136,7 +136,7 @@ const rentalHandler=handler(async(req,res)=>{
  }
  if(action==='claim_pickup'){
   if(!canManage)return res.status(403).json({error:'Solo un administrador puede tomar una recogida directamente.'});
-  if(!['delivered','pickup_scheduled','pickup_worker_assigned'].includes(current.status))return res.status(409).json({error:'La recogida ya comenzó o el alquiler no admite tomarla.'});
+  if(!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(current.status))return res.status(409).json({error:'La recogida ya comenzó o el alquiler no admite tomarla.'});
   const [order]=await sql`update rental_orders set pickup_worker_id=${user.id},status='pickup_worker_assigned',updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'assign_pickup_worker',${current.status},'pickup_worker_assigned',${sql.json({worker_id:user.id,taken_by_owner:true})})`;
   return res.status(200).json({order});
@@ -144,7 +144,7 @@ const rentalHandler=handler(async(req,res)=>{
  if(action==='reschedule_pickup'){
   if(!canManage)return res.status(403).json({error:'Solo un administrador puede modificar la hora de recogida.'});
   const at=new Date(body.pickup_at);
-  if(!body.pickup_at||Number.isNaN(at.getTime())||!['delivered','pickup_scheduled','pickup_worker_assigned'].includes(current.status))return res.status(400).json({error:'Indica una fecha y hora válida para la recogida.'});
+  if(!body.pickup_at||Number.isNaN(at.getTime())||!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(current.status))return res.status(400).json({error:'Indica una fecha y hora válida para la recogida.'});
   const [order]=await sql`update rental_orders set pickup_at=${at.toISOString()},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'reschedule_pickup',${current.status},${current.status},${sql.json({pickup_at:order.pickup_at})})`;
   return res.status(200).json({order});
