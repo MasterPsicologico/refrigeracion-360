@@ -329,7 +329,8 @@ export async function ensureRentalSchema(){
    )`;
    await tx`create index if not exists rental_public_requests_business_recent on rental_public_requests(rental_business_id,status,created_at desc)`;
    await tx`alter table rental_public_requests enable row level security`;
-   await tx`revoke all on rental_public_requests from anon,authenticated`;
+   // RLS queda habilitado sin políticas para clientes directos. La API del servidor valida
+   // usuario, empresa y permisos; no ejecutar REVOKE/GRANT desde este rol restringido.
 
    for (const table of ['rental_orders','rental_machines','rental_customers','rental_order_events','rental_machine_events','rental_public_requests']) {
     await tx.unsafe('drop trigger if exists r360_'+table+'_notify on '+table);
