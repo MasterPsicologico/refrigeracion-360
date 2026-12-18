@@ -458,3 +458,15 @@
 .rental-dashboard-panel-content{display:grid;gap:12px}.rental-dashboard-panel-content>.rental-orders,.rental-dashboard-panel-content>.rental-inventory{width:100%;box-sizing:border-box}.rental-dashboard-panel-content .rental-business-location{margin:0;border-radius:17px}
 @media(max-width:900px){.rental-dashboard-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.rental-dashboard-panel{max-height:95dvh}}
 @media(max-width:420px){.rental-dashboard-shortcuts{gap:8px}.rental-dashboard-tile{grid-template-columns:38px minmax(0,1fr) 15px;column-gap:8px;min-height:90px;padding:11px 9px;border-radius:16px}.rental-dashboard-tile>span{width:38px;height:38px;border-radius:12px}.rental-dashboard-tile>b{font-size:11px}.rental-dashboard-tile>small{font-size:9px}.rental-dashboard-panel{padding:13px;border-radius:19px}.rental-dashboard-panel>header{gap:8px}}
+/* Contextual attention signals: quiet when there is nothing to do */
+.rental-dashboard-tile{overflow:visible}
+.rental-dashboard-tile.has-attention{border-color:#f0c36d;background:linear-gradient(145deg,#fffdf7 0%,#fff7e8 100%);box-shadow:0 7px 22px #c98b241c,inset 3px 0 0 #e4a52f}
+.rental-dashboard-tile.has-attention>span{background:#fff0cf;color:#a96b08}
+.rental-dashboard-tile.has-attention.orders>span{background:#ffedda;color:#bd681b}
+.rental-dashboard-tile.has-attention.inventory>span{background:#fff0df;color:#b66b20}
+.rental-dashboard-tile.has-attention.coverage>span{background:#ffedcf;color:#a96b08}
+.rental-tile-alert{position:absolute;top:-8px;right:27px;z-index:1;min-width:23px;height:23px;padding:0 6px;display:grid;place-items:center;border:2px solid #fff;border-radius:999px;background:#d94a3b;color:#fff;font:850 11px/1 system-ui;font-style:normal;box-shadow:0 3px 10px #c5413035;animation:rental-attention-breathe 2.4s ease-in-out infinite}
+.rental-dashboard-tile.has-attention.inventory .rental-tile-alert{background:#d58a20}
+.rental-dashboard-tile.has-attention.coverage .rental-tile-alert,.rental-dashboard-tile.has-attention.admin .rental-tile-alert{background:#c47b18}
+@keyframes rental-attention-breathe{0%,100%{transform:scale(1);box-shadow:0 3px 10px #c5413035}50%{transform:scale(1.09);box-shadow:0 4px 14px #c5413050}}
+@media(prefers-reduced-motion:reduce){.rental-tile-alert{animation:none}.rental-dashboard-tile{transition:none}}
