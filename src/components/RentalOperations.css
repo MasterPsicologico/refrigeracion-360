@@ -490,3 +490,11 @@
 .rental-event-timeline h3{margin:0 0 12px;color:#183e50;font-size:15px}
 .rental-event-timeline article{position:relative;display:flex;gap:11px;padding:0 0 13px}.rental-event-timeline article:last-child{padding-bottom:0}.rental-event-timeline article>i{width:9px;height:9px;flex:0 0 9px;margin-top:4px;border-radius:50%;background:#0a9b8d;box-shadow:0 0 0 4px #d9f5ee}.rental-event-timeline article>div{display:grid;gap:3px}.rental-event-timeline article b{color:#214456;font-size:12px}.rental-event-timeline article small{color:#748891;font-size:10px}.rental-event-timeline article p{margin:2px 0 0;color:#617781;font-size:11px}
 @media(max-width:560px){.rental-calendar-controls{gap:7px}.rental-calendar-controls label{flex:1}.rental-calendar-controls select{width:100%;min-width:0;padding:9px 7px}.rental-calendar-day{flex-basis:49px;min-height:68px}.rental-order-detail-backdrop{align-items:stretch}.rental-detail.rental-detail-fullscreen{padding:16px 14px calc(20px + env(safe-area-inset-bottom))}.rental-detail-fullscreen .rental-detail-grid{grid-template-columns:1fr}}
+
+
+/* Orders dashboard opens as a true full-screen workspace, matching the rental file view */
+.rental-dashboard-panel-backdrop:has(.rental-dashboard-panel-orders){padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:#f5fafb}
+.rental-dashboard-panel-orders{width:100%!important;height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important;border:0!important;border-radius:0!important;padding:clamp(16px,3vw,30px)!important;box-shadow:none!important}
+.rental-dashboard-panel-orders>header{top:calc(-1 * clamp(16px,3vw,30px));padding-top:12px}
+.rental-dashboard-panel-orders>.rental-dashboard-panel-content{width:100%;max-width:1100px;margin:0 auto}
+@media(max-width:560px){.rental-dashboard-panel-orders{padding:16px 14px calc(20px + env(safe-area-inset-bottom))!important}.rental-dashboard-panel-orders>header{top:-16px}}
