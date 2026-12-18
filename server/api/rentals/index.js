@@ -247,16 +247,18 @@ const rentalHandler=handler(async(req,res)=>{
     order by (select count(*) from rental_orders h where h.rental_business_id=${businessId} and h.delivery_worker_id=u.id),
      (select max(h.created_at) from rental_orders h where h.rental_business_id=${businessId} and h.delivery_worker_id=u.id) asc nulls first,u.full_name
     limit 1 for update of bm skip locked`;
-   const assignee=candidate||null,nextStatus=locked.status==='confirmed'&&locked.machine_id&&assignee?'washer_assigned':locked.status;
+   let assignee=candidate||null,assignmentSource='available_worker';
+   if(!assignee){const [ownerWorker]=await tx`select u.id,u.full_name from rental_businesses b join users u on u.id=b.created_by where b.id=${businessId} and b.owner_delivery_enabled=true and u.active=true and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId} and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id) and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_worker_assigned','pickup_en_route','pickup_arrived'))`;if(ownerWorker){assignee=ownerWorker;assignmentSource='owner_fallback';}}
+   const nextStatus=locked.status==='confirmed'&&locked.machine_id&&assignee?'washer_assigned':locked.status;
    const [updated]=await tx`update rental_orders set delivery_worker_id=${assignee?.id||null},status=${nextStatus},
     worker_assignment_status=${assignee?'assigned':'pending'},worker_assignment_pending_at=${assignee?null:new Date()},
     manager_acknowledged_at=null,updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${id},${user.id},'worker_rejected_assignment',${locked.status},${nextStatus},
-     ${tx.json({worker_id:user.id,reason,reason_label:reasons[reason],reassigned_to:assignee?.id||null,reassigned_to_name:assignee?.full_name||null,assignment_source:assignee?'available_worker':'pending_queue'})})`;
+     ${tx.json({worker_id:user.id,reason,reason_label:reasons[reason],reassigned_to:assignee?.id||null,reassigned_to_name:assignee?.full_name||null,assignment_source:assignee?assignmentSource:'pending_queue'})})`;
    if(assignee)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${id},${user.id},'assign_worker_after_rejection',${locked.status},${nextStatus},
-     ${tx.json({worker_id:assignee.id,worker_name:assignee.full_name,source:'worker_rejection',rejected_worker_id:user.id})})`;
+     ${tx.json({worker_id:assignee.id,worker_name:assignee.full_name,source:assignmentSource,rejected_worker_id:user.id})})`;
    return {order:updated,assignee};
   });
   return res.status(200).json({order:result.order,reassigned:Boolean(result.assignee),message:result.assignee?'Pedido reasignado automáticamente a '+result.assignee.full_name+'.':'No hay otra persona disponible. El pedido quedó pendiente de asignación.'});
