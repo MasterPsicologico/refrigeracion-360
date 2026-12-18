@@ -67,7 +67,7 @@ const rentalHandler=handler(async(req,res)=>{
        whatsapp_opt_in=rental_customers.whatsapp_opt_in or excluded.whatsapp_opt_in,
        whatsapp_consent_at=case when rental_customers.whatsapp_opt_in or excluded.whatsapp_opt_in then coalesce(rental_customers.whatsapp_consent_at,excluded.whatsapp_consent_at,now()) else null end,
        last_rental_at=now(),rental_count=rental_customers.rental_count+1,updated_at=now() returning id`;
-     const [worker]=await tx`select u.id,u.full_name from rental_business_members bm join users u on u.id=bm.user_id
+     let [worker]=await tx`select u.id,u.full_name from rental_business_members bm join users u on u.id=bm.user_id
       where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and bm.delivery_available=true and u.active=true
        and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
         and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
@@ -239,6 +239,7 @@ const rentalHandler=handler(async(req,res)=>{
    const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
    if(!locked||locked.delivery_worker_id!==user.id)throw Object.assign(new Error('La asignación cambió. Actualiza la pantalla antes de continuar.'),{status:409});
    if(!['confirmed','washer_assigned','preparing'].includes(locked.status))throw Object.assign(new Error('La entrega ya comenzó y no puede rechazarse desde esta pantalla.'),{status:409});
+   if(reason==='temporarily_unavailable'){if(user.role==='owner')await tx`update rental_businesses set owner_delivery_enabled=false where id=${businessId}`;else await tx`update rental_business_members set delivery_available=false where rental_business_id=${businessId} and user_id=${user.id} and role='worker'`;}
    const [candidate]=await tx`select u.id,u.full_name from rental_business_members bm join users u on u.id=bm.user_id
     where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and bm.delivery_available=true and u.active=true and u.id<>${user.id}
      and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId} and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
