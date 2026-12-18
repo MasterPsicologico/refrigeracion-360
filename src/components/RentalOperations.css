@@ -470,3 +470,23 @@
 .rental-dashboard-tile.has-attention.coverage .rental-tile-alert,.rental-dashboard-tile.has-attention.admin .rental-tile-alert{background:#c47b18}
 @keyframes rental-attention-breathe{0%,100%{transform:scale(1);box-shadow:0 3px 10px #c5413035}50%{transform:scale(1.09);box-shadow:0 4px 14px #c5413050}}
 @media(prefers-reduced-motion:reduce){.rental-tile-alert{animation:none}.rental-dashboard-tile{transition:none}}
+
+
+/* Daily rental calendar: compact horizontal date rail and fast month/year navigation */
+.rental-calendar-controls{display:flex;align-items:end;gap:9px;margin:12px 0 10px}
+.rental-calendar-controls label{display:grid;gap:4px;min-width:0;color:#607780;font-size:10px;font-weight:800}
+.rental-calendar-controls select{min-width:108px;padding:9px 11px;border:1px solid #dbe8eb;border-radius:10px;background:#fff;color:#173b48;font:700 12px inherit;text-transform:capitalize}
+.rental-calendar-controls>button{margin-left:auto;padding:9px 13px;border:1px solid #cfe6e3;border-radius:10px;background:#e8f8f4;color:#087f78;font-size:12px;font-weight:850}
+.rental-calendar-strip{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding:5px 2px 13px;scrollbar-width:thin;scroll-snap-type:x proximity}
+.rental-calendar-day{flex:0 0 54px;min-height:73px;display:grid;align-content:center;justify-items:center;gap:3px;padding:7px 4px;border:1px solid #e0eaed;border-radius:13px;background:#fff;color:#526b76;scroll-snap-align:center}
+.rental-calendar-day small{font-size:10px;text-transform:capitalize}.rental-calendar-day>b{font-size:19px;line-height:1.1;color:#183e50}.rental-calendar-day>i{min-height:12px;font-size:8px;font-style:normal;color:#81949a;white-space:nowrap}
+.rental-calendar-day.is-selected{border:2px solid #078f88;background:#e1f8f2;box-shadow:0 4px 12px #078f881c}.rental-calendar-day.is-selected>b,.rental-calendar-day.is-selected>small{color:#087f78}.rental-calendar-day.is-today:not(.is-selected){border-color:#72c9bf;background:#f1fbf8}
+.rental-order-open{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:13px;background:#dcf7f0;color:#116d68;font-size:14px;font-weight:850;cursor:pointer}
+.rental-order-client>b{min-height:21px;display:block}
+.rental-order-detail-backdrop{z-index:160;padding:0;background:#f4f9fa}
+.rental-detail.rental-detail-fullscreen{width:100%;height:100dvh;max-height:100dvh;box-sizing:border-box;overflow:auto;border-radius:0;padding:clamp(16px,3vw,30px);padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.rental-detail-fullscreen>header{position:sticky;top:calc(-1 * clamp(16px,3vw,30px));z-index:3;padding:12px 0;background:#fff;border-bottom:1px solid #e5eef0}
+.rental-event-timeline{margin:18px 0;padding:16px;border:1px solid #e2ecef;border-radius:15px;background:#fbfefe}
+.rental-event-timeline h3{margin:0 0 12px;color:#183e50;font-size:15px}
+.rental-event-timeline article{position:relative;display:flex;gap:11px;padding:0 0 13px}.rental-event-timeline article:last-child{padding-bottom:0}.rental-event-timeline article>i{width:9px;height:9px;flex:0 0 9px;margin-top:4px;border-radius:50%;background:#0a9b8d;box-shadow:0 0 0 4px #d9f5ee}.rental-event-timeline article>div{display:grid;gap:3px}.rental-event-timeline article b{color:#214456;font-size:12px}.rental-event-timeline article small{color:#748891;font-size:10px}.rental-event-timeline article p{margin:2px 0 0;color:#617781;font-size:11px}
+@media(max-width:560px){.rental-calendar-controls{gap:7px}.rental-calendar-controls label{flex:1}.rental-calendar-controls select{width:100%;min-width:0;padding:9px 7px}.rental-calendar-day{flex-basis:49px;min-height:68px}.rental-order-detail-backdrop{align-items:stretch}.rental-detail.rental-detail-fullscreen{padding:16px 14px calc(20px + env(safe-area-inset-bottom))}.rental-detail-fullscreen .rental-detail-grid{grid-template-columns:1fr}}
