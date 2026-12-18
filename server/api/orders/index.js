@@ -30,7 +30,7 @@ export default handler(async (req, res) => {
         select r.id, r.organization_id, r.customer_id, r.customer_name, r.phone, r.address, r.city,
           'Lavadora ' || coalesce(m.asset_code,'sin código') as equipment,
           'Alquiler'::text as service_type, coalesce(r.notes,'Alquiler de lavadora') as description,
-          null::timestamptz as scheduled_at, to_char(coalesce(r.start_at,r.created_at) at time zone 'America/Bogota','YYYY-MM-DD') as service_date,
+          null::timestamptz as scheduled_at, to_char(r.created_at at time zone 'America/Bogota','YYYY-MM-DD') as service_date,
           r.amount + coalesce(r.delivery_fee,0) as quoted_amount,
           r.created_at, r.updated_at, r.created_by, r.delivery_worker_id as assigned_to,
           du.full_name as assigned_to_name,
