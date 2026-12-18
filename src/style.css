@@ -1315,3 +1315,19 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
  .app.operations-fullscreen .rental-admin{padding:0 11px 18px!important;min-height:calc(100dvh - 94px)}
  .app.operations-fullscreen .rental-admin-hero{margin:0 -11px!important;border-radius:0 0 19px 19px}
 }
+
+
+.r360-install-banner{position:fixed;z-index:1200;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:min(720px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;border:1px solid #b7e6e2;border-radius:16px;background:#f7fffe;box-shadow:0 10px 32px #082f4930;color:#12354a}
+.r360-install-banner>div{display:flex;align-items:center;gap:9px;min-width:0}
+.r360-install-banner>div>svg{color:#087e79;flex:0 0 auto}
+.r360-install-banner span{display:grid;gap:2px;min-width:0}
+.r360-install-banner b{font-size:13px}
+.r360-install-banner small{font-size:10px;color:#627984}
+.r360-install-banner>button,.r360-install-backdrop section>button:last-child{border:0;border-radius:11px;background:#087e79;color:#fff;font-weight:800;padding:10px 14px;white-space:nowrap}
+.r360-install-backdrop{position:fixed;inset:0;z-index:1300;display:grid;place-items:center;padding:20px;background:#061d32a8}
+.r360-install-backdrop section{position:relative;width:min(420px,100%);padding:26px;border-radius:22px;background:#fff;color:#17384a;box-shadow:0 20px 70px #0005}
+.r360-install-backdrop section>svg{color:#087e79}
+.r360-install-backdrop h2{margin:12px 0 8px;font-size:22px}
+.r360-install-backdrop p{color:#5a6e78;line-height:1.55}
+.r360-install-close{position:absolute;right:12px;top:12px;border:0;background:#edf4f5;border-radius:10px;padding:7px}
+@media(max-width:480px){.r360-install-banner{top:max(6px,env(safe-area-inset-top));padding:9px 10px}.r360-install-banner b{font-size:12px}.r360-install-banner small{font-size:9px}.r360-install-banner>button{padding:9px 11px;font-size:11px}}
