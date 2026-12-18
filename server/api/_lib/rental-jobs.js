@@ -88,3 +88,4 @@ export async function processRentalPickupReminder(jobId){
   }
  }
  return {ok:true,event:eventType};
+}
