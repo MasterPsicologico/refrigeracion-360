@@ -23,7 +23,7 @@ export async function syncRentalPickupReminders(orderId){
  if(!order)return {scheduled:0,cancelled:0};
  const old=await sql`update rental_notification_jobs set status='cancelled',updated_at=now() where rental_order_id=${orderId} and status='scheduled' returning id,provider_schedule_id`;
  for(const job of old)await cancelRemote(job.provider_schedule_id);
- if(!['delivered','pickup_scheduled'].includes(order.status)||!order.pickup_at||new Date(order.pickup_at).getTime()<=Date.now())return {scheduled:0,cancelled:old.length};
+ if(!['delivered','pickup_scheduled','pickup_worker_assigned'].includes(order.status)||!order.pickup_at||new Date(order.pickup_at).getTime()<=Date.now())return {scheduled:0,cancelled:old.length};
  const pickupAt=new Date(order.pickup_at),reminders=[{type:'pickup_reminder_15m',runAt:new Date(pickupAt.getTime()-15*60000)},{type:'pickup_due',runAt:pickupAt}].filter(x=>x.runAt.getTime()>Date.now());
  let scheduled=0;
  for(const reminder of reminders){
@@ -46,7 +46,7 @@ export async function processRentalPickupReminder(jobId){
  const [job]=await sql`select * from rental_notification_jobs where id=${jobId} for update`;
  if(!job||job.status!=='scheduled')return {ok:true,ignored:true};
  const [order]=await sql`select * from rental_orders where id=${job.rental_order_id} and rental_business_id=${job.rental_business_id}`;
- if(!order||!['delivered','pickup_scheduled'].includes(order.status)||!order.pickup_at){
+ if(!order||!['delivered','pickup_scheduled','pickup_worker_assigned'].includes(order.status)||!order.pickup_at){
   await sql`update rental_notification_jobs set status='cancelled',updated_at=now() where id=${job.id}`;
   return {ok:true,ignored:true};
  }
