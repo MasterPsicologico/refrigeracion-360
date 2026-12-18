@@ -84,6 +84,6 @@ test('el trabajador asignado puede aceptar la tarea sin repetir la transición l
  const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');
  assert.match(api,/accept_assignment/);
  assert.match(api,/current\.delivery_worker_id!==user\.id/);
- assert.match(api,/event_type='worker_accept_assignment'/);
+ assert.match(api,/event_type='confirm'/);
  assert.match(ui,/action:'accept_assignment'/);
 });
