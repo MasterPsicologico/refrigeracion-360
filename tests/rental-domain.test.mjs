@@ -75,3 +75,5 @@ test('el cuaderno digital se abre desde un acceso discreto dentro de alquileres'
  const {readFile}=await import('node:fs/promises');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');
  assert.match(ui,/rental-ledger-shortcut/);assert.match(ui,/setCustomerBookOpen\(true\)/);
 });
+
+test('la vista global agrupa todos los alquileres por fecha de registro y no por inicio programado',async()=>{const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/orders/index.js',import.meta.url),'utf8');assert.match(api,/if \(me\.role === 'owner'\)/);assert.match(api,/from rental_orders r[\s\S]*?where r\.organization_id=\$\{me\.organization_id\}/);assert.match(api,/to_char\(r\.created_at at time zone 'America\/Bogota','YYYY-MM-DD'\) as service_date/);assert.doesNotMatch(api,/to_char\(coalesce\(r\.start_at,r\.created_at\)/)});
