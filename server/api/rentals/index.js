@@ -230,7 +230,7 @@ const rentalHandler=handler(async(req,res)=>{
   if(action==='acknowledge_pickup_reminder'){
    if(!canManage&&current.delivery_worker_id!==user.id&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'No tienes permiso para confirmar este recordatorio.'});
    const kind=body.reminder_type==='due'?'due':'15m';
-   if(!['delivered','pickup_scheduled'].includes(current.status))return res.status(409).json({error:'Este alquiler ya no está activo.'});
+   if(!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(current.status))return res.status(409).json({error:'Este alquiler ya no está activo.'});
    const [order]=await sql`insert into rental_order_reminder_acknowledgements(organization_id,rental_business_id,rental_order_id,user_id,reminder_type) values(${business.organization_id},${businessId},${id},${user.id},${kind}) on conflict(rental_order_id,user_id,reminder_type) do update set acknowledged_at=now() returning *`;
    await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'pickup_reminder_acknowledged',${current.status},${current.status},${sql.json({reminder_type:kind})})`;
    return res.status(200).json({order});
