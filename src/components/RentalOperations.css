@@ -348,3 +348,30 @@
  .rental-admin-business-copy{flex:1 1 145px}
  .rental-admin-business>.rental-live-status{margin-left:0;padding:6px 8px;font-size:9px}
 }
+
+
+/* Full-bleed business identity header: span the actual viewport, not the padded dashboard column */
+.app.rentals-fullscreen .rental-admin{width:100%;max-width:none;box-sizing:border-box}
+.app.rentals-fullscreen .rental-admin-hero{
+  box-sizing:border-box;
+  width:100vw;
+  max-width:100vw;
+  margin-left:calc((100% - 100vw)/2)!important;
+  margin-right:calc((100% - 100vw)/2)!important;
+  padding-left:max(16px,env(safe-area-inset-left));
+  padding-right:max(16px,env(safe-area-inset-right));
+  border-radius:0 0 24px 24px;
+  overflow:hidden;
+}
+.app.rentals-fullscreen .rental-admin-business,
+.app.rentals-fullscreen .rental-business-tools{min-width:0;width:100%;box-sizing:border-box}
+@media(max-width:760px){
+  .app.rentals-fullscreen .rental-admin-hero{
+    width:100vw;
+    max-width:100vw;
+    margin-left:calc((100% - 100vw)/2)!important;
+    margin-right:calc((100% - 100vw)/2)!important;
+    padding:16px max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));
+    border-radius:0 0 22px 22px;
+  }
+}
