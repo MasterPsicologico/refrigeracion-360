@@ -14,6 +14,7 @@ const rentalHandler=handler(async(req,res)=>{
  const access=await rentalBusinessAccess(user,requestedId),business=access.business,businessId=business.id,canManage=access.canManage;
  if(req.method==='GET'){
   const [settings]=await sql`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
+  const publicRequests=canManage?await sql`select id,customer_name,phone,address,city,department,latitude,longitude,status,created_at from rental_public_requests where rental_business_id=${businessId} order by created_at desc limit 100`:[];
   const orderOffset=Math.max(0,Math.min(1000000,Number.parseInt(req.query?.offset||'0',10)||0));
   const machines=canManage
    ?await sql`select m.*,(select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at desc),'[]'::json) from rental_machine_events e where e.machine_id=m.id and e.rental_business_id=m.rental_business_id) as history from rental_machines m where m.organization_id=${business.organization_id} and m.rental_business_id=${businessId} and m.archived_at is null order by m.asset_code`
@@ -38,11 +39,19 @@ const rentalHandler=handler(async(req,res)=>{
   const workers=await sql`select u.id,u.full_name,u.username,m.role as business_role
    from rental_business_members m join users u on u.id=m.user_id
    where m.rental_business_id=${businessId} and m.active=true and u.active=true and (${canManage} or u.id=${user.id}) order by u.full_name`;
-  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role,service_city:business.service_city,service_department:business.service_department,service_address:business.service_address,service_latitude:business.service_latitude,service_longitude:business.service_longitude,service_area_enabled:business.service_area_enabled},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers});
+  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role,service_city:business.service_city,service_department:business.service_department,service_address:business.service_address,service_latitude:business.service_latitude,service_longitude:business.service_longitude,service_area_enabled:business.service_area_enabled},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers,publicRequests});
  }
  if(req.method==='POST'){
   if(!canManage&&access.role!=='worker')return res.status(403).json({error:'No tienes permiso para registrar alquileres en esta empresa.'});
   const body=req.body||{};
+  if(body.action==='public_request_status'){
+   if(!canManage)return res.status(403).json({error:'Solo el administrador puede gestionar solicitudes públicas.'});
+   const requestId=cleanText(body.request_id,64),status=cleanText(body.status,20);
+   if(!['contacted','accepted','declined'].includes(status))return res.status(400).json({error:'Estado de solicitud no válido.'});
+   const [request]=await sql`update rental_public_requests set status=${status},updated_at=now() where id=${requestId} and rental_business_id=${businessId} and organization_id=${business.organization_id} returning id,status`;
+   if(!request)return res.status(404).json({error:'No se encontró la solicitud en esta empresa.'});
+   return res.json({request,message:'Estado de solicitud actualizado.'});
+  }
   if(body.action==='machine'){
    if(!canManage)return res.status(403).json({error:'Solo el administrador puede modificar el inventario.'});
    const code=cleanText(body.asset_code,40).toUpperCase();
