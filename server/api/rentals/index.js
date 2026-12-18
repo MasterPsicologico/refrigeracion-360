@@ -36,10 +36,10 @@ const rentalHandler=handler(async(req,res)=>{
   const reminderAcks=await sql`select rental_order_id,reminder_type from rental_order_reminder_acknowledgements where rental_business_id=${businessId} and user_id=${user.id}`;
   const ackSet=new Set(reminderAcks.map(x=>x.rental_order_id+':'+x.reminder_type));
   orders=orders.map(order=>({...order,pickup_reminder_15m_acknowledged_by_me:ackSet.has(order.id+':15m'),pickup_reminder_due_acknowledged_by_me:ackSet.has(order.id+':due')}));
-  const workers=await sql`select u.id,u.full_name,u.username,m.role as business_role
+  const workers=await sql`select u.id,u.full_name,u.username,m.role as business_role,m.delivery_available
    from rental_business_members m join users u on u.id=m.user_id
    where m.rental_business_id=${businessId} and m.active=true and u.active=true and (${canManage} or u.id=${user.id}) order by u.full_name`;
-  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role,service_city:business.service_city,service_department:business.service_department,service_address:business.service_address,service_latitude:business.service_latitude,service_longitude:business.service_longitude,service_area_enabled:business.service_area_enabled},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers,publicRequests});
+  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role,owner_delivery_enabled:Boolean(business.owner_delivery_enabled),service_city:business.service_city,service_department:business.service_department,service_address:business.service_address,service_latitude:business.service_latitude,service_longitude:business.service_longitude,service_area_enabled:business.service_area_enabled},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers,publicRequests});
  }
  if(req.method==='POST'){
   if(!canManage&&access.role!=='worker')return res.status(403).json({error:'No tienes permiso para registrar alquileres en esta empresa.'});
@@ -68,13 +68,14 @@ const rentalHandler=handler(async(req,res)=>{
        whatsapp_consent_at=case when rental_customers.whatsapp_opt_in or excluded.whatsapp_opt_in then coalesce(rental_customers.whatsapp_consent_at,excluded.whatsapp_consent_at,now()) else null end,
        last_rental_at=now(),rental_count=rental_customers.rental_count+1,updated_at=now() returning id`;
      const [worker]=await tx`select u.id,u.full_name from rental_business_members bm join users u on u.id=bm.user_id
-      where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and u.active=true
+      where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and bm.delivery_available=true and u.active=true
        and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
         and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
-        and busy.status in ('worker_en_route','worker_arrived','pickup_en_route','pickup_arrived'))
+        and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_worker_assigned','pickup_en_route','pickup_arrived'))
       order by (select count(*) from rental_orders assigned where assigned.rental_business_id=${businessId} and assigned.delivery_worker_id=u.id),
        (select max(last_order.created_at) from rental_orders last_order where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,u.full_name
       limit 1 for update of bm skip locked`;
+     if(!worker){const [ownerWorker]=await tx`select u.id,u.full_name from rental_businesses b join users u on u.id=b.created_by where b.id=${businessId} and b.owner_delivery_enabled=true and u.active=true and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId} and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id) and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_worker_assigned','pickup_en_route','pickup_arrived'))`;worker=ownerWorker||null;}
      const [machine]=await tx`select id,asset_code from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and status='available' and archived_at is null order by asset_code asc limit 1 for update skip locked`;
      const [history]=await tx`select count(*)::int as samples,percentile_cont(0.5) within group(order by extract(epoch from (delivered_at-created_at))/60)::numeric as median_minutes
       from rental_orders where rental_business_id=${businessId} and lower(trim(city))=lower(trim(${request.city}))
@@ -239,7 +240,7 @@ const rentalHandler=handler(async(req,res)=>{
    if(!locked||locked.delivery_worker_id!==user.id)throw Object.assign(new Error('La asignación cambió. Actualiza la pantalla antes de continuar.'),{status:409});
    if(!['confirmed','washer_assigned','preparing'].includes(locked.status))throw Object.assign(new Error('La entrega ya comenzó y no puede rechazarse desde esta pantalla.'),{status:409});
    const [candidate]=await tx`select u.id,u.full_name from rental_business_members bm join users u on u.id=bm.user_id
-    where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and u.active=true and u.id<>${user.id}
+    where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and bm.delivery_available=true and u.active=true and u.id<>${user.id}
      and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId} and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
       and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_worker_assigned','pickup_en_route','pickup_arrived'))
     order by (select count(*) from rental_orders h where h.rental_business_id=${businessId} and h.delivery_worker_id=u.id),
@@ -411,8 +412,8 @@ if(action==='adjust_hours'){
   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
    values(${business.organization_id},${businessId},${id},${user.id},${action},${locked.status},${next},${tx.json(action==='collect'&&locked.duration_mode==='open_ended'?{duration_mode:'open_ended',delivered_at:locked.delivered_at,collected_at:order.collected_at,billed_hours:order.hours,hourly_rate:hourlyRate,final_amount:order.amount,calculation:'ceil(real_elapsed_hours), minimum_hours enforced'}:{})})`;
   if(['deliver','collect'].includes(action)){
-   const [membership]=await tx`select id from rental_business_members where rental_business_id=${businessId} and user_id=${user.id} and active=true and role='worker' for update`;
-   if(membership){
+   const [membership]=await tx`select id,delivery_available from rental_business_members where rental_business_id=${businessId} and user_id=${user.id} and active=true and role='worker' for update`;
+   if(membership?.delivery_available){
     const [stillWorking]=await tx`select exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
      and busy.id<>${id} and (busy.delivery_worker_id=${user.id} or busy.pickup_worker_id=${user.id})
      and busy.status in ('worker_en_route','worker_arrived','pickup_en_route','pickup_arrived')) as busy`;
