@@ -816,3 +816,16 @@
   .app.rentals-fullscreen .rental-admin-hero .rental-admin-brandname strong{font-size:20px}
   .app.rentals-fullscreen .rental-admin-hero .rental-business-tools .rental-secondary{font-size:9px}
 }
+
+
+/* Public request confirmation and assignment details */
+.rental-public-assignment{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px 12px;
+ flex-basis:100%;width:100%;margin-top:9px;padding:10px 12px;
+ border:1px solid #b8e9dc;border-radius:12px;background:#effbf7;color:#176d61;
+}
+.rental-public-assignment span{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px;font-weight:650;line-height:1.35}
+.rental-public-assignment svg{flex:0 0 auto}
+.rental-public-request-actions .rental-public-status.contacted{display:inline-flex;align-items:center;gap:5px;color:#087f62;background:#e2f8ef}
+.rental-request-consent{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.4;color:#53677a}
+.rental-request-consent input{width:17px;height:17px;flex:0 0 auto;margin:1px 0 0;accent-color:#078d82}
