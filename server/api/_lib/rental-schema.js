@@ -18,6 +18,8 @@ export async function ensureRentalSchema(){
     updated_at timestamptz not null default now(),
     check(access_code ~ '^[0-9]{6}$')
    )`;
+   await tx`alter table rental_businesses add column if not exists owner_delivery_enabled boolean not null default false`;
+   await tx`alter table rental_business_members add column if not exists delivery_available boolean not null default true`;
    await tx`create index if not exists rental_businesses_org on rental_businesses(organization_id,active,is_default)`;
    await tx`alter table users add column if not exists whatsapp_phone_e164 text`;
    await tx`alter table users add column if not exists whatsapp_notifications_enabled boolean not null default false`;
