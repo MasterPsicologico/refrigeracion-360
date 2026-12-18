@@ -4,7 +4,7 @@ self.addEventListener('push',event=>{
  let data={};
  try{data=event.data?event.data.json():{}}catch{data={body:event.data?.text?.()||''}}
  const title=data.title||'Refrigeración 360';
- const options={body:data.body||'Tienes una actualización de tu alquiler.',icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',tag:data.tag||'r360-rental-update',renotify:true,data:{url:data.url||'/'}};
+ const options={body:data.body||'Tienes una actualización de tu alquiler.',icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',tag:data.tag||'r360-rental-update',renotify:true,vibrate:[200,100,200],data:{url:data.url||'/'}};
  event.waitUntil(self.registration.showNotification(title,options));
 });
 self.addEventListener('notificationclick',event=>{
