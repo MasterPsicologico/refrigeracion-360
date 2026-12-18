@@ -320,6 +320,26 @@ export async function ensureRentalSchema(){
     from rental_businesses b join users u on u.organization_id=b.organization_id
     where b.is_default=true and u.role in ('admin','technician')
     on conflict(rental_business_id,user_id) do nothing`;
+   await tx`alter table rental_businesses add column if not exists service_city text`;
+   await tx`alter table rental_businesses add column if not exists service_department text`;
+   await tx`alter table rental_businesses add column if not exists service_address text not null default ''`;
+   await tx`alter table rental_businesses add column if not exists service_latitude numeric(10,7)`;
+   await tx`alter table rental_businesses add column if not exists service_longitude numeric(10,7)`;
+   await tx`alter table rental_businesses add column if not exists service_area_enabled boolean not null default false`;
+   await tx`update rental_businesses set service_city='Aguachica',service_department='Cesar',service_area_enabled=true,updated_at=now() where is_default=true and (service_city is null or service_city='')`;
+   await tx`create index if not exists rental_businesses_service_city on rental_businesses(lower(service_city),lower(service_department)) where active=true and service_area_enabled=true`;
+   await tx`create table if not exists rental_public_requests(
+    id uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references organizations(id) on delete cascade,
+    rental_business_id uuid not null references rental_businesses(id) on delete cascade,
+    customer_name text not null,phone text not null,address text not null,city text not null,department text not null,
+    latitude numeric(10,7),longitude numeric(10,7),
+    status text not null default 'pending' check(status in ('pending','contacted','accepted','declined','converted')),
+    source text not null default 'public_landing',created_at timestamptz not null default now(),updated_at timestamptz not null default now()
+   )`;
+   await tx`create index if not exists rental_public_requests_business_recent on rental_public_requests(rental_business_id,status,created_at desc)`;
+   await tx`alter table rental_public_requests enable row level security`;
+   await tx`revoke all on rental_public_requests from anon,authenticated`;
   });
   return true;
  })().catch(e=>{ready=null;throw e});
