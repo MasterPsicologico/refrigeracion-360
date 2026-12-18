@@ -4,7 +4,9 @@ import {ensureRentalSchema} from '../_lib/rental-schema.js';
 import {handler,requireUser,only} from '../_lib/auth.js';
 import {rentalBusinessAccess} from '../_lib/rental-access.js';
 import {validateRentalOrder,cleanText,nextRentalStatus} from '../_lib/rental-domain.js';
-export default handler(async(req,res)=>{
+import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-service.js';
+import {syncRentalPickupReminders} from '../_lib/rental-jobs.js';
+const rentalHandler=handler(async(req,res)=>{
  if(!['GET','POST','PATCH'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'})}
  await ensureSchema();await ensureRentalSchema();
  const user=await requireUser(req),sql=db();
@@ -12,11 +14,12 @@ export default handler(async(req,res)=>{
  const access=await rentalBusinessAccess(user,requestedId),business=access.business,businessId=business.id,canManage=access.canManage;
  if(req.method==='GET'){
   const [settings]=await sql`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
+  const publicRequests=canManage?await sql`select id,customer_name,phone,address,city,department,latitude,longitude,status,created_at from rental_public_requests where rental_business_id=${businessId} order by created_at desc limit 100`:[];
   const orderOffset=Math.max(0,Math.min(1000000,Number.parseInt(req.query?.offset||'0',10)||0));
   const machines=canManage
    ?await sql`select m.*,(select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at desc),'[]'::json) from rental_machine_events e where e.machine_id=m.id and e.rental_business_id=m.rental_business_id) as history from rental_machines m where m.organization_id=${business.organization_id} and m.rental_business_id=${businessId} and m.archived_at is null order by m.asset_code`
    :await sql`select * from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null and id in (select machine_id from rental_orders where rental_business_id=${businessId} and (delivery_worker_id=${user.id} or pickup_worker_id=${user.id})) order by asset_code`;
-  const orders=canManage
+  let orders=canManage
    ?await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,
      (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
       from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
@@ -30,14 +33,25 @@ export default handler(async(req,res)=>{
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id
      where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId}
       and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) order by r.created_at desc limit 250`;
+  const reminderAcks=await sql`select rental_order_id,reminder_type from rental_order_reminder_acknowledgements where rental_business_id=${businessId} and user_id=${user.id}`;
+  const ackSet=new Set(reminderAcks.map(x=>x.rental_order_id+':'+x.reminder_type));
+  orders=orders.map(order=>({...order,pickup_reminder_15m_acknowledged_by_me:ackSet.has(order.id+':15m'),pickup_reminder_due_acknowledged_by_me:ackSet.has(order.id+':due')}));
   const workers=await sql`select u.id,u.full_name,u.username,m.role as business_role
    from rental_business_members m join users u on u.id=m.user_id
    where m.rental_business_id=${businessId} and m.active=true and u.active=true and (${canManage} or u.id=${user.id}) order by u.full_name`;
-  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers});
+  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role,service_city:business.service_city,service_department:business.service_department,service_address:business.service_address,service_latitude:business.service_latitude,service_longitude:business.service_longitude,service_area_enabled:business.service_area_enabled},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers,publicRequests});
  }
  if(req.method==='POST'){
   if(!canManage&&access.role!=='worker')return res.status(403).json({error:'No tienes permiso para registrar alquileres en esta empresa.'});
   const body=req.body||{};
+  if(body.action==='public_request_status'){
+   if(!canManage)return res.status(403).json({error:'Solo el administrador puede gestionar solicitudes públicas.'});
+   const requestId=cleanText(body.request_id,64),status=cleanText(body.status,20);
+   if(!['contacted','accepted','declined'].includes(status))return res.status(400).json({error:'Estado de solicitud no válido.'});
+   const [request]=await sql`update rental_public_requests set status=${status},updated_at=now() where id=${requestId} and rental_business_id=${businessId} and organization_id=${business.organization_id} returning id,status`;
+   if(!request)return res.status(404).json({error:'No se encontró la solicitud en esta empresa.'});
+   return res.json({request,message:'Estado de solicitud actualizado.'});
+  }
   if(body.action==='machine'){
    if(!canManage)return res.status(403).json({error:'Solo el administrador puede modificar el inventario.'});
    const code=cleanText(body.asset_code,40).toUpperCase();
@@ -70,6 +84,7 @@ export default handler(async(req,res)=>{
   }
   const [settings]=await sql`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
   let order;try{order=validateRentalOrder(body,settings||{})}catch(e){return res.status(400).json({error:e.message})}
+  if(body.whatsapp_opt_in===true&&!/^\+[1-9]\d{9,14}$/.test(String(order.phone||'').replace(/[\s()-]/g,'')))return res.status(400).json({error:'Para autorizar WhatsApp, registra el número con código de país, por ejemplo +573001234567.'});
   if(!settings)return res.status(409).json({error:'La empresa aún no tiene configuradas sus tarifas.'});
   if(order.hours<Number(settings.minimum_hours))return res.status(400).json({error:'El alquiler mínimo es de '+settings.minimum_hours+' horas.'});
   const created=await sql.begin(async tx=>{
@@ -81,6 +96,8 @@ export default handler(async(req,res)=>{
      on conflict(rental_business_id,phone) do update set full_name=case when excluded.full_name='Cliente pendiente' then rental_customers.full_name else excluded.full_name end,
       address=case when excluded.address='' then rental_customers.address else excluded.address end,
       city=case when excluded.city='' then rental_customers.city else excluded.city end,
+      whatsapp_opt_in=rental_customers.whatsapp_opt_in or ${Boolean(body.whatsapp_opt_in)},
+      whatsapp_consent_at=case when rental_customers.whatsapp_opt_in or ${Boolean(body.whatsapp_opt_in)} then coalesce(rental_customers.whatsapp_consent_at,now()) else null end,
       first_rental_at=coalesce(rental_customers.first_rental_at,now()),last_rental_at=now(),rental_count=rental_customers.rental_count+1,updated_at=now()
      returning id`;
     customerId=customer.id;
@@ -89,20 +106,19 @@ export default handler(async(req,res)=>{
     join users u on u.id=bm.user_id
     where bm.rental_business_id=${businessId} and bm.active=true and bm.role='worker' and u.active=true
     order by
-     (select count(*) from rental_orders active_order
-      where active_order.rental_business_id=${businessId}
-       and active_order.delivery_worker_id=u.id
-       and active_order.status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived')) asc,
-     (select max(last_order.created_at) from rental_orders last_order
-      where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,
-     u.full_name asc
-    limit 1 for update of bm`;
-   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,amount,delivery_fee,start_at,notes,created_by,delivery_worker_id)
-    values(${business.organization_id},${businessId},${customerId},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.amount},${settings.delivery_fee},null,${order.notes},${user.id},${assignedWorker?.id||null}) returning *`;
-   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,to_status,details)
-    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'created',${createdOrder.status},${tx.json({hours:order.hours,amount:order.amount,source:'private',delivery_worker_id:assignedWorker?.id||null})})`;
-   if(assignedWorker)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'worker_auto_assigned',null,${createdOrder.status},${tx.json({worker_id:assignedWorker.id,rule:'least_active_then_oldest_assignment'})})`;
+     (select count(*) from rental_orders active_order where active_order.rental_business_id=${businessId} and active_order.delivery_worker_id=u.id and active_order.status not in ('available','cancelled')) asc,
+     (select max(last_order.created_at) from rental_orders last_order where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,
+     u.full_name asc limit 1 for update of bm`;
+   if(!assignedWorker)throw Object.assign(new Error('No hay trabajadores activos vinculados a esta empresa. Vincula al menos uno antes de registrar un alquiler.'),{status:409});
+   const [machine]=await tx`select id,asset_code from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and status='available' and archived_at is null order by asset_code asc limit 1 for update skip locked`;
+   if(!machine)throw Object.assign(new Error('No hay lavadoras disponibles en el inventario de esta empresa. Registra o libera una lavadora antes de crear el alquiler.'),{status:409});
+   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,amount,delivery_fee,start_at,notes,created_by,delivery_worker_id,pickup_worker_id,machine_id,duration_mode)
+    values(${business.organization_id},${businessId},${customerId},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.amount},${settings.delivery_fee},null,${order.notes},${user.id},${assignedWorker.id},${assignedWorker.id},${machine.id},${order.duration_mode}) returning *`;
+   await tx`update rental_machines set status='assigned',updated_at=now() where id=${machine.id} and rental_business_id=${businessId}`;
+   await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${machine.id},${createdOrder.id},${user.id},'auto_reserved','available','assigned',${tx.json({asset_code:machine.asset_code,worker_id:assignedWorker.id})})`;
+   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'worker_auto_assigned',null,${createdOrder.status},${tx.json({worker_id:assignedWorker.id,machine_id:machine.id,asset_code:machine.asset_code,rule:'least_active_worker_and_first_available_machine'})})`;
    return createdOrder;
   });
   return res.status(201).json({order:created});
@@ -118,14 +134,29 @@ export default handler(async(req,res)=>{
   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'delivery_taken_by_admin',${current.status},${current.status},${sql.json({worker_id:user.id})})`;
   return res.status(200).json({order});
  }
- if(['dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta entrega puede registrar la salida, llegada y entrega.'});
- if(['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta recogida puede actualizarla.'});
+ if(!canManage&&['dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta entrega puede registrar la salida, llegada y entrega.'});
+ if(!canManage&&['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta recogida puede actualizarla.'});
  if(!canManage){
-  const delivery=['confirm','dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id===user.id;
-  const pickup=['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id===user.id;
+  const delivery=['confirm','dispatch','arrive','deliver','acknowledge_pickup_reminder'].includes(action)&&current.delivery_worker_id===user.id;
+  const pickup=['dispatch_pickup','arrive_pickup','collect','acknowledge_pickup_reminder'].includes(action)&&current.pickup_worker_id===user.id;
   if(!delivery&&!pickup)return res.status(403).json({error:'Solo puedes actualizar las entregas o recogidas que te asignaron en esta empresa.'});
  }
- if(action==='adjust_hours'){
+   if(action==='acknowledge_worker_acceptance'){
+   if(!canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede confirmar la aceptación.'});
+   if(current.status!=='confirmed')return res.status(409).json({error:'El trabajador todavía no ha aceptado este pedido.'});
+   const [order]=await sql`update rental_orders set manager_acknowledged_at=coalesce(manager_acknowledged_at,now()),updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status) values(${business.organization_id},${businessId},${id},${user.id},'manager_acknowledged_worker_acceptance',${current.status},${current.status})`;
+   return res.status(200).json({order});
+  }
+  if(action==='acknowledge_pickup_reminder'){
+   if(!canManage&&current.delivery_worker_id!==user.id&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'No tienes permiso para confirmar este recordatorio.'});
+   const kind=body.reminder_type==='due'?'due':'15m';
+   if(!['delivered','pickup_scheduled'].includes(current.status))return res.status(409).json({error:'Este alquiler ya no está activo.'});
+   const [order]=await sql`insert into rental_order_reminder_acknowledgements(organization_id,rental_business_id,rental_order_id,user_id,reminder_type) values(${business.organization_id},${businessId},${id},${user.id},${kind}) on conflict(rental_order_id,user_id,reminder_type) do update set acknowledged_at=now() returning *`;
+   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'pickup_reminder_acknowledged',${current.status},${current.status},${sql.json({reminder_type:kind})})`;
+   return res.status(200).json({order});
+  }
+if(action==='adjust_hours'){
   if(!canManage)return res.status(403).json({error:'Solo un administrador puede modificar la duración del alquiler.'});
   const hours=Number(body.hours);
   const [settings]=await sql`select hourly_rate,minimum_hours from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
@@ -200,9 +231,19 @@ export default handler(async(req,res)=>{
   if(['dispatch','arrive','deliver'].includes(action)&&!locked.delivery_worker_id)throw Object.assign(new Error('Asigna un trabajador de entrega antes de avanzar.'),{status:409});
   if(['dispatch','arrive','deliver'].includes(action)&&!locked.machine_id)throw Object.assign(new Error('Asigna una lavadora antes de programar la entrega.'),{status:409});
   if(['dispatch_pickup','arrive_pickup','collect'].includes(action)&&!locked.pickup_worker_id)throw Object.assign(new Error('Asigna un trabajador para la recogida.'),{status:409});
+  const [rentalSettings]=action==='collect'&&locked.duration_mode==='open_ended'
+   ?await tx`select hourly_rate,minimum_hours from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`
+   :[null];
+  const minimumHours=Math.max(4,Number(rentalSettings?.minimum_hours)||4),hourlyRate=Number(rentalSettings?.hourly_rate)||3000;
   const [order]=await tx`update rental_orders set status=${next},
    delivered_at=case when ${next}='delivered' then now() else delivered_at end,
    pickup_at=case when ${next}='delivered' then now()+(${locked.hours}::text||' hours')::interval when ${next}='pickup_scheduled' then ${pickupAt} else pickup_at end,
+   hours=case when ${next}='collected' and ${locked.duration_mode}='open_ended'
+    then greatest(${minimumHours},least(720,ceil(extract(epoch from (now()-coalesce(delivered_at,now())))/3600.0)::int))
+    else hours end,
+   amount=case when ${next}='collected' and ${locked.duration_mode}='open_ended'
+    then ${hourlyRate}*greatest(${minimumHours},least(720,ceil(extract(epoch from (now()-coalesce(delivered_at,now())))/3600.0)::int))
+    else amount end,
    collected_at=case when ${next}='collected' then now() else collected_at end,updated_at=now()
    where id=${id} and status=${locked.status} returning *`;
   if(!order)throw Object.assign(new Error('El pedido cambió mientras se actualizaba. Vuelve a cargarlo.'),{status:409});
@@ -229,9 +270,20 @@ export default handler(async(req,res)=>{
    await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},${action},${from},${to},${tx.json({hours:locked.hours})})`;
   }
-  await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status)
-   values(${business.organization_id},${businessId},${id},${user.id},${action},${locked.status},${next})`;
+  await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+   values(${business.organization_id},${businessId},${id},${user.id},${action},${locked.status},${next},${tx.json(action==='collect'&&locked.duration_mode==='open_ended'?{duration_mode:'open_ended',delivered_at:locked.delivered_at,collected_at:order.collected_at,billed_hours:order.hours,hourly_rate:hourlyRate,final_amount:order.amount,calculation:'ceil(real_elapsed_hours), minimum_hours enforced'}:{})})`;
   return order;
  });
  return res.status(200).json({order:updated});
 });
+export default async function(req,res){
+ await rentalHandler(req,res);
+ if(['POST','PATCH'].includes(req.method)&&Number(res.statusCode||200)<400){
+  try{
+   await ensureSchema();await ensureRentalSchema();
+   const action=String(req.body?.action||'');
+   if(req.method==='PATCH'&&req.body?.id&&['deliver','schedule_pickup','adjust_hours','collect','cancel','release'].includes(action))await syncRentalPickupReminders(String(req.body.id));
+   await dispatchRentalNotificationOutbox(db(),{limit:40});
+  }catch(error){console.error('rental notification dispatch:',error)}
+ }
+}

@@ -1,4 +1,5 @@
 import React from 'react';
+import RentalRequestForm from './RentalRequestForm.jsx';
 import {MapPin,CalendarDays,Truck,Shirt,CheckCircle2} from 'lucide-react';
 import './RentalLaundryLanding.css';
 
@@ -26,6 +27,7 @@ export default function RentalLaundryLanding({loading,service,error}){
    </div>
   </section>
   <a className="rental-mobile-wa" href={whatsappUrl} target="_blank" rel="noreferrer"><WhatsAppMark/><span>SOLICITAR POR WHATSAPP</span></a>
+  <RentalRequestForm/>
  <section className="landing-direct-access service-explore-access" aria-label="Explora nuestros servicios"><div className="landing-direct-heading"><span>REFRIGERACIÓN 360</span><h2>Explora nuestros servicios</h2><p>Entra directamente a la página del servicio que necesitas.</p></div><div className="landing-direct-grid"><a href="/servicios/alquiler-lavadoras"><span>01</span><b>Alquiler de lavadoras</b><i>Ver servicio ↗</i></a><a href="/servicios/reparacion-lavadoras"><span>02</span><b>Reparación de lavadoras</b><i>Ver servicio ↗</i></a><a href="/servicios/reparacion-neveras"><span>03</span><b>Reparación de neveras</b><i>Ver servicio ↗</i></a><a href="/servicios/aires-acondicionados"><span>04</span><b>Aires acondicionados</b><i>Ver servicio ↗</i></a><a href="/servicios/refrigeracion-comercial"><span>05</span><b>Refrigeración comercial</b><i>Ver servicio ↗</i></a><a href="/servicios/mantenimiento-empresarial"><span>06</span><b>Mantenimiento empresarial</b><i>Ver servicio ↗</i></a></div></section>
  </main>;
 }

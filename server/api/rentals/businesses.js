@@ -49,6 +49,15 @@ export default handler(async(req,res)=>{
  }
  const businessId=clean(body.business_id);
  const access=await rentalBusinessAccess(user,businessId);
+ if(action==='update_location'){
+  if(!access.canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede editar su cobertura.'});
+  const city=clean(body.service_city).slice(0,100),department=clean(body.service_department).slice(0,100),address=clean(body.service_address).slice(0,240);
+  const lat=body.service_latitude===''||body.service_latitude==null?null:Number(body.service_latitude),lng=body.service_longitude===''||body.service_longitude==null?null:Number(body.service_longitude);
+  if(city.length<2||department.length<2)return res.status(400).json({error:'Indica la ciudad y el departamento donde presta servicio la empresa.'});
+  if((lat===null)!==(lng===null)||(lat!==null&&(!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180)))return res.status(400).json({error:'Las coordenadas geográficas no son válidas.'});
+  const [updated]=await sql`update rental_businesses set service_city=${city},service_department=${department},service_address=${address},service_latitude=${lat},service_longitude=${lng},service_area_enabled=${body.service_area_enabled!==false},updated_at=now() where id=${businessId} and organization_id=${access.business.organization_id} returning id,name,service_city,service_department,service_address,service_latitude,service_longitude,service_area_enabled`;
+  return res.json({business:updated,message:'Cobertura geográfica guardada.'});
+ }
  if(action==='rotate_code'){
   if(access.role!=='owner')return res.status(403).json({error:'Solo el propietario principal de la plataforma puede renovar el código.'});
   const [updated]=await sql`update rental_businesses set access_code=lpad((floor(random()*1000000))::int::text,6,'0'),updated_at=now()

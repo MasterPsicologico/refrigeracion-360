@@ -1,3 +1,18 @@
 self.addEventListener('install',event=>{self.skipWaiting()});
 self.addEventListener('activate',event=>{event.waitUntil(self.clients.claim())});
-self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of windows){if('focus'in client){await client.focus();return}}if(self.clients.openWindow)await self.clients.openWindow('/')})())});
+self.addEventListener('push',event=>{
+ let data={};
+ try{data=event.data?event.data.json():{}}catch{data={body:event.data?.text?.()||''}}
+ const title=data.title||'Refrigeración 360';
+ const options={body:data.body||'Tienes una actualización de tu alquiler.',icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',tag:data.tag||'r360-rental-update',renotify:true,data:{url:data.url||'/'}};
+ event.waitUntil(self.registration.showNotification(title,options));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ const target=event.notification.data?.url||'/';
+ event.waitUntil((async()=>{
+  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const client of windows){if('focus'in client){await client.focus();if('navigate'in client)await client.navigate(target);return}}
+  if(self.clients.openWindow)await self.clients.openWindow(target)
+ })())
+});

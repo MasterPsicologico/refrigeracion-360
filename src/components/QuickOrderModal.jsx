@@ -4,8 +4,8 @@ import {apiUrl} from '../lib/api-url.js';
 
 const request=async(path,signal)=>{const r=await fetch(apiUrl('/api'+path),{credentials:'include',signal,headers:{'Content-Type':'application/json'}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible buscar el cliente.');return d};
 const empty={customer_name:'',phone:'',city:'',address:'',equipment:'Nevera',service_type:'Reparación',service_slug:'',description:'',scheduled_at:'',quoted_amount:''};
-export default function QuickOrderModal({catalogServices=[],busy=false,onClose,onSubmit}){
- const [query,setQuery]=useState(''),[results,setResults]=useState([]),[selected,setSelected]=useState(null),[form,setForm]=useState(empty),[searching,setSearching]=useState(false),[error,setError]=useState('');
+export default function QuickOrderModal({catalogServices=[],initialServiceSlug='',busy=false,onClose,onSubmit}){
+ const [query,setQuery]=useState(''),[results,setResults]=useState([]),[selected,setSelected]=useState(null),[form,setForm]=useState(()=>({...empty,service_slug:initialServiceSlug})),[searching,setSearching]=useState(false),[error,setError]=useState('');
  useEffect(()=>{
   const q=query.trim();
   if(q.length<2){setResults([]);setSearching(false);return}
@@ -24,8 +24,8 @@ export default function QuickOrderModal({catalogServices=[],busy=false,onClose,o
  const matches=useMemo(()=>results.slice(0,8),[results]);
  return <div className="overlay quick-order-overlay" onClick={onClose}><section className="modal quick-order-modal" role="dialog" aria-modal="true" aria-labelledby="quick-order-title" onClick={e=>e.stopPropagation()}>
   <div className="quick-order-shell">
-   <header className="quick-order-hero"><div><span style={{fontSize:10,letterSpacing:'.16em',fontWeight:800}}>REFRIGERACIÓN 360 · ACCESO RÁPIDO</span><h2 id="quick-order-title">Crear nuevo servicio</h2><p>Primero encuentra al cliente. Sus datos se recuperan automáticamente.</p></div><button type="button" className="quick-order-close" aria-label="Cerrar" onClick={onClose}><X/></button></header>
-   <div className="quick-order-search"><strong>Buscar cliente</strong><div className="quick-order-searchbox"><Search size={19}/><input autoFocus value={query} onChange={e=>{setQuery(e.target.value);setSelected(null);setError('')}} placeholder="Nombre, WhatsApp, dirección..."/>{searching&&<LoaderCircle size={17} className="spin"/>}{query&&<button type="button" className="iconbtn" onClick={()=>{setQuery('');setSelected(null);setResults([]);setForm(empty)}}><X size={16}/></button>}</div>
+   <header className="quick-order-hero"><div><span style={{fontSize:10,letterSpacing:'.16em',fontWeight:800}}>REFRIGERACIÓN 360 · ACCESO RÁPIDO</span><h2 id="quick-order-title">{catalogServices.find(s=>s.slug===initialServiceSlug)?.name||'Crear nuevo servicio'}</h2><p>Primero encuentra al cliente. Sus datos se recuperan automáticamente.</p></div><button type="button" className="quick-order-close" aria-label="Cerrar" onClick={onClose}><X/></button></header>
+   <div className="quick-order-search"><strong>Buscar cliente</strong><div className="quick-order-searchbox"><Search size={19}/><input autoFocus value={query} onChange={e=>{setQuery(e.target.value);setSelected(null);setError('')}} placeholder="Nombre, WhatsApp, dirección..."/>{searching&&<LoaderCircle size={17} className="spin"/>}{query&&<button type="button" className="iconbtn" onClick={()=>{setQuery('');setSelected(null);setResults([]);setForm({...empty,service_slug:initialServiceSlug})}}><X size={16}/></button>}</div>
     {!selected&&matches.length>0&&<div className="quick-order-results">{matches.map(c=><button type="button" className="quick-order-result" key={c.id} onClick={()=>choose(c)}><span className="quick-order-avatar">{(c.full_name||'?').trim().slice(0,1).toUpperCase()}</span><span style={{flex:1,minWidth:0}}><b>{c.full_name}</b><small>{c.phone_e164} · {[c.address,c.city].filter(Boolean).join(' · ')}</small></span><ChevronRight size={18}/></button>)}</div>}
     {!selected&&query.trim().length>=2&&!searching&&!matches.length&&<div className="quick-order-muted">No hay coincidencias. Puedes completar los datos para registrar un cliente nuevo con esta solicitud.</div>}
    </div>
