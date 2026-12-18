@@ -1331,3 +1331,9 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 .r360-install-backdrop p{color:#5a6e78;line-height:1.55}
 .r360-install-close{position:absolute;right:12px;top:12px;border:0;background:#edf4f5;border-radius:10px;padding:7px}
 @media(max-width:480px){.r360-install-banner{top:max(6px,env(safe-area-inset-top));padding:9px 10px}.r360-install-banner b{font-size:12px}.r360-install-banner small{font-size:9px}.r360-install-banner>button{padding:9px 11px;font-size:11px}}
+
+/* PWA install hint: short-lived and visually secondary after installation. */
+.r360-install-banner-subtle{padding:7px 10px;border-color:#d6e9e7;background:#f8fdfc;box-shadow:0 5px 18px #082f4918;opacity:.96}
+.r360-install-banner-subtle b{font-size:12px;font-weight:700}
+.r360-install-banner-subtle small{font-size:9px}
+.r360-install-banner-subtle>button{padding:8px 11px;background:#e4f4f1;color:#087e79;font-size:11px}
