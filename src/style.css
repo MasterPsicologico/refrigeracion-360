@@ -1298,3 +1298,20 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
   .quick-order-wide{gap:11px!important}
   .quick-order-actions{padding-bottom:max(12px,env(safe-area-inset-bottom))!important}
 }
+
+
+/* Full-viewport rental operations: remove global app chrome on this workspace */
+.app.operations-fullscreen{width:100%;min-width:0;min-height:100vh;min-height:100dvh;margin:0;padding:0;background:#eef7fb;overflow-x:hidden}
+.app.operations-fullscreen>.sidebar{display:none!important}
+.app.operations-fullscreen>.drawer-toggle,
+.app.operations-fullscreen>.mobile-admin-topbar{display:none!important}
+.app.operations-fullscreen>.main{display:block;box-sizing:border-box;width:100%!important;max-width:none!important;min-width:0;margin:0!important;padding:0!important;min-height:100vh;min-height:100dvh;background:#eef7fb}
+.app.operations-fullscreen>.main>header{display:none!important}
+.app.operations-fullscreen .rental-admin{box-sizing:border-box;width:100%!important;max-width:none!important;min-height:100vh;min-height:100dvh;margin:0!important;padding:0 clamp(14px,2vw,30px) 24px!important}
+.app.operations-fullscreen .rental-admin-hero{margin:0 calc(clamp(14px,2vw,30px)*-1)!important;border-radius:0 0 22px 22px}
+@media(max-width:800px){
+ .app.operations-fullscreen{padding:0 0 0!important}
+ .app.operations-fullscreen>.main{padding:0 0 94px!important}
+ .app.operations-fullscreen .rental-admin{padding:0 11px 18px!important;min-height:calc(100dvh - 94px)}
+ .app.operations-fullscreen .rental-admin-hero{margin:0 -11px!important;border-radius:0 0 19px 19px}
+}
