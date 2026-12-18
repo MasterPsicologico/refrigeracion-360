@@ -1,15 +1,21 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
+import { ensureRentalSchema } from '../_lib/rental-schema.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 
 export default handler(async (req, res) => {
   await ensureSchema();
+  await ensureRentalSchema();
   const me = await requireUser(req);
   if (req.method === 'GET') {
     await requirePermission(me,'orders.view');
     const rows = await db()`
       select o.*, u.full_name as assigned_to_name, sc.name as service_name, sc.color as service_color, sc.icon as service_icon,
-        (select max(h.created_at) from order_history h where h.order_id = o.id) as last_activity_at
+        coalesce(o.scheduled_at,o.created_at) as service_date,
+        (select max(h.created_at) from order_history h where h.order_id = o.id) as last_activity_at,
+        null::text as rental_business_name, null::text as rental_status,
+        null::text as pickup_worker_name, null::text as machine_code,
+        false as is_rental
       from service_orders o
       left join users u on u.id = o.assigned_to
       left join service_catalog sc on sc.organization_id = o.organization_id
@@ -18,7 +24,46 @@ export default handler(async (req, res) => {
         and (${me.role !== 'technician'} or o.assigned_to = ${me.id})
       order by o.created_at desc
     `;
-    return res.json({ orders: rows });
+    let rentalRows = [];
+    if (me.role === 'owner') {
+      rentalRows = await db()`
+        select r.id, r.organization_id, r.customer_id, r.customer_name, r.phone, r.address, r.city,
+          'Lavadora ' || coalesce(m.asset_code,'sin código') as equipment,
+          'Alquiler'::text as service_type, coalesce(r.notes,'Alquiler de lavadora') as description,
+          null::timestamptz as scheduled_at, coalesce(r.start_at,r.created_at) as service_date,
+          r.amount + coalesce(r.delivery_fee,0) as quoted_amount,
+          r.created_at, r.updated_at, r.created_by, r.delivery_worker_id as assigned_to,
+          du.full_name as assigned_to_name,
+          'alquiler-lavadoras'::text as service_slug,
+          'Alquiler de lavadoras'::text as service_name,
+          '#1598c4'::text as service_color, '🧺'::text as service_icon,
+          r.status as rental_status, b.name as rental_business_name,
+          m.asset_code as machine_code, pu.full_name as pickup_worker_name,
+          case
+            when r.status='confirmed' then 'Aceptado'
+            when r.status='received' then 'Pendiente'
+            when r.status in ('washer_assigned') then 'Asignado'
+            when r.status='preparing' then 'En proceso'
+            when r.status in ('worker_en_route','worker_arrived') then 'En camino'
+            when r.status='delivered' then 'En uso'
+            when r.status in ('pickup_scheduled','pickup_worker_assigned') then 'Recogida programada'
+            when r.status in ('pickup_en_route','pickup_arrived') then 'En recogida'
+            when r.status in ('collected','inspected','available') then 'Finalizado'
+            when r.status='cancelled' then 'Cancelado'
+            else 'Pendiente'
+          end as status,
+          true as is_rental,
+          (select max(e.created_at) from rental_order_events e where e.rental_order_id=r.id) as last_activity_at
+        from rental_orders r
+        join rental_businesses b on b.id=r.rental_business_id and b.organization_id=r.organization_id
+        left join rental_machines m on m.id=r.machine_id
+        left join users du on du.id=r.delivery_worker_id
+        left join users pu on pu.id=r.pickup_worker_id
+        where r.organization_id=${me.organization_id}
+        order by r.created_at desc
+      `;
+    }
+    return res.json({ orders: [...rows, ...rentalRows].sort((a,b)=>new Date(b.service_date||b.created_at)-new Date(a.service_date||a.created_at)) });
   }
   if (!only(req, res, 'POST')) return;
   await requirePermission(me,'orders.create');
