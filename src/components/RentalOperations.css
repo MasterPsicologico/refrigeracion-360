@@ -375,3 +375,70 @@
     border-radius:0 0 22px 22px;
   }
 }
+
+
+/* Premium semiautomatic-washer inventory panel */
+.rental-inventory-premium{padding:18px!important;border:1px solid #e1edf0!important;border-radius:24px!important;background:linear-gradient(155deg,#f8fcff 0%,#eef8fc 100%)!important;box-shadow:0 10px 30px #153e4d0d}
+.rental-inventory-heading{display:flex;align-items:center;gap:13px;margin:0 0 18px}
+.rental-inventory-heading-icon{width:62px;height:62px;flex:0 0 62px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#00a99f,#087d80);color:#fff;box-shadow:0 7px 16px #008e8730}
+.rental-inventory-heading-copy{min-width:0;flex:1}
+.rental-inventory-heading-copy h3{margin:0 0 4px;font:800 25px/1.1 Manrope,system-ui;color:#102f4e}
+.rental-inventory-heading-copy p{margin:0;color:#71828b;font-size:13px;line-height:1.4}
+.rental-inventory-total{min-width:88px;min-height:72px;padding:8px 13px;display:grid;align-content:center;justify-items:center;border-radius:50px;background:#d6faee;color:#07877f}
+.rental-inventory-total b{font:850 26px/1 Manrope}.rental-inventory-total span{font-size:12px;font-weight:750}
+.rental-inventory-premium .rental-inventory-summary{gap:12px;margin:0 0 17px}
+.rental-inventory-metric{min-width:0;min-height:105px;padding:13px 8px 11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #e3eff0;border-radius:19px;background:linear-gradient(145deg,#f8ffff,#e9fafa);box-shadow:0 5px 12px #173c4a0b;color:#087f80}
+.rental-inventory-metric>svg{width:26px;height:26px;stroke-width:2.6}
+.rental-inventory-metric>b{font:850 31px/1 Manrope;color:#102f4e}
+.rental-inventory-metric>span{font-size:12px;color:#536a75;text-align:center}
+.rental-machine-card-premium{display:grid!important;grid-template-columns:94px minmax(0,1fr) minmax(126px,auto);grid-template-rows:auto auto;align-items:center;gap:12px!important;margin:0 0 12px;padding:14px!important;border:1px solid #e5eff2!important;border-left:5px solid #08a68e!important;border-radius:22px;background:#fff;box-shadow:0 6px 18px #123b4c0c}
+.rental-machine-card-premium.maintenance{border-left-color:#d69a32!important}
+.rental-machine-card-premium.inactive{border-left-color:#93a4aa!important}
+.rental-machine-photo{width:94px;height:112px;grid-column:1;grid-row:1 / span 2;display:grid;place-items:center;overflow:hidden;border-radius:15px;background:linear-gradient(145deg,#f0f7f8,#e7f0f2)}
+.rental-machine-photo img{display:block;width:100%;height:100%;object-fit:contain;padding:5px;box-sizing:border-box}
+.rental-machine-card-premium .rental-machine-main{grid-column:2;grid-row:1;gap:5px;min-width:0}
+.rental-machine-card-premium .rental-machine-main>b{font:850 21px/1.1 Manrope;color:#102f4e}
+.rental-machine-model{font-size:13px!important;color:#536a75!important}
+.rental-machine-status{width:max-content;max-width:100%;display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:30px;background:#d9f9eb;color:#079b65;font-size:13px;font-weight:800}
+.rental-machine-status i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.rental-machine-status.assigned,.rental-machine-status.rented{background:#fff0d1;color:#d58b08}
+.rental-machine-status.maintenance{background:#ffe6e3;color:#c64c45}
+.rental-machine-status.inactive{background:#edf1f2;color:#75858c}
+.rental-machine-location{display:flex;align-items:center;gap:4px}
+.rental-machine-card-premium .rental-machine-controls{grid-column:3;grid-row:1;display:grid;justify-items:end;gap:10px;min-width:0}
+.rental-machine-card-premium .rental-machine-hours{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:800;color:#173b5c}
+.rental-inventory-premium .rental-machine-card select{width:100%;max-width:170px;min-width:125px;padding:10px 12px;border:1px solid #dce7ec;border-radius:14px;background:#fff;font-size:13px;color:#344e5b;box-shadow:0 2px 6px #173b4b0b}
+.rental-machine-card-premium .rental-machine-actions{grid-column:2 / 4;grid-row:2;align-self:center;gap:9px}
+.rental-machine-card-premium .rental-machine-actions button{width:52px;height:48px;border-radius:14px;background:#effaff;border-color:#d7eaf0;color:#087f8c}
+.rental-machine-card-premium .rental-machine-actions button.danger{background:#fff4f4;border-color:#f3d9dc;color:#d33f4c}
+.rental-machine-card-premium .rental-machine-history{grid-column:2 / 4;grid-row:3;margin:0!important;padding-top:4px;font-size:12px}
+.rental-machine-card-premium .rental-machine-history summary{font-size:13px}
+@media(max-width:560px){
+ .rental-inventory-premium{padding:15px!important;border-radius:23px!important}
+ .rental-inventory-heading{gap:11px;margin-bottom:15px}
+ .rental-inventory-heading-icon{width:54px;height:54px;flex-basis:54px;border-radius:16px}
+ .rental-inventory-heading-copy h3{font-size:23px}
+ .rental-inventory-heading-copy p{font-size:12px}
+ .rental-inventory-total{min-width:76px;min-height:64px;padding:7px 9px}
+ .rental-inventory-total b{font-size:24px}
+ .rental-inventory-premium .rental-inventory-summary{gap:8px;margin-bottom:14px}
+ .rental-inventory-metric{min-height:102px;padding:10px 4px;border-radius:17px}
+ .rental-inventory-metric>b{font-size:28px}
+ .rental-inventory-metric>span{font-size:11px}
+ .rental-machine-card-premium{grid-template-columns:84px minmax(0,1fr) 112px;gap:9px!important;padding:12px!important;border-radius:20px}
+ .rental-machine-photo{width:84px;height:112px}
+ .rental-machine-card-premium .rental-machine-main>b{font-size:19px}
+ .rental-machine-model{font-size:12px!important}
+ .rental-machine-status{padding:6px 9px;font-size:12px}
+ .rental-machine-card-premium .rental-machine-controls{gap:9px}
+ .rental-inventory-premium .rental-machine-card select{min-width:0;padding:9px 8px;font-size:12px}
+ .rental-machine-card-premium .rental-machine-actions button{width:48px;height:45px}
+}
+@media(max-width:390px){
+ .rental-machine-card-premium{grid-template-columns:72px minmax(0,1fr) 96px;gap:7px!important;padding:10px!important}
+ .rental-machine-photo{width:72px;height:102px}
+ .rental-machine-card-premium .rental-machine-main>b{font-size:17px}
+ .rental-machine-card-premium .rental-machine-controls{gap:7px}
+ .rental-inventory-premium .rental-machine-card select{font-size:11px;padding:8px 5px}
+ .rental-machine-status{font-size:11px;padding:5px 7px}
+}
