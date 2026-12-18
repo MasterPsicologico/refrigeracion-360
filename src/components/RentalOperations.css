@@ -829,3 +829,42 @@
 .rental-public-request-actions .rental-public-status.contacted{display:inline-flex;align-items:center;gap:5px;color:#087f62;background:#e2f8ef}
 .rental-request-consent{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.4;color:#53677a}
 .rental-request-consent input{width:17px;height:17px;flex:0 0 auto;margin:1px 0 0;accent-color:#078d82}
+
+
+/* Live logistics states for the dated rental cards. */
+.app.rentals-fullscreen .rental-order-card.is-pending{
+ border-left:5px solid #159c91;background:linear-gradient(120deg,#fff 0%,#f6fbff 100%);
+}
+.app.rentals-fullscreen .rental-order-card.is-in-use{
+ border:1.5px solid #83c9f5;border-left:6px solid #1686d8;
+ background:linear-gradient(115deg,#eaf6ff 0%,#f7fbff 100%);
+ box-shadow:0 7px 20px #1676c018;
+}
+.app.rentals-fullscreen .rental-order-card.is-overdue{
+ border:1.5px solid #f2a3a3;border-left:6px solid #d92d36;
+ background:linear-gradient(115deg,#fff0f0 0%,#fffafa 100%);
+ box-shadow:0 7px 20px #d92d3618;
+}
+.app.rentals-fullscreen .rental-order-card.is-finished{
+ border:1.5px solid #efd48a;border-left:6px solid #d6a12b;
+ background:linear-gradient(115deg,#fff8df 0%,#fffdf5 100%);
+ box-shadow:0 7px 20px #c18b1718;
+}
+.app.rentals-fullscreen .rental-state.finished{background:#ffedbd;color:#805600}
+.app.rentals-fullscreen .rental-state.overdue{background:#ffe0e0;color:#b4232b}
+.app.rentals-fullscreen .rental-state.in-use{background:#d9efff;color:#075c9d}
+.app.rentals-fullscreen .rental-order-assignees{
+ display:flex;flex-wrap:wrap;align-items:center;gap:7px 16px;
+ margin:0 0 10px;padding:9px 11px;border-radius:11px;
+ background:#ffffffb8;border:1px solid #dce8ee;
+}
+.app.rentals-fullscreen .rental-order-assignees>span{
+ display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;color:#52697a;
+}
+.app.rentals-fullscreen .rental-order-assignees svg{flex:0 0 auto;color:#087f82}
+.app.rentals-fullscreen .rental-order-assignees b{color:#18394b;font-weight:800;overflow-wrap:anywhere}
+.app.rentals-fullscreen .rental-order-assignees small{font-size:10px}
+@media(max-width:480px){
+ .app.rentals-fullscreen .rental-order-assignees{gap:7px 10px;padding:8px}
+ .app.rentals-fullscreen .rental-order-assignees>span{font-size:10px}
+}
