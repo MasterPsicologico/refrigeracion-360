@@ -1,7 +1,7 @@
 import {db} from './db.js';
 export async function listRentalBusinesses(user){
  const sql=db();
- return sql`select b.id,b.name,case when (b.organization_id=${user.organization_id} and ${user.role==='owner'}) or m.role='admin' then b.access_code else null end as access_code,b.is_default,b.active,
+ return sql`select b.id,b.name,case when (b.organization_id=${user.organization_id} and ${user.role==='owner'}) or m.role='admin' then b.access_code else null end as access_code,b.is_default,b.active,b.service_city,b.service_department,b.service_address,b.service_latitude,b.service_longitude,b.service_area_enabled,
   case when b.organization_id=${user.organization_id} and ${user.role==='owner'} then b.access_code else null end as share_code,
   m.role as membership_role,
   (select count(*)::int from rental_business_members x where x.rental_business_id=b.id and x.active=true) as members_count
