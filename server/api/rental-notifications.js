@@ -6,7 +6,7 @@ import {handler,requireUser} from './_lib/auth.js';
 import {rentalBusinessAccess} from './_lib/rental-access.js';
 import {sendMetaMessage} from './_lib/appointment-service.js';
 
-const eventKeys=['order_created','worker_accepted','worker_assigned','worker_assignment_pending','pickup_worker_assigned','pickup_scheduled','pickup_rescheduled','worker_en_route','worker_arrived','delivered','pickup_reminder_15m','pickup_due','pickup_en_route','pickup_arrived','collected','payment_received'];
+const eventKeys=['order_created','worker_accepted','worker_assigned','worker_assignment_pending','pickup_worker_assigned','pickup_scheduled','pickup_rescheduled','worker_en_route','worker_arrived','delivered','pickup_reminder_15m','pickup_due','pickup_overdue_15m','pickup_en_route','pickup_arrived','collected','payment_received'];
 const normalizePhone=value=>{
  const raw=String(value||'').trim();
  if(!raw.startsWith('+'))return null;
