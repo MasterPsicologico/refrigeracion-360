@@ -3,6 +3,7 @@ import {ensureSchema} from '../_lib/schema.js';
 import {ensureRentalSchema} from '../_lib/rental-schema.js';
 import {handler,requireUser,only} from '../_lib/auth.js';
 import {listRentalBusinesses,rentalBusinessAccess} from '../_lib/rental-access.js';
+import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-service.js';
 const clean=v=>typeof v==='string'?v.trim():'';
 export default handler(async(req,res)=>{
  await ensureSchema();await ensureRentalSchema();
@@ -13,7 +14,7 @@ export default handler(async(req,res)=>{
   let members=[];
   if(businessId){
    const access=await rentalBusinessAccess(user,businessId),business=access.business;
-   if(access.canManage)members=await sql`select m.user_id,u.full_name,u.username,u.role as account_role,m.role as business_role,m.active,m.joined_at
+   if(access.canManage)members=await sql`select m.user_id,u.full_name,u.username,u.role as account_role,m.role as business_role,m.active,m.delivery_available,m.joined_at
     from rental_business_members m join users u on u.id=m.user_id
     where m.rental_business_id=${businessId} and m.active=true order by m.role desc,u.full_name`;
   }
@@ -49,6 +50,19 @@ export default handler(async(req,res)=>{
  }
  const businessId=clean(body.business_id);
  const access=await rentalBusinessAccess(user,businessId);
+ if(action==='set_delivery_availability'){
+  if(!['owner','worker'].includes(access.role))return res.status(403).json({error:'Solo el propietario o el trabajador puede cambiar su disponibilidad de entregas.'});
+  const enabled=body.enabled===true;
+  if(access.role==='owner')await sql`update rental_businesses set owner_delivery_enabled=${enabled},updated_at=now() where id=${businessId} and organization_id=${access.business.organization_id}`;
+  else {const [member]=await sql`update rental_business_members set delivery_available=${enabled} where rental_business_id=${businessId} and user_id=${user.id} and active=true and role='worker' returning delivery_available`;if(!member)return res.status(403).json({error:'No tienes un vínculo de trabajador activo en esta empresa.'});}
+  let assignedOrder=null;
+  if(enabled){const [queued]=await sql`select * from rental_orders where organization_id=${access.business.organization_id} and rental_business_id=${businessId} and delivery_worker_id is null and worker_assignment_status='pending' and status in ('confirmed','washer_assigned','preparing') order by worker_assignment_pending_at asc nulls last,created_at asc limit 1 for update skip locked`;
+   if(queued){const [busy]=await sql`select exists(select 1 from rental_orders r where r.rental_business_id=${businessId} and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) and r.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_worker_assigned','pickup_en_route','pickup_arrived')) as busy`;
+    if(!busy?.busy){const [updated]=await sql`update rental_orders set delivery_worker_id=${user.id},worker_assignment_status='assigned',worker_assignment_pending_at=null,status=case when status='confirmed' and machine_id is not null then 'washer_assigned' else status end,updated_at=now() where id=${queued.id} and delivery_worker_id is null returning *`;
+     if(updated){assignedOrder=updated;await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${access.business.organization_id},${businessId},${queued.id},${user.id},'assign_worker_after_availability',${queued.status},${updated.status},${sql.json({worker_id:user.id,source:'availability_enabled'})})`;}}}}
+  try{await dispatchRentalNotificationOutbox(sql,{limit:40})}catch(error){console.error('availability notification dispatch:',error)}
+  return res.json({ok:true,enabled,assigned_order:assignedOrder});
+ }
  if(action==='update_location'){
   if(!access.canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede editar su cobertura.'});
   const city=clean(body.service_city).slice(0,100),department=clean(body.service_department).slice(0,100),address=clean(body.service_address).slice(0,240);
