@@ -38,7 +38,7 @@ const rentalHandler=handler(async(req,res)=>{
   const workers=await sql`select u.id,u.full_name,u.username,m.role as business_role
    from rental_business_members m join users u on u.id=m.user_id
    where m.rental_business_id=${businessId} and m.active=true and u.active=true and (${canManage} or u.id=${user.id}) order by u.full_name`;
-  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers});
+  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:access.role,service_city:business.service_city,service_department:business.service_department,service_address:business.service_address,service_latitude:business.service_latitude,service_longitude:business.service_longitude,service_area_enabled:business.service_area_enabled},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers});
  }
  if(req.method==='POST'){
   if(!canManage&&access.role!=='worker')return res.status(403).json({error:'No tienes permiso para registrar alquileres en esta empresa.'});
