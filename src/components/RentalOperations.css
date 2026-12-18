@@ -498,3 +498,211 @@
 .rental-dashboard-panel-orders>header{top:calc(-1 * clamp(16px,3vw,30px));padding-top:12px}
 .rental-dashboard-panel-orders>.rental-dashboard-panel-content{width:100%;max-width:1100px;margin:0 auto}
 @media(max-width:560px){.rental-dashboard-panel-orders{padding:16px 14px calc(20px + env(safe-area-inset-bottom))!important}.rental-dashboard-panel-orders>header{top:-16px}}
+
+
+/* LavaExpress visual treatment — CSS only; all request actions and bottom navigation remain untouched. */
+.app.rentals-fullscreen .rental-admin-hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  gap:14px 20px;min-height:220px;
+  padding:24px clamp(18px,4vw,42px) 22px;
+  border-radius:0 0 34px 34px;
+  background:
+    radial-gradient(ellipse at 92% 70%,#08d7f0a6 0,transparent 31%),
+    radial-gradient(ellipse at 68% 4%,#0878e7 0,transparent 35%),
+    linear-gradient(128deg,#031b50 0%,#034a94 43%,#0067bb 72%,#032c70 100%);
+  box-shadow:0 18px 36px #043a7430;
+}
+.app.rentals-fullscreen .rental-admin-hero:before,
+.app.rentals-fullscreen .rental-admin-hero:after{
+  content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;
+}
+.app.rentals-fullscreen .rental-admin-hero:before{
+  width:440px;height:240px;right:-105px;top:-135px;
+  border:1px solid #58eaff70;transform:rotate(-19deg);
+  box-shadow:0 0 0 18px #21b9ed12,0 0 0 42px #21b9ed0c;
+}
+.app.rentals-fullscreen .rental-admin-hero:after{
+  width:330px;height:125px;right:7%;bottom:-86px;
+  background:linear-gradient(90deg,#00c7ee00,#11d6ed70,#00a8e900);
+  filter:blur(10px);transform:rotate(-12deg);
+}
+.app.rentals-fullscreen .rental-admin-business{position:relative;z-index:1;grid-column:1/-1;gap:15px;align-items:center}
+.app.rentals-fullscreen .rental-admin-identity{gap:10px}
+.app.rentals-fullscreen .rental-admin-brandmark{
+  width:78px;height:78px;border:3px solid #22d9f5;border-radius:50%;
+  color:#fff;background:linear-gradient(145deg,#ffffff20,#ffffff05);
+  box-shadow:0 0 0 5px #20c9f42b,0 8px 24px #001f4a55;
+}
+.app.rentals-fullscreen .rental-admin-brandmark svg{width:47px;height:47px;stroke-width:1.8}
+.app.rentals-fullscreen .rental-admin-brandname{gap:1px}
+.app.rentals-fullscreen .rental-admin-brandname b{font-size:clamp(15px,2.2vw,22px);letter-spacing:-.5px}
+.app.rentals-fullscreen .rental-admin-brandname strong{font-size:clamp(34px,5vw,49px);font-weight:900;line-height:.95;color:#13c8f2;text-shadow:0 4px 15px #001b4e66}
+.app.rentals-fullscreen .rental-admin-identity>i{height:75px;margin:0 10px;background:#38d9f6}
+.app.rentals-fullscreen .rental-admin-icon{display:none}
+.app.rentals-fullscreen .rental-admin-business-copy{flex:1}
+.app.rentals-fullscreen .rental-admin-business-copy>span{font-size:11px;letter-spacing:.16em;color:#9eeeff}
+.app.rentals-fullscreen .rental-admin-business-copy h2{font-size:clamp(23px,4vw,39px);letter-spacing:-1px;text-shadow:0 3px 12px #001b4e55}
+.app.rentals-fullscreen .rental-admin-business-copy p{font-size:clamp(12px,1.6vw,16px);color:#effaff}
+.app.rentals-fullscreen .rental-admin-date,
+.app.rentals-fullscreen .rental-live-status{
+  position:relative;z-index:1;min-height:44px;padding:10px 16px;
+  border:1px solid #8beeff66;border-radius:28px;
+  background:#07529a9c;color:#f5fdff;
+  box-shadow:inset 0 1px #ffffff22,0 5px 15px #001b4b26;
+}
+.app.rentals-fullscreen .rental-admin-date{grid-column:1;justify-self:start;margin-left:0}
+.app.rentals-fullscreen .rental-live-status{grid-column:2;justify-self:end;margin-left:0}
+.app.rentals-fullscreen .rental-live-status.is-live em{background:#00ed91;box-shadow:0 0 0 5px #00ed9130}
+.app.rentals-fullscreen .rental-business-tools{position:relative;z-index:2;grid-column:1/-1;justify-content:space-between;gap:12px}
+.app.rentals-fullscreen .rental-business-tools select{
+  flex:1;max-width:48%;min-height:54px;padding:0 20px;
+  border:1px solid #e1f5ff;border-radius:30px;background:#f8fdff;
+  color:#12345e;font-size:15px;font-weight:850;
+  box-shadow:0 8px 22px #001e4d35;
+}
+.app.rentals-fullscreen .rental-business-tools .rental-secondary{
+  min-height:54px;padding:0 22px;border:1px solid #14d8fa;
+  border-radius:30px;background:linear-gradient(110deg,#087ce2,#0052b7);
+  color:#fff;font-size:14px;font-weight:850;
+  box-shadow:0 8px 24px #001c4e55,inset 0 1px #ffffff55;
+}
+.app.rentals-fullscreen .rental-public-requests{
+  position:relative;overflow:hidden;margin:18px 0 20px;
+  padding:20px 20px 18px;border:1px solid #e0edf7;
+  border-radius:28px;background:linear-gradient(145deg,#fff 0%,#f7fbff 100%);
+  box-shadow:0 12px 30px #164f7918;
+}
+.app.rentals-fullscreen .rental-public-requests>header{
+  position:relative;display:flex;align-items:center;gap:15px;
+  min-height:78px;margin:0 0 14px;padding:0 4px 15px;
+  border-bottom:1px solid #e1edf5;
+}
+.app.rentals-fullscreen .rental-public-requests>header:before{
+  content:"▤";width:62px;height:62px;display:grid;place-items:center;flex:0 0 62px;
+  border-radius:50%;background:linear-gradient(145deg,#12bfc5,#007a9c);
+  color:#fff;font-size:37px;font-weight:500;
+  box-shadow:0 7px 18px #008caa30;
+}
+.app.rentals-fullscreen .rental-public-requests>header>div{flex:1;min-width:0}
+.app.rentals-fullscreen .rental-public-requests>header span{font-size:clamp(10px,1.3vw,13px);letter-spacing:.16em;color:#008e91}
+.app.rentals-fullscreen .rental-public-requests>header h3{
+  margin:4px 0 0;color:#0b2858;
+  font:900 clamp(20px,3vw,30px)/1.12 Manrope,system-ui;letter-spacing:-.7px;
+}
+.app.rentals-fullscreen .rental-public-requests>header>b{
+  padding:13px 17px;border-radius:28px;
+  background:linear-gradient(110deg,#fff0b8,#ffe49a);
+  color:#76500a;font-size:13px;font-weight:900;white-space:nowrap;
+  box-shadow:0 4px 12px #9a6b1214;
+}
+.app.rentals-fullscreen .rental-public-request-list{gap:14px}
+.app.rentals-fullscreen .rental-public-request-list article{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;align-items:center;justify-content:space-between;gap:15px;
+  min-height:170px;padding:18px 20px 16px 25px;
+  border:1px solid #e0ebf3;border-left:7px solid #16b86b;
+  border-radius:23px;background:linear-gradient(110deg,#fff 0%,#f8fbff 72%,#eaf6ff 100%);
+  box-shadow:0 7px 18px #164f7912;
+}
+.app.rentals-fullscreen .rental-public-request-list article:after{
+  content:"";position:absolute;z-index:-1;right:17px;top:12px;
+  width:118px;height:130px;border:5px solid #d8f0ff;border-radius:17px 17px 22px 22px;
+  background:
+    radial-gradient(circle at 29% 35%,#087edb 0 17%,#bdeaff 18% 22%,transparent 23%),
+    radial-gradient(circle at 72% 35%,#087edb 0 17%,#bdeaff 18% 22%,transparent 23%),
+    linear-gradient(180deg,#1689df 0 9%,#e8f8ff 10% 100%);
+  box-shadow:inset 0 5px 12px #ffffffcc,0 7px 15px #0b66a522;
+  opacity:.72;transform:rotate(3deg);
+}
+.app.rentals-fullscreen .rental-public-request-main{
+  position:relative;z-index:1;display:grid;gap:7px;min-width:0;flex:1;
+}
+.app.rentals-fullscreen .rental-public-request-main>strong{
+  color:#0c2855;font:900 clamp(19px,2.5vw,27px)/1.1 Manrope,system-ui;letter-spacing:-.5px;
+}
+.app.rentals-fullscreen .rental-public-request-main>span{color:#344e73;font-size:14px;font-weight:650}
+.app.rentals-fullscreen .rental-public-request-main>small{
+  display:flex;align-items:center;gap:7px;color:#3f526d;font-size:13px;line-height:1.3;
+}
+.app.rentals-fullscreen .rental-public-request-main>small svg{width:17px;height:17px;flex:none;color:#405e86;stroke-width:2.4}
+.app.rentals-fullscreen .rental-public-request-actions{
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:flex-start;
+  flex-wrap:wrap;gap:8px;margin-top:auto;
+}
+.app.rentals-fullscreen .rental-public-request-actions a,
+.app.rentals-fullscreen .rental-public-request-actions button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:43px;padding:0 15px;border:0;border-radius:26px;
+  background:linear-gradient(110deg,#087ce2,#0755bd);
+  color:#fff;font-size:12px;font-weight:850;text-decoration:none;
+  box-shadow:0 4px 11px #0755bd20;cursor:pointer;
+}
+.app.rentals-fullscreen .rental-public-request-actions a:first-child{
+  background:linear-gradient(110deg,#12b95d,#008c4b);
+}
+.app.rentals-fullscreen .rental-public-request-actions button:nth-of-type(2){
+  background:linear-gradient(110deg,#0ca9a1,#087f89);
+}
+.app.rentals-fullscreen .rental-public-request-actions button.subtle{
+  border:1px solid #d9e5ee;background:#f0f5fa;color:#52657c;box-shadow:none;
+}
+.app.rentals-fullscreen .rental-public-status{
+  padding:10px 15px;border-radius:24px;background:#dcf8ec;color:#087d53;
+  font-size:12px;font-weight:900;
+}
+.app.rentals-fullscreen .rental-public-empty{
+  padding:22px;border-radius:16px;background:#f3f9ff;color:#637990;font-size:13px;
+}
+@media(max-width:700px){
+  .app.rentals-fullscreen .rental-admin-hero{
+    grid-template-columns:minmax(0,1fr) auto;gap:11px 9px;
+    min-height:0;padding:17px 15px 18px;border-radius:0 0 25px 25px;
+  }
+  .app.rentals-fullscreen .rental-admin-business{gap:9px;align-items:center}
+  .app.rentals-fullscreen .rental-admin-brandmark{width:55px;height:55px;border-width:2px}
+  .app.rentals-fullscreen .rental-admin-brandmark svg{width:34px;height:34px}
+  .app.rentals-fullscreen .rental-admin-brandname b{font-size:12px}
+  .app.rentals-fullscreen .rental-admin-brandname strong{font-size:31px}
+  .app.rentals-fullscreen .rental-admin-identity>i{height:55px;margin:0 4px}
+  .app.rentals-fullscreen .rental-admin-business-copy>span{font-size:8px;letter-spacing:.1em}
+  .app.rentals-fullscreen .rental-admin-business-copy h2{font-size:clamp(17px,4.7vw,23px);letter-spacing:-.5px}
+  .app.rentals-fullscreen .rental-admin-business-copy p{font-size:10px}
+  .app.rentals-fullscreen .rental-admin-date,.app.rentals-fullscreen .rental-live-status{min-height:38px;padding:8px 11px;font-size:10px}
+  .app.rentals-fullscreen .rental-business-tools{gap:8px}
+  .app.rentals-fullscreen .rental-business-tools select{max-width:none;min-width:0;min-height:49px;padding:0 13px;font-size:12px}
+  .app.rentals-fullscreen .rental-business-tools .rental-secondary{min-height:49px;padding:0 14px;font-size:12px;white-space:nowrap}
+  .app.rentals-fullscreen .rental-public-requests{margin:14px 0 18px;padding:13px 12px 14px;border-radius:22px}
+  .app.rentals-fullscreen .rental-public-requests>header{gap:10px;min-height:68px;margin-bottom:12px;padding:0 0 12px}
+  .app.rentals-fullscreen .rental-public-requests>header:before{width:49px;height:49px;flex-basis:49px;font-size:29px}
+  .app.rentals-fullscreen .rental-public-requests>header span{font-size:9px;letter-spacing:.12em}
+  .app.rentals-fullscreen .rental-public-requests>header h3{font-size:clamp(16px,4.4vw,21px);letter-spacing:-.4px}
+  .app.rentals-fullscreen .rental-public-requests>header>b{padding:9px 10px;font-size:10px}
+  .app.rentals-fullscreen .rental-public-request-list{gap:11px}
+  .app.rentals-fullscreen .rental-public-request-list article{
+    display:grid;grid-template-columns:minmax(0,1fr);gap:12px;
+    min-height:0;padding:15px 13px 13px 17px;border-left-width:5px;border-radius:19px;
+  }
+  .app.rentals-fullscreen .rental-public-request-list article:after{
+    right:9px;top:11px;width:78px;height:88px;border-width:3px;border-radius:12px;opacity:.28;
+  }
+  .app.rentals-fullscreen .rental-public-request-main{padding-right:58px;gap:6px}
+  .app.rentals-fullscreen .rental-public-request-main>strong{font-size:20px}
+  .app.rentals-fullscreen .rental-public-request-main>span{font-size:12px}
+  .app.rentals-fullscreen .rental-public-request-main>small{font-size:11px}
+  .app.rentals-fullscreen .rental-public-request-actions{gap:7px;margin:0}
+  .app.rentals-fullscreen .rental-public-request-actions a,
+  .app.rentals-fullscreen .rental-public-request-actions button{flex:1 1 auto;min-height:42px;padding:0 10px;font-size:11px}
+}
+@media(max-width:380px){
+  .app.rentals-fullscreen .rental-admin-identity>i{display:none}
+  .app.rentals-fullscreen .rental-admin-brandmark{width:47px;height:47px}
+  .app.rentals-fullscreen .rental-admin-brandname strong{font-size:27px}
+  .app.rentals-fullscreen .rental-admin-business-copy h2{font-size:16px}
+  .app.rentals-fullscreen .rental-public-requests>header{gap:7px}
+  .app.rentals-fullscreen .rental-public-requests>header:before{width:43px;height:43px;flex-basis:43px}
+  .app.rentals-fullscreen .rental-public-requests>header>b{padding:8px;font-size:9px}
+  .app.rentals-fullscreen .rental-public-request-actions a,
+  .app.rentals-fullscreen .rental-public-request-actions button{font-size:10px;padding:0 8px}
+}
+/* The fixed mobile navigation is intentionally excluded from this redesign. */
