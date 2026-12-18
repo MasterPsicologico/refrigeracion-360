@@ -295,10 +295,15 @@ if(action==='adjust_hours'){
   return res.status(200).json({order:updated});
  }
  if(action==='mark_paid'){
-  if(!canManage)return res.status(403).json({error:'Solo el administrador puede confirmar pagos.'});
-  const [updated]=await sql`update rental_orders set payment_status='paid',updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
-  await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status)
-   values(${business.organization_id},${businessId},${id},${user.id},'payment_received',${current.status},${current.status})`;
+  const assignedWorker=current.delivery_worker_id===user.id||current.pickup_worker_id===user.id;
+  if(!canManage&&!assignedWorker)return res.status(403).json({error:'Solo el administrador o el trabajador asignado a este alquiler puede confirmar el pago.'});
+  if(current.payment_status==='paid')return res.status(409).json({error:'Este alquiler ya figura como pagado.'});
+  const method=String(body.payment_method||'other');
+  if(!['cash','nequi','transfer','other'].includes(method))return res.status(400).json({error:'Selecciona un medio de pago válido.'});
+  const [updated]=await sql`update rental_orders set payment_status='paid',payment_method=${method},paid_at=now(),payment_confirmed_by=${user.id},updated_at=now() where id=${id} and rental_business_id=${businessId} and payment_status='pending' returning *`;
+  if(!updated)return res.status(409).json({error:'El estado de pago cambió. Actualiza la información e inténtalo nuevamente.'});
+  await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+   values(${business.organization_id},${businessId},${id},${user.id},'payment_received',${current.status},${current.status},${sql.json({payment_method:method,amount:Number(updated.amount)+Number(updated.delivery_fee||0)})})`;
   return res.status(200).json({order:updated});
  }
  if(action==='machine_status'){
