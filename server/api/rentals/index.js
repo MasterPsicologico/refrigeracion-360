@@ -374,7 +374,7 @@ if(action==='adjust_hours'){
      and busy.status in ('worker_en_route','worker_arrived','pickup_en_route','pickup_arrived')) as busy`;
     if(!stillWorking?.busy){
      const [queued]=await tx`select * from rental_orders where organization_id=${business.organization_id} and rental_business_id=${businessId}
-      and delivery_worker_id is null and worker_assignment_status='pending' and status in ('confirmed','washer_assigned','preparing')
+      and delivery_worker_id is null and worker_assignment_status='pending' and status in ('received','confirmed','washer_assigned','preparing')
       order by worker_assignment_pending_at asc nulls last,created_at asc limit 1 for update skip locked`;
      if(queued){
       const [assigned]=await tx`update rental_orders set delivery_worker_id=${user.id},
