@@ -159,20 +159,22 @@ const rentalHandler=handler(async(req,res)=>{
    const [assignedWorker]=await tx`select u.id from rental_business_members bm
     join users u on u.id=bm.user_id
     where bm.rental_business_id=${businessId} and bm.active=true and bm.role='worker' and u.active=true
+     and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
+      and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
+      and busy.status in ('worker_en_route','worker_arrived','pickup_en_route','pickup_arrived'))
     order by
-     (select count(*) from rental_orders active_order where active_order.rental_business_id=${businessId} and active_order.delivery_worker_id=u.id and active_order.status not in ('available','cancelled')) asc,
+     (select count(*) from rental_orders active_order where active_order.rental_business_id=${businessId} and active_order.delivery_worker_id=u.id) asc,
      (select max(last_order.created_at) from rental_orders last_order where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,
-     u.full_name asc limit 1 for update of bm`;
-   if(!assignedWorker)throw Object.assign(new Error('No hay trabajadores activos vinculados a esta empresa. Vincula al menos uno antes de registrar un alquiler.'),{status:409});
+     u.full_name asc limit 1 for update of bm skip locked`;
    const [machine]=await tx`select id,asset_code from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and status='available' and archived_at is null order by asset_code asc limit 1 for update skip locked`;
    if(!machine)throw Object.assign(new Error('No hay lavadoras disponibles en el inventario de esta empresa. Registra o libera una lavadora antes de crear el alquiler.'),{status:409});
-   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,amount,delivery_fee,start_at,notes,created_by,delivery_worker_id,pickup_worker_id,machine_id,duration_mode)
-    values(${business.organization_id},${businessId},${customerId},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.amount},${settings.delivery_fee},null,${order.notes},${user.id},${assignedWorker.id},${assignedWorker.id},${machine.id},${order.duration_mode}) returning *`;
+   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,amount,delivery_fee,start_at,notes,created_by,delivery_worker_id,pickup_worker_id,machine_id,duration_mode,worker_assignment_status,worker_assignment_pending_at)
+    values(${business.organization_id},${businessId},${customerId},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.amount},${settings.delivery_fee},null,${order.notes},${user.id},${assignedWorker?.id||null},null,${machine.id},${order.duration_mode},${assignedWorker?'assigned':'pending'},case when ${Boolean(assignedWorker)} then null else now() end) returning *`;
    await tx`update rental_machines set status='assigned',updated_at=now() where id=${machine.id} and rental_business_id=${businessId}`;
    await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${machine.id},${createdOrder.id},${user.id},'auto_reserved','available','assigned',${tx.json({asset_code:machine.asset_code,worker_id:assignedWorker.id})})`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'worker_auto_assigned',null,${createdOrder.status},${tx.json({worker_id:assignedWorker.id,machine_id:machine.id,asset_code:machine.asset_code,rule:'least_active_worker_and_first_available_machine'})})`;
+    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},${assignedWorker?'worker_auto_assigned':'worker_assignment_pending'},null,${createdOrder.status},${tx.json({worker_id:assignedWorker?.id||null,machine_id:machine.id,asset_code:machine.asset_code,rule:'first_available_worker_else_event_queue'})})`;
    return createdOrder;
   });
   return res.status(201).json({order:created});
