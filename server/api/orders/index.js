@@ -40,6 +40,7 @@ export default handler(async (req, res) => {
           r.status as rental_status, r.worker_assignment_status, r.estimated_delivery_at, r.delivered_at, r.pickup_at, r.collected_at,
           b.name as rental_business_name, m.asset_code as machine_code, pu.full_name as pickup_worker_name,
           case
+            when r.status in ('delivered','pickup_scheduled','pickup_worker_assigned') and r.pickup_at is not null and r.pickup_at < now() then 'Recogida vencida'
             when r.status='confirmed' then 'Aceptado'
             when r.status='received' then 'Pendiente'
             when r.status in ('washer_assigned') then 'Asignado'
