@@ -37,8 +37,8 @@ export default handler(async (req, res) => {
           'alquiler-lavadoras'::text as service_slug,
           'Alquiler de lavadoras'::text as service_name,
           '#1598c4'::text as service_color, '🧺'::text as service_icon,
-          r.status as rental_status, b.name as rental_business_name,
-          m.asset_code as machine_code, pu.full_name as pickup_worker_name,
+          r.status as rental_status, r.worker_assignment_status, r.estimated_delivery_at, r.delivered_at, r.pickup_at, r.collected_at,
+          b.name as rental_business_name, m.asset_code as machine_code, pu.full_name as pickup_worker_name,
           case
             when r.status='confirmed' then 'Aceptado'
             when r.status='received' then 'Pendiente'
