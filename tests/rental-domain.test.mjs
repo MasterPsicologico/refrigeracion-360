@@ -55,9 +55,17 @@ test('el administrador autorizado puede confirmar una recogida aunque no sea el 
  assert.match(api,/if\(!canManage&&\['dispatch_pickup','arrive_pickup','collect'\]\.includes\(action\)&&current\.pickup_worker_id!==user\.id\)/);
 });
 
-test('al guardar un alquiler el servidor asigna trabajador, equipo y trabajador de recogida automáticamente',async()=>{
+test('al guardar un alquiler el servidor asigna solo trabajadores libres y deja la recogida para su propia asignación',async()=>{
  const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
- assert.match(api,/if\(!assignedWorker\)/);assert.match(api,/if\(!machine\)/);assert.match(api,/delivery_worker_id,pickup_worker_id,machine_id,duration_mode/);assert.match(api,/auto_reserved/);
+ assert.match(api,/not exists\(select 1 from rental_orders busy/);assert.match(api,/worker_assignment_status/);assert.match(api,/delivery_worker_id,pickup_worker_id,machine_id,duration_mode,worker_assignment_status/);assert.match(api,/auto_reserved/);assert.match(api,/worker_assignment_pending/);
+});
+test('aceptar una solicitud web crea un alquiler real y conserva la asignación pendiente si no hay trabajador libre',async()=>{
+ const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
+ assert.match(api,/converted_order_id/);assert.match(api,/source:'public_request'/);assert.match(api,/all_workers_busy_or_none_available/);assert.match(api,/automatic_queue_after_job_completed/);
+});
+test('el cliente solo recibe avisos de WhatsApp si autorizó expresamente y la estimación usa entregas históricas',async()=>{
+ const {readFile}=await import('node:fs/promises');const schema=await readFile(new URL('../server/api/_lib/rental-schema.js',import.meta.url),'utf8');const form=await readFile(new URL('../src/components/RentalRequestForm.jsx',import.meta.url),'utf8');
+ assert.match(form,/whatsapp_opt_in/);assert.match(schema,/r\.estimated_delivery_at/);assert.match(schema,/rental_customers c where c\.id=r\.customer_id and c\.whatsapp_opt_in=true/);
 });
 test('el trabajador recibe un pedido nuevo y puede aceptarlo antes de iniciar la entrega',async()=>{
  const {readFile}=await import('node:fs/promises');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
