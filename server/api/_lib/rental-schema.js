@@ -231,6 +231,7 @@ export async function ensureRentalSchema(){
      k:=case new.event_type
       when 'worker_auto_assigned' then 'order_created'
       when 'assign_worker' then 'worker_assigned'
+      when 'worker_assignment_pending' then 'worker_assignment_pending'
       when 'assign_pickup_worker' then 'pickup_worker_assigned'
       when 'schedule_pickup' then 'pickup_scheduled'
       when 'reschedule_pickup' then 'pickup_rescheduled'
@@ -254,6 +255,7 @@ export async function ensureRentalSchema(){
       when 'order_created' then 'Nuevo alquiler registrado'
       when 'worker_accepted' then 'Pedido aceptado'
       when 'worker_assigned' then 'Trabajador asignado'
+      when 'worker_assignment_pending' then 'Asignación pendiente'
       when 'pickup_worker_assigned' then 'Trabajador de recogida asignado'
       when 'pickup_scheduled' then 'Recogida programada'
       when 'pickup_rescheduled' then 'Recogida reprogramada'
@@ -270,6 +272,7 @@ export async function ensureRentalSchema(){
       when 'order_created' then 'Se registró el alquiler de '||r.customer_name||'.'
       when 'worker_accepted' then 'Tu pedido de alquiler fue aceptado.'||case when r.estimated_delivery_at is not null then ' Tiempo estimado de entrega, calculado con entregas recientes en tu ciudad: '||to_char(r.estimated_delivery_at at time zone 'America/Bogota','HH24:MI')||'.' else ' Estamos coordinando la entrega y te confirmaremos el horario en cuanto el equipo esté asignado.' end
       when 'worker_assigned' then 'Se asignó un trabajador para entregar la lavadora a '||r.customer_name||'.'
+      when 'worker_assignment_pending' then 'El pedido de '||r.customer_name||' fue aceptado y quedó pendiente de asignación; se asignará automáticamente cuando un trabajador quede disponible.'
       when 'pickup_worker_assigned' then 'Se asignó un trabajador para recoger la lavadora de '||r.customer_name||'.'
       when 'pickup_scheduled' then 'La recogida de la lavadora de '||r.customer_name||' quedó programada.'
       when 'pickup_rescheduled' then 'Se actualizó la hora prevista de recogida de la lavadora de '||r.customer_name||' para el '||to_char(r.pickup_at at time zone 'America/Bogota','DD/MM/YYYY HH24:MI')||'.'
