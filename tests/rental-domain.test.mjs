@@ -87,3 +87,5 @@ test('el trabajador asignado puede aceptar la tarea sin repetir la transición l
  assert.match(api,/event_type='confirm'/);
  assert.match(ui,/action:'accept_assignment'/);
 });
+
+test('un trabajador puede rechazar una asignación con motivo y el servidor la reasigna o la deja en cola',async()=>{const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');assert.match(api,/action==='reject_assignment'/);assert.match(api,/worker_rejected_assignment/);assert.match(api,/pending_queue/);assert.match(api,/assign_worker_after_rejection/);assert.match(ui,/Rechazar pedido/);assert.match(ui,/Confirmar rechazo y reasignar/);});
