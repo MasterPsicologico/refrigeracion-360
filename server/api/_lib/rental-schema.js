@@ -77,6 +77,9 @@ export async function ensureRentalSchema(){
    )`;
    await tx`alter table rental_orders add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
    await tx`alter table rental_orders add column if not exists duration_mode text not null default 'fixed'`;
+   await tx`alter table rental_orders add column if not exists payment_method text`;
+   await tx`alter table rental_orders add column if not exists paid_at timestamptz`;
+   await tx`alter table rental_orders add column if not exists payment_confirmed_by uuid references users(id) on delete set null`;
     await tx`alter table rental_orders drop constraint if exists rental_orders_status_check`
     await tx`alter table rental_orders add constraint rental_orders_status_check check(status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available','cancelled'))`
     await tx`alter table rental_orders add column if not exists manager_acknowledged_at timestamptz`
