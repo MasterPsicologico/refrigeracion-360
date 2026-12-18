@@ -706,3 +706,113 @@
   .app.rentals-fullscreen .rental-public-request-actions button{font-size:10px;padding:0 8px}
 }
 /* The fixed mobile navigation is intentionally excluded from this redesign. */
+
+
+/* Compact bottom business header: preserve all controls and actions, change layout only. */
+.app.rentals-fullscreen .rental-admin{
+  display:flex!important;flex-direction:column!important;gap:16px!important;
+}
+.app.rentals-fullscreen .rental-admin>.rental-admin-hero{
+  order:99;display:flex!important;flex-direction:column!important;
+  gap:12px!important;width:100%;min-height:0!important;
+  margin:18px 0 0!important;padding:14px 16px!important;
+  border:1px solid #b9dfea;border-radius:20px!important;
+  background:
+    radial-gradient(ellipse at 90% 5%,#0ca8df55,transparent 38%),
+    linear-gradient(125deg,#062b63 0%,#07599a 58%,#087f9c 100%)!important;
+  box-shadow:0 8px 22px #073d7022!important;
+}
+.app.rentals-fullscreen .rental-admin>.rental-admin-hero:before{
+  width:230px;height:120px;right:-70px;top:-80px;
+  box-shadow:0 0 0 12px #21b9ed10,0 0 0 26px #21b9ed08;
+}
+.app.rentals-fullscreen .rental-admin>.rental-admin-hero:after{
+  width:190px;height:60px;right:12%;bottom:-42px;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-business{
+  display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:auto auto;align-items:center;gap:5px 12px!important;
+  width:100%;min-width:0;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-identity{
+  grid-column:1;grid-row:1/3;gap:7px;align-items:center;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-brandmark{
+  width:43px;height:43px;border:1.5px solid #55e8ff;
+  box-shadow:0 0 0 3px #20c9f41c;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-brandmark svg{width:27px;height:27px}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-brandname b{font-size:10px;letter-spacing:0}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-brandname strong{font-size:25px;line-height:.9}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-identity>i{height:40px;margin:0 2px}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-business-copy{
+  grid-column:2;grid-row:1/3;min-width:0;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-business-copy>span{
+  font-size:8px;letter-spacing:.13em;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-business-copy h2{
+  margin:2px 0;font-size:clamp(15px,3.8vw,20px);line-height:1.1;overflow-wrap:anywhere;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-business-copy p{
+  font-size:10px;line-height:1.2;gap:3px;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-date{
+  grid-column:3;grid-row:1;justify-self:end;min-height:30px;
+  padding:5px 8px;gap:5px;font-size:9px;letter-spacing:0;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-admin-date svg{width:13px;height:13px}
+.app.rentals-fullscreen .rental-admin-hero .rental-live-status{
+  grid-column:3;grid-row:2;justify-self:end;min-height:26px;
+  margin:0;padding:4px 8px;font-size:9px;white-space:nowrap;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-live-status em{
+  width:7px;height:7px;box-shadow:0 0 0 3px #00ed9120!important;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-business-tools{
+  display:flex!important;align-items:center;justify-content:space-between;
+  gap:9px!important;width:100%;min-width:0;padding-top:10px;
+  border-top:1px solid #ffffff25;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-business-tools select{
+  flex:1 1 50%;width:1px;max-width:none;min-width:0;min-height:39px;
+  padding:0 12px;border-radius:12px;font-size:12px;font-weight:750;
+  box-shadow:none;
+}
+.app.rentals-fullscreen .rental-admin-hero .rental-business-tools .rental-secondary{
+  flex:0 1 auto;min-height:39px;padding:0 13px;border-radius:12px;
+  font-size:11px;font-weight:800;white-space:nowrap;box-shadow:none;
+}
+@media(max-width:430px){
+  .app.rentals-fullscreen .rental-admin>.rental-admin-hero{gap:10px!important;padding:12px!important}
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-business{
+    grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;
+    gap:4px 9px!important;
+  }
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-identity{
+    grid-column:1;grid-row:1/3;gap:5px;
+  }
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-brandmark{width:37px;height:37px}
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-brandmark svg{width:23px;height:23px}
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-brandname b{font-size:9px}
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-brandname strong{font-size:22px}
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-identity>i{height:34px}
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-business-copy{grid-column:2;grid-row:1/3}
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-business-copy h2{font-size:17px}
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-business-copy p{font-size:9px}
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-date{
+    grid-column:1;grid-row:3;justify-self:start;margin:0;
+    padding:4px 6px;font-size:8px;
+  }
+  .app.rentals-fullscreen .rental-admin-hero .rental-live-status{
+    grid-column:2;grid-row:3;justify-self:start;padding:4px 7px;font-size:8px;
+  }
+  .app.rentals-fullscreen .rental-admin-hero .rental-business-tools{gap:7px!important;padding-top:8px}
+  .app.rentals-fullscreen .rental-admin-hero .rental-business-tools select{min-height:37px;padding:0 9px;font-size:11px}
+  .app.rentals-fullscreen .rental-admin-hero .rental-business-tools .rental-secondary{min-height:37px;padding:0 10px;font-size:10px}
+}
+@media(max-width:340px){
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-identity>i{display:none}
+  .app.rentals-fullscreen .rental-admin-hero .rental-admin-brandname strong{font-size:20px}
+  .app.rentals-fullscreen .rental-admin-hero .rental-business-tools .rental-secondary{font-size:9px}
+}
