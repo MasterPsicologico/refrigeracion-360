@@ -355,6 +355,27 @@ if(action==='adjust_hours'){
   }
   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
    values(${business.organization_id},${businessId},${id},${user.id},${action},${locked.status},${next},${tx.json(action==='collect'&&locked.duration_mode==='open_ended'?{duration_mode:'open_ended',delivered_at:locked.delivered_at,collected_at:order.collected_at,billed_hours:order.hours,hourly_rate:hourlyRate,final_amount:order.amount,calculation:'ceil(real_elapsed_hours), minimum_hours enforced'}:{})})`;
+  if(['deliver','collect'].includes(action)){
+   const [membership]=await tx`select id from rental_business_members where rental_business_id=${businessId} and user_id=${user.id} and active=true and role='worker' for update`;
+   if(membership){
+    const [stillWorking]=await tx`select exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
+     and busy.id<>${id} and (busy.delivery_worker_id=${user.id} or busy.pickup_worker_id=${user.id})
+     and busy.status in ('worker_en_route','worker_arrived','pickup_en_route','pickup_arrived')) as busy`;
+    if(!stillWorking?.busy){
+     const [queued]=await tx`select * from rental_orders where organization_id=${business.organization_id} and rental_business_id=${businessId}
+      and delivery_worker_id is null and worker_assignment_status='pending' and status in ('confirmed','washer_assigned','preparing')
+      order by worker_assignment_pending_at asc nulls last,created_at asc limit 1 for update skip locked`;
+     if(queued){
+      const [assigned]=await tx`update rental_orders set delivery_worker_id=${user.id},
+       status=case when status='confirmed' and machine_id is not null then 'washer_assigned' else status end,
+       worker_assignment_status='assigned',worker_assignment_pending_at=null,updated_at=now()
+       where id=${queued.id} and delivery_worker_id is null returning *`;
+      if(assigned)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+       values(${business.organization_id},${businessId},${queued.id},${user.id},'assign_worker',${queued.status},${assigned.status},${tx.json({worker_id:user.id,source:'automatic_queue_after_job_completed',released_by_order_id:id})})`;
+     }
+    }
+   }
+  }
   return order;
  });
  return res.status(200).json({order:updated});
