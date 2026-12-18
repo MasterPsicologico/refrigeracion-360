@@ -48,8 +48,62 @@ const rentalHandler=handler(async(req,res)=>{
    if(!canManage)return res.status(403).json({error:'Solo el administrador puede gestionar solicitudes públicas.'});
    const requestId=cleanText(body.request_id,64),status=cleanText(body.status,20);
    if(!['contacted','accepted','declined'].includes(status))return res.status(400).json({error:'Estado de solicitud no válido.'});
-   const [request]=await sql`update rental_public_requests set status=${status},updated_at=now() where id=${requestId} and rental_business_id=${businessId} and organization_id=${business.organization_id} returning id,status`;
-   if(!request)return res.status(404).json({error:'No se encontró la solicitud en esta empresa.'});
+   if(status==='accepted'){
+    const result=await sql.begin(async tx=>{
+     const [request]=await tx`select * from rental_public_requests where id=${requestId} and rental_business_id=${businessId} and organization_id=${business.organization_id} for update`;
+     if(!request)throw Object.assign(new Error('No se encontró la solicitud en esta empresa.'),{status:404});
+     if(request.converted_order_id){
+      const [existing]=await tx`select r.*,u.full_name as delivery_worker_name,m.asset_code as machine_code from rental_orders r left join users u on u.id=r.delivery_worker_id left join rental_machines m on m.id=r.machine_id where r.id=${request.converted_order_id} and r.rental_business_id=${businessId}`;
+      return {request,order:existing,alreadyConverted:true};
+     }
+     if(!['pending','contacted'].includes(request.status))throw Object.assign(new Error('Esta solicitud ya fue descartada y no puede aceptarse.'),{status:409});
+     const [settings]=await tx`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
+     if(!settings)throw Object.assign(new Error('La empresa aún no tiene tarifas configuradas. Configura las tarifas antes de aceptar solicitudes.'),{status:409});
+     const minimum=Math.max(4,Number(settings.minimum_hours)||4),hours=minimum,amount=Math.round((Number(settings.hourly_rate)||3000)*hours);
+     const phone=String(request.phone||'').replace(/[^0-9+]/g,'');
+     const [customer]=await tx`insert into rental_customers(organization_id,rental_business_id,full_name,phone,address,city,whatsapp_opt_in,whatsapp_consent_at,first_rental_at,last_rental_at,rental_count)
+      values(${business.organization_id},${businessId},${request.customer_name},${phone},${request.address},${request.city},${Boolean(request.whatsapp_opt_in)},case when ${Boolean(request.whatsapp_opt_in)} then now() else null end,now(),now(),1)
+      on conflict(rental_business_id,phone) do update set full_name=excluded.full_name,address=excluded.address,city=excluded.city,
+       whatsapp_opt_in=rental_customers.whatsapp_opt_in or excluded.whatsapp_opt_in,
+       whatsapp_consent_at=case when rental_customers.whatsapp_opt_in or excluded.whatsapp_opt_in then coalesce(rental_customers.whatsapp_consent_at,excluded.whatsapp_consent_at,now()) else null end,
+       last_rental_at=now(),rental_count=rental_customers.rental_count+1,updated_at=now() returning id`;
+     const [worker]=await tx`select u.id,u.full_name from rental_business_members bm join users u on u.id=bm.user_id
+      where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and u.active=true
+       and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
+        and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
+        and busy.status in ('worker_en_route','worker_arrived','pickup_en_route','pickup_arrived'))
+      order by (select count(*) from rental_orders assigned where assigned.rental_business_id=${businessId} and assigned.delivery_worker_id=u.id),
+       (select max(last_order.created_at) from rental_orders last_order where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,u.full_name
+      limit 1 for update of bm skip locked`;
+     const [machine]=await tx`select id,asset_code from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and status='available' and archived_at is null order by asset_code asc limit 1 for update skip locked`;
+     const [history]=await tx`select count(*)::int as samples,percentile_cont(0.5) within group(order by extract(epoch from (delivered_at-created_at))/60)::numeric as median_minutes
+      from rental_orders where rental_business_id=${businessId} and lower(trim(city))=lower(trim(${request.city}))
+       and delivered_at is not null and delivered_at>=now()-interval '60 days'`;
+     const samples=Number(history?.samples||0),median=Number(history?.median_minutes||0);
+     const etaMinutes=samples>=5&&Number.isFinite(median)&&median>=5&&median<=240?Math.max(5,Math.round(median/5)*5):null;
+     const [order]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,amount,delivery_fee,notes,created_by,delivery_worker_id,pickup_worker_id,machine_id,status,worker_assignment_status,worker_assignment_pending_at,estimated_delivery_at)
+      values(${business.organization_id},${businessId},${customer.id},'private',${request.customer_name},${phone},${request.address},${request.city},${hours},${amount},${Number(settings.delivery_fee)||0},'Solicitud web aceptada · '+${request.id},${user.id},${worker?.id||null},null,${machine?.id||null},${machine?'washer_assigned':'confirmed'},${worker?'assigned':'pending'},case when ${Boolean(worker)} then null else now() end,case when ${etaMinutes}::int is null then null else now()+(${etaMinutes}::text||' minutes')::interval end) returning *`;
+     if(machine){
+      await tx`update rental_machines set status='assigned',updated_at=now() where id=${machine.id} and rental_business_id=${businessId}`;
+      await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+       values(${business.organization_id},${businessId},${machine.id},${order.id},${user.id},'public_request_reserved','available','assigned',${tx.json({asset_code:machine.asset_code,source_request_id:request.id})})`;
+     }
+     await tx`update rental_public_requests set status='accepted',converted_order_id=${order.id},updated_at=now() where id=${request.id}`;
+     await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+      values(${business.organization_id},${businessId},${order.id},${user.id},'confirm','received','confirmed',${tx.json({source:'public_request',request_id:request.id,whatsapp_opt_in:Boolean(request.whatsapp_opt_in),worker_id:worker?.id||null,worker_name:worker?.full_name||null,assignment_status:worker?'assigned':'pending',machine_id:machine?.id||null,estimated_delivery_minutes:etaMinutes,eta_basis:samples>=5?'median_of_recent_completed_deliveries_same_city':null})})`;
+     if(worker){
+      await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+       values(${business.organization_id},${businessId},${order.id},${user.id},'assign_worker','confirmed',${order.status},${tx.json({worker_id:worker.id,worker_name:worker.full_name,source:'automatic_available_worker'})})`;
+     }else{
+      await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+       values(${business.organization_id},${businessId},${order.id},${user.id},'worker_assignment_pending','confirmed',${order.status},${tx.json({reason:'all_workers_busy_or_none_available'})})`;
+     }
+     return {request:{id:request.id,status:'accepted',converted_order_id:order.id},order,worker:worker||null,machine:machine||null,eta_minutes:etaMinutes,assignment_status:worker?'assigned':'pending',alreadyConverted:false};
+    });
+    return res.json({...result,message:result.alreadyConverted?'Esta solicitud ya estaba convertida en alquiler.':'Solicitud aceptada y convertida en alquiler.'});
+   }
+   const [request]=await sql`update rental_public_requests set status=${status},updated_at=now() where id=${requestId} and rental_business_id=${businessId} and organization_id=${business.organization_id} and converted_order_id is null and status in ('pending','contacted') returning id,status`;
+   if(!request)return res.status(409).json({error:'No se encontró una solicitud pendiente o ya fue convertida en alquiler.'});
    return res.json({request,message:'Estado de solicitud actualizado.'});
   }
   if(body.action==='machine'){
