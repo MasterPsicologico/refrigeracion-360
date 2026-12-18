@@ -310,16 +310,6 @@ export async function ensureRentalSchema(){
    )`;
    await tx`create index if not exists rental_machine_events_history on rental_machine_events(rental_business_id,machine_id,created_at desc)`;
 
-   for (const table of ['rental_orders','rental_machines','rental_customers','rental_order_events','rental_machine_events','rental_public_requests']) {
-    await tx.unsafe('drop trigger if exists r360_'+table+'_notify on '+table);
-    await tx.unsafe('create trigger r360_'+table+'_notify after insert or update or delete on '+table+' for each row execute function r360_notify_changes()');
-   }
-
-   await tx`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
-    select b.id,u.organization_id,u.id,case when u.role='admin' then 'admin' else 'worker' end
-    from rental_businesses b join users u on u.organization_id=b.organization_id
-    where b.is_default=true and u.role in ('admin','technician')
-    on conflict(rental_business_id,user_id) do nothing`;
    await tx`alter table rental_businesses add column if not exists service_city text`;
    await tx`alter table rental_businesses add column if not exists service_department text`;
    await tx`alter table rental_businesses add column if not exists service_address text not null default ''`;
@@ -340,6 +330,17 @@ export async function ensureRentalSchema(){
    await tx`create index if not exists rental_public_requests_business_recent on rental_public_requests(rental_business_id,status,created_at desc)`;
    await tx`alter table rental_public_requests enable row level security`;
    await tx`revoke all on rental_public_requests from anon,authenticated`;
+
+   for (const table of ['rental_orders','rental_machines','rental_customers','rental_order_events','rental_machine_events','rental_public_requests']) {
+    await tx.unsafe('drop trigger if exists r360_'+table+'_notify on '+table);
+    await tx.unsafe('create trigger r360_'+table+'_notify after insert or update or delete on '+table+' for each row execute function r360_notify_changes()');
+   }
+
+   await tx`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
+    select b.id,u.organization_id,u.id,case when u.role='admin' then 'admin' else 'worker' end
+    from rental_businesses b join users u on u.organization_id=b.organization_id
+    where b.is_default=true and u.role in ('admin','technician')
+    on conflict(rental_business_id,user_id) do nothing`;
   });
   return true;
  })().catch(e=>{ready=null;throw e});
