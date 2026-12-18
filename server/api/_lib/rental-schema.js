@@ -167,7 +167,7 @@ export async function ensureRentalSchema(){
    await tx`create table if not exists rental_notification_preferences(
     user_id uuid not null references users(id) on delete cascade,
     rental_business_id uuid not null references rental_businesses(id) on delete cascade,
-    preferences jsonb not null default '{"in_app":true,"push":true,"whatsapp":false,"events":{"order_created":true,"worker_accepted":true,"worker_assigned":true,"pickup_worker_assigned":true,"pickup_scheduled":true,"pickup_rescheduled":true,"worker_en_route":true,"worker_arrived":true,"delivered":true,"pickup_reminder_15m":true,"pickup_due":true,"pickup_en_route":true,"pickup_arrived":true,"collected":true,"payment_received":true}}'::jsonb,
+    preferences jsonb not null default '{"in_app":true,"push":true,"whatsapp":false,"events":{"order_created":true,"worker_accepted":true,"worker_assigned":true,"pickup_worker_assigned":true,"pickup_scheduled":true,"pickup_rescheduled":true,"worker_en_route":true,"worker_arrived":true,"delivered":true,"pickup_reminder_15m":true,"pickup_due":true,"pickup_overdue_15m":true,"pickup_en_route":true,"pickup_arrived":true,"collected":true,"payment_received":true}}'::jsonb,
     updated_at timestamptz not null default now(),
     primary key(user_id,rental_business_id)
    )`;
@@ -223,6 +223,8 @@ export async function ensureRentalSchema(){
     updated_at timestamptz not null default now()
    )`;
    await tx`create index if not exists rental_notification_jobs_due on rental_notification_jobs(run_at) where status='scheduled'`;
+   await tx`alter table rental_notification_jobs drop constraint if exists rental_notification_jobs_job_type_check`;
+   await tx`alter table rental_notification_jobs add constraint rental_notification_jobs_job_type_check check(job_type in ('pickup_reminder_15m','pickup_due','pickup_overdue_15m'))`;
    await tx`alter table rental_notification_jobs add column if not exists last_error text`;
    await tx`create unique index if not exists rental_notification_customer_dedupe on rental_notification_outbox(rental_business_id,rental_order_id,event_key,channel) where recipient_user_id is null`;
    await tx`create or replace function r360_queue_rental_event_notices() returns trigger language plpgsql as $r360$
@@ -247,6 +249,7 @@ export async function ensureRentalSchema(){
       when 'payment_received' then 'payment_received'
       when 'pickup_reminder_15m' then 'pickup_reminder_15m'
       when 'pickup_reminder_due' then 'pickup_due'
+      when 'pickup_reminder_overdue_15m' then 'pickup_overdue_15m'
       else null end;
      if k is null then return new; end if;
      select o.*,b.name as business_name into r from rental_orders o join rental_businesses b on b.id=o.rental_business_id where o.id=new.rental_order_id;
@@ -267,6 +270,7 @@ export async function ensureRentalSchema(){
       when 'collected' then 'Lavadora recogida'
       when 'pickup_reminder_15m' then 'Faltan 15 minutos para recoger'
       when 'pickup_reminder_due' then 'Llegó la hora de recogida'
+      when 'pickup_reminder_overdue_15m' then 'Recogida pendiente · aviso cada 15 minutos'
       else 'Pago recibido' end;
      summary:=case k
       when 'order_created' then 'Se registró el alquiler de '||r.customer_name||'.'
@@ -285,6 +289,7 @@ export async function ensureRentalSchema(){
       when 'collected' then 'La lavadora de '||r.customer_name||' ya fue recogida.'
       when 'pickup_reminder_15m' then 'Faltan 15 minutos para recoger la lavadora de '||r.customer_name||'.'
       when 'pickup_reminder_due' then 'Llegó la hora de recoger la lavadora de '||r.customer_name||'.'
+      when 'pickup_reminder_overdue_15m' then 'La recogida de la lavadora de '||r.customer_name||' sigue pendiente. Confirma la recogida para detener estos avisos.'
       else 'Se registró un pago para el alquiler de '||r.customer_name||'.' end;
      insert into rental_notification_outbox(organization_id,rental_business_id,rental_order_id,event_id,recipient_user_id,recipient_phone,channel,event_key,payload)
      select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,u.id,u.whatsapp_phone_e164,'push',new.id::text||':push:'||u.id::text,jsonb_build_object('title',headline,'body',summary,'url','/','event_key',k,'customer_name',r.customer_name,'status',r.status,'business_name',r.business_name)
