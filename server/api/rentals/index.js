@@ -60,7 +60,7 @@ const rentalHandler=handler(async(req,res)=>{
      const [settings]=await tx`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
      if(!settings)throw Object.assign(new Error('La empresa aún no tiene tarifas configuradas. Configura las tarifas antes de aceptar solicitudes.'),{status:409});
      const minimum=Math.max(4,Number(settings.minimum_hours)||4),hours=minimum,amount=Math.round((Number(settings.hourly_rate)||3000)*hours);
-     const phone=String(request.phone||'').replace(/[^0-9+]/g,'');
+     const rawPhone=String(request.phone||'').trim(),digits=rawPhone.replace(/\\D/g,''),phone=rawPhone.startsWith('+')?'+'+digits:(digits.length===10?'+57'+digits:digits.startsWith('57')?'+'+digits:digits);
      const [customer]=await tx`insert into rental_customers(organization_id,rental_business_id,full_name,phone,address,city,whatsapp_opt_in,whatsapp_consent_at,first_rental_at,last_rental_at,rental_count)
       values(${business.organization_id},${businessId},${request.customer_name},${phone},${request.address},${request.city},${Boolean(request.whatsapp_opt_in)},case when ${Boolean(request.whatsapp_opt_in)} then now() else null end,now(),now(),1)
       on conflict(rental_business_id,phone) do update set full_name=excluded.full_name,address=excluded.address,city=excluded.city,
