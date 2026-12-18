@@ -116,6 +116,13 @@ export async function ensureRentalSchema(){
     on conflict(rental_business_id,phone) do nothing`;
    await tx`update rental_orders r set customer_id=c.id from rental_customers c
     where r.customer_id is null and c.rental_business_id=r.rental_business_id and c.phone=r.phone`;
+   await tx`alter table rental_orders add column if not exists worker_assignment_status text not null default 'pending'`;
+   await tx`alter table rental_orders drop constraint if exists rental_orders_worker_assignment_status_check`;
+   await tx`alter table rental_orders add constraint rental_orders_worker_assignment_status_check check(worker_assignment_status in ('pending','assigned'))`;
+   await tx`alter table rental_orders add column if not exists worker_assignment_pending_at timestamptz`;
+   await tx`alter table rental_orders add column if not exists estimated_delivery_at timestamptz`;
+   await tx`update rental_orders set worker_assignment_status=case when delivery_worker_id is null then 'pending' else 'assigned' end where worker_assignment_status is distinct from case when delivery_worker_id is null then 'pending' else 'assigned' end`;
+   await tx`create index if not exists rental_orders_worker_queue on rental_orders(rental_business_id,worker_assignment_pending_at,created_at) where delivery_worker_id is null and status in ('confirmed','washer_assigned','preparing')`;
    await tx`alter table rental_orders add column if not exists order_source text not null default 'private'`;
    await tx`alter table rental_orders drop constraint if exists rental_orders_order_source_check`;
    await tx`alter table rental_orders add constraint rental_orders_order_source_check check(order_source in ('private','network'))`;
@@ -261,7 +268,7 @@ export async function ensureRentalSchema(){
       else 'Pago recibido' end;
      summary:=case k
       when 'order_created' then 'Se registró el alquiler de '||r.customer_name||'.'
-      when 'worker_accepted' then 'El trabajador aceptó el pedido de '||r.customer_name||'.'
+      when 'worker_accepted' then 'Tu pedido de alquiler fue aceptado.'||case when r.estimated_delivery_at is not null then ' Tiempo estimado de entrega, calculado con entregas recientes en tu ciudad: '||to_char(r.estimated_delivery_at at time zone 'America/Bogota','HH24:MI')||'.' else ' Estamos coordinando la entrega y te confirmaremos el horario en cuanto el equipo esté asignado.' end
       when 'worker_assigned' then 'Se asignó un trabajador para entregar la lavadora a '||r.customer_name||'.'
       when 'pickup_worker_assigned' then 'Se asignó un trabajador para recoger la lavadora de '||r.customer_name||'.'
       when 'pickup_scheduled' then 'La recogida de la lavadora de '||r.customer_name||' quedó programada.'
@@ -330,6 +337,8 @@ export async function ensureRentalSchema(){
     status text not null default 'pending' check(status in ('pending','contacted','accepted','declined','converted')),
     source text not null default 'public_landing',created_at timestamptz not null default now(),updated_at timestamptz not null default now()
    )`;
+   await tx`alter table rental_public_requests add column if not exists whatsapp_opt_in boolean not null default false`;
+   await tx`alter table rental_public_requests add column if not exists converted_order_id uuid references rental_orders(id) on delete set null`;
    await tx`create index if not exists rental_public_requests_business_recent on rental_public_requests(rental_business_id,status,created_at desc)`;
    await tx`alter table rental_public_requests enable row level security`;
    // RLS queda habilitado sin políticas para clientes directos. La API del servidor valida
