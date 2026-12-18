@@ -216,11 +216,20 @@ const rentalHandler=handler(async(req,res)=>{
  if(!canManage&&['dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta entrega puede registrar la salida, llegada y entrega.'});
  if(!canManage&&['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta recogida puede actualizarla.'});
  if(!canManage){
-  const delivery=['confirm','dispatch','arrive','deliver','acknowledge_pickup_reminder'].includes(action)&&current.delivery_worker_id===user.id;
+  const delivery=['accept_assignment','confirm','dispatch','arrive','deliver','acknowledge_pickup_reminder'].includes(action)&&current.delivery_worker_id===user.id;
   const pickup=['dispatch_pickup','arrive_pickup','collect','acknowledge_pickup_reminder'].includes(action)&&current.pickup_worker_id===user.id;
   if(!delivery&&!pickup)return res.status(403).json({error:'Solo puedes actualizar las entregas o recogidas que te asignaron en esta empresa.'});
  }
-   if(action==='acknowledge_worker_acceptance'){
+   if(action==='accept_assignment'){
+  if(canManage||current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo el trabajador asignado puede aceptar esta tarea.'});
+  if(!['confirmed','washer_assigned','preparing'].includes(current.status))return res.status(409).json({error:'Esta tarea ya no está disponible para aceptación.'});
+  const [prior]=await sql`select id from rental_order_events where rental_order_id=${id} and rental_business_id=${businessId} and actor_id=${user.id} and event_type='worker_accept_assignment' limit 1`;
+  if(prior)return res.status(200).json({order:current,alreadyAccepted:true,message:'Ya habías aceptado esta tarea.'});
+  await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+   values(${business.organization_id},${businessId},${id},${user.id},'worker_accept_assignment',${current.status},${current.status},${sql.json({worker_id:user.id,source:'assigned_worker_confirmation'})})`;
+  return res.status(200).json({order:current,accepted:true,message:'Tarea aceptada. Ya puedes iniciar la entrega.'});
+ }
+ if(action==='acknowledge_worker_acceptance'){
    if(!canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede confirmar la aceptación.'});
    if(current.status!=='confirmed')return res.status(409).json({error:'El trabajador todavía no ha aceptado este pedido.'});
    const [order]=await sql`update rental_orders set manager_acknowledged_at=coalesce(manager_acknowledged_at,now()),updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
