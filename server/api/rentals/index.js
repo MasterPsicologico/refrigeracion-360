@@ -275,10 +275,19 @@ if(action==='adjust_hours'){
    where u.id=${workerId} and u.active=true
     and bm.rental_business_id=${businessId} and bm.active=true and bm.role in ('worker','admin')`;
   if(!worker)return res.status(400).json({error:'El trabajador debe estar vinculado a esta empresa antes de recibir pedidos.'});
-  const next=pickup?'pickup_worker_assigned':current.status;
-  const [updated]=pickup
-   ?await sql`update rental_orders set pickup_worker_id=${workerId},status=${next},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`
-   :await sql`update rental_orders set delivery_worker_id=${workerId},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+  if(!pickup){
+   const [busyWorker]=await sql`select exists(select 1 from rental_orders active where active.rental_business_id=${businessId}
+    and active.id<>${id} and (active.delivery_worker_id=${workerId} or active.pickup_worker_id=${workerId})
+    and active.status in ('worker_en_route','worker_arrived','pickup_en_route','pickup_arrived')) as busy`;
+   if(busyWorker?.busy)return res.status(409).json({error:'Este trabajador está atendiendo otro servicio en este momento. Elige uno disponible o deja la asignación pendiente.'});
+  }
+  const next=pickup?'pickup_worker_assigned':(current.status==='confirmed'&&current.machine_id?'washer_assigned':current.status);
+  const [updated]=await sql`update rental_orders set
+   delivery_worker_id=case when ${pickup} then delivery_worker_id else ${workerId} end,
+   pickup_worker_id=case when ${pickup} then ${workerId} else pickup_worker_id end,
+   status=${next},worker_assignment_status=case when ${pickup} then worker_assignment_status else 'assigned' end,
+   worker_assignment_pending_at=case when ${pickup} then worker_assignment_pending_at else null end,updated_at=now()
+   where id=${id} and rental_business_id=${businessId} returning *`;
   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
    values(${business.organization_id},${businessId},${id},${user.id},${action},${current.status},${next},${sql.json({worker_id:workerId})})`;
   return res.status(200).json({order:updated});
