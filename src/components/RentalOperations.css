@@ -925,3 +925,6 @@
  .rental-worker-task-status{max-width:100%;margin-left:54px}
  .rental-worker-task-actions{grid-template-columns:1fr}
 }
+
+.rental-worker-task-primary{display:flex;align-items:center;justify-content:center;min-height:47px;padding:11px 14px;border:0;border-radius:12px;background:linear-gradient(135deg,#087d78,#0ca99a);color:#fff;font:850 13px Manrope,system-ui;box-shadow:0 7px 16px #07877d24;cursor:pointer}
+.rental-worker-task-primary:disabled{background:#e8eff0;color:#718388;box-shadow:none;cursor:not-allowed}
