@@ -1084,3 +1084,47 @@
 .rental-worker-timeline-step>small{max-width:82px;color:#9aa8ac;font-size:8px;font-weight:600;line-height:1.25}
 .rental-worker-timeline-step.done>small{color:#668b87}
 @media(max-width:560px){.rental-worker-timeline-shell{padding:11px 9px 8px}.rental-worker-timeline-step{flex-basis:82px;min-width:82px}.rental-worker-timeline-step .rental-worker-timeline-connector{width:42px}.rental-worker-timeline-step>small{font-size:8px}}
+
+
+/* Inventario: panel de pantalla completa, sin esquinas redondeadas */
+.rental-dashboard-panel-backdrop:has(.rental-inventory){
+  padding:0!important;
+  place-items:stretch!important;
+}
+.rental-dashboard-panel-backdrop:has(.rental-inventory)>.rental-dashboard-panel{
+  width:100vw!important;
+  max-width:none!important;
+  height:100dvh!important;
+  max-height:100dvh!important;
+  min-height:100dvh!important;
+  margin:0!important;
+  padding: max(18px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.rental-dashboard-panel-backdrop:has(.rental-inventory)>.rental-dashboard-panel>.rental-dashboard-panel-content{
+  min-height:calc(100dvh - 100px);
+  align-content:start;
+}
+.rental-dashboard-panel-backdrop:has(.rental-inventory) .rental-inventory{
+  width:100%;
+  min-height:calc(100dvh - 120px);
+  box-sizing:border-box;
+  margin:0!important;
+  border-radius:0!important;
+}
+@media(max-width:700px){
+  .rental-dashboard-panel-backdrop:has(.rental-inventory)>.rental-dashboard-panel{
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))!important;
+  }
+  .rental-dashboard-panel-backdrop:has(.rental-inventory)>.rental-dashboard-panel>.rental-dashboard-panel-content{
+    min-height:calc(100dvh - 84px);
+  }
+  .rental-dashboard-panel-backdrop:has(.rental-inventory) .rental-inventory{
+    min-height:calc(100dvh - 100px);
+    padding:14px!important;
+  }
+}
