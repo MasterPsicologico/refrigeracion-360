@@ -105,7 +105,8 @@ export default function RentalOperations({user,openNewOrderOnMount=false}){
    <div className="rental-worker-tasks-heading"><div><span>MI JORNADA · ALQUILERES</span><h2>Servicios que debes atender</h2><p>Las tareas aparecen aquí cuando aceptas una asignación. La ubicación abre la ruta en el mapa del teléfono.</p></div><b>{workerTasks.length} {workerTasks.length===1?'tarea activa':'tareas activas'}</b></div>
    {workerTasks.length? <div className="rental-worker-task-list">{workerTasks.map(({order,kind})=>{
     const isPickup=kind==='pickup';
-    const mapDestination=[order.address,order.city].filter(Boolean).join(', ');
+    const hasGps=order.latitude!==null&&order.latitude!==undefined&&order.longitude!==null&&order.longitude!==undefined&&Number.isFinite(Number(order.latitude))&&Number.isFinite(Number(order.longitude));
+    const mapDestination=hasGps?String(order.latitude)+','+String(order.longitude):[order.address,order.city].filter(Boolean).join(', ');
     const mapUrl=mapDestination?'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(mapDestination)+'&travelmode=driving':'';
     const taskTitle=isPickup?'Recoger lavadora':'Entregar lavadora';
     const step=isPickup?(order.status==='pickup_worker_assigned'?'Inicia el recorrido hacia el cliente':order.status==='pickup_en_route'?'Vas en camino · registra tu llegada':'Ya llegaste · confirma la recogida'):(order.status==='confirmed'&&!order.machine_id?'Esperando que asignen una lavadora':order.status==='worker_en_route'?'Vas en camino · registra tu llegada':order.status==='worker_arrived'?'Ya llegaste · confirma la entrega':order.status==='washer_assigned'?'Prepara la lavadora asignada':'Lavadora lista para salir');
