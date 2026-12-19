@@ -1058,3 +1058,8 @@
 .rental-worker-pickup-cancel{background:#edf3f4;color:#536b70}.rental-worker-pickup-accept{background:#078e83;color:#fff}
 @media(prefers-reduced-motion:reduce){.rental-worker-task.is-pickup-overdue{animation:none}}
 @media(max-width:560px){.rental-worker-task-action-row{grid-template-columns:minmax(0,4fr) minmax(52px,1fr)}.rental-worker-task-times{font-size:10px}.rental-worker-timeline>span{flex-basis:58px}}
+
+.rental-worker-task-actions{display:block!important;width:100%}
+.rental-worker-task-action-row>a,.rental-worker-task-action-row>button{min-width:0}
+.rental-worker-task-secondary{align-items:center}
+.rental-worker-task-secondary button{min-height:30px}
