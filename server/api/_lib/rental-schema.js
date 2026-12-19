@@ -279,7 +279,7 @@ export async function ensureRentalSchema(){
       else 'Pago recibido' end;
      summary:=case k
       when 'order_created' then 'Se registró el alquiler de '||r.customer_name||'.'
-      when 'worker_accepted' then 'Tu pedido de alquiler fue aceptado.'||case when r.estimated_delivery_at is not null then ' Tiempo estimado de entrega, calculado con entregas recientes en tu ciudad: '||to_char(r.estimated_delivery_at at time zone 'America/Bogota','HH24:MI')||'.' else ' Estamos coordinando la entrega y te confirmaremos el horario en cuanto el equipo esté asignado.' end
+      when 'worker_accepted' then 'Tu pedido de alquiler fue aceptado. Estamos coordinando la entrega y te confirmaremos el horario en cuanto el equipo esté asignado.'
       when 'worker_assigned' then 'Se asignó un trabajador para entregar la lavadora a '||r.customer_name||'.'
       when 'worker_assignment_pending' then 'El pedido de '||r.customer_name||' fue aceptado y quedó pendiente de asignación; se asignará automáticamente cuando un trabajador quede disponible.'
       when 'pickup_worker_assigned' then 'Se asignó un trabajador para recoger la lavadora de '||r.customer_name||'.'
