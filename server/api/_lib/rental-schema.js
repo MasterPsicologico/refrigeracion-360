@@ -241,8 +241,10 @@ export async function ensureRentalSchema(){
      return '{}'::jsonb;
     end;
    $safe$`;
+   await tx`drop trigger if exists r360_rental_event_notices on rental_order_events`;
+   await tx`drop function if exists r360_queue_rental_event_notices()`;
    await tx`create or replace function r360_queue_rental_event_notices() returns trigger language plpgsql as $r360$
-    declare r record; k text; headline text; summary text;
+    declare r record; k text; headline text; summary_text text;
     begin
      k:=case new.event_type
       when 'worker_auto_assigned' then 'order_created'
@@ -286,7 +288,7 @@ export async function ensureRentalSchema(){
       when 'pickup_reminder_due' then 'Llegó la hora de recogida'
       when 'pickup_reminder_overdue_15m' then 'Recogida pendiente · aviso cada 15 minutos'
       else 'Pago recibido' end;
-     summary:=case k
+     summary_text:=case k
       when 'order_created' then 'Se registró el alquiler de '||r.customer_name||'.'
       when 'worker_accepted' then 'Tu pedido de alquiler fue aceptado.'||case when r.estimated_delivery_at is not null then ' Tiempo estimado de entrega, calculado con entregas recientes en tu ciudad: '||to_char(r.estimated_delivery_at at time zone 'America/Bogota','HH24:MI')||'.' else ' Estamos coordinando la entrega y te confirmaremos el horario en cuanto el equipo esté asignado.' end
       when 'worker_assigned' then 'Se asignó un trabajador para entregar la lavadora a '||r.customer_name||'.'
@@ -306,23 +308,22 @@ export async function ensureRentalSchema(){
       when 'pickup_reminder_overdue_15m' then 'La recogida de la lavadora de '||r.customer_name||' sigue pendiente. Confirma la recogida para detener estos avisos.'
       else 'Se registró un pago para el alquiler de '||r.customer_name||'.' end;
      insert into rental_notification_outbox(organization_id,rental_business_id,rental_order_id,event_id,recipient_user_id,recipient_phone,channel,event_key,payload)
-     select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,u.id,u.whatsapp_phone_e164,'push',new.id::text||':push:'||u.id::text,jsonb_build_object('title',headline,'body',summary,'url','/','event_key',k,'customer_name',r.customer_name,'status',r.status,'business_name',r.business_name)
+     select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,u.id,u.whatsapp_phone_e164,'push',new.id::text||':push:'||u.id::text,jsonb_build_object('title',headline,'body',summary_text,'url','/','event_key',k,'customer_name',r.customer_name,'status',r.status,'business_name',r.business_name)
      from users u left join rental_business_members bm on bm.user_id=u.id and bm.rental_business_id=new.rental_business_id and bm.active=true left join rental_notification_preferences pref on pref.user_id=u.id and pref.rental_business_id=new.rental_business_id
      where u.organization_id=new.organization_id and u.active=true and (u.id in (r.delivery_worker_id,r.pickup_worker_id) or u.role='owner' or bm.role='admin') and coalesce(r360_safe_jsonb(pref.preferences::text)->>'push','true')<>'false' and coalesce(r360_safe_jsonb(pref.preferences::text)->'events'->>k,'true')<>'false' on conflict do nothing;
      insert into rental_notification_outbox(organization_id,rental_business_id,rental_order_id,event_id,recipient_user_id,recipient_phone,channel,event_key,payload)
-     select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,u.id,u.whatsapp_phone_e164,'whatsapp',new.id::text||':whatsapp:'||u.id::text,jsonb_build_object('kind','rental_update','event_key',k,'title',headline,'body',summary,'customer_name',r.customer_name,'status',r.status,'business_name',r.business_name)
+     select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,u.id,u.whatsapp_phone_e164,'whatsapp',new.id::text||':whatsapp:'||u.id::text,jsonb_build_object('kind','rental_update','event_key',k,'title',headline,'body',summary_text,'customer_name',r.customer_name,'status',r.status,'business_name',r.business_name)
      from users u left join rental_business_members bm on bm.user_id=u.id and bm.rental_business_id=new.rental_business_id and bm.active=true left join rental_notification_preferences pref on pref.user_id=u.id and pref.rental_business_id=new.rental_business_id
      where u.organization_id=new.organization_id and u.active=true and u.whatsapp_notifications_enabled=true and coalesce(u.whatsapp_phone_e164,'')<>'' and (u.id in (r.delivery_worker_id,r.pickup_worker_id) or u.role='owner' or bm.role='admin') and coalesce(r360_safe_jsonb(pref.preferences::text)->>'whatsapp','false')='true' and coalesce(r360_safe_jsonb(pref.preferences::text)->'events'->>k,'true')<>'false' on conflict do nothing;
      if r.customer_id is not null then
       insert into rental_notification_outbox(organization_id,rental_business_id,rental_order_id,event_id,recipient_user_id,recipient_phone,channel,event_key,payload)
-      select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,null,c.phone,'whatsapp',new.id::text||':customer:whatsapp',jsonb_build_object('kind','rental_update','event_key',k,'title',headline,'body',summary,'customer_name',r.customer_name,'status',r.status,'business_name',r.business_name)
+      select new.organization_id,new.rental_business_id,new.rental_order_id,new.id,null,c.phone,'whatsapp',new.id::text||':customer:whatsapp',jsonb_build_object('kind','rental_update','event_key',k,'title',headline,'body',summary_text,'customer_name',r.customer_name,'status',r.status,'business_name',r.business_name)
       from rental_customers c where c.id=r.customer_id and c.whatsapp_opt_in=true and coalesce(c.phone,'')<>'' on conflict do nothing;
      end if;
      perform pg_notify('r360_events',json_build_object('organization_id',new.organization_id,'table','rental_notification_outbox','operation','INSERT')::text);
      return new;
     end;
    $r360$`;
-   await tx`drop trigger if exists r360_rental_event_notices on rental_order_events`;
    await tx`create trigger r360_rental_event_notices after insert on rental_order_events for each row execute function r360_queue_rental_event_notices()`;
 
 
