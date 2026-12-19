@@ -458,7 +458,7 @@ export default async function(req,res){
   try{
    await ensureSchema();await ensureRentalSchema();
    const action=String(req.body?.action||'');
-   if(req.method==='PATCH'&&req.body?.id&&['deliver','schedule_pickup','claim_pickup','reschedule_pickup','adjust_delivered_at','adjust_hours','collect','cancel','release'].includes(action))await syncRentalPickupReminders(String(req.body.id));
+   if(req.method==='PATCH'&&req.body?.id&&['deliver','schedule_pickup','claim_pickup','reschedule_pickup','adjust_delivered_at','adjust_hours','dispatch_pickup','collect','cancel','release'].includes(action))await syncRentalPickupReminders(String(req.body.id));
    await dispatchRentalNotificationOutbox(db(),{limit:40});
   }catch(error){console.error('rental notification dispatch:',error)}
  }
