@@ -1084,3 +1084,5 @@
 .rental-worker-timeline-step>small{max-width:82px;color:#9aa8ac;font-size:8px;font-weight:600;line-height:1.25}
 .rental-worker-timeline-step.done>small{color:#668b87}
 @media(max-width:560px){.rental-worker-timeline-shell{padding:11px 9px 8px}.rental-worker-timeline-step{flex-basis:82px;min-width:82px}.rental-worker-timeline-step .rental-worker-timeline-connector{width:42px}.rental-worker-timeline-step>small{font-size:8px}}
+
+/* Vercel preview trigger: worker visual rental timeline test branch. */
