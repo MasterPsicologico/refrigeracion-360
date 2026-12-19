@@ -423,8 +423,10 @@ if(action==='adjust_hours'){
    await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},${action},${from},${to},${tx.json({hours:locked.hours})})`;
   }
+  if(action==='dispatch_pickup'&&![10,15,20,30,45,60].includes(Number(body.eta_minutes)))throw Object.assign(new Error('Selecciona un tiempo estimado de llegada válido.'),{status:400});
+  const eventDetails=action==='dispatch_pickup'?{eta_minutes:Number(body.eta_minutes),eta_at:new Date(Date.now()+Number(body.eta_minutes)*60000).toISOString(),customer_message:'Hemos salido para recoger tu lavadora. Calculamos llegar en aproximadamente '+Number(body.eta_minutes)+' minutos.'}:action==='collect'&&locked.duration_mode==='open_ended'?{duration_mode:'open_ended',delivered_at:locked.delivered_at,collected_at:order.collected_at,billed_hours:order.hours,hourly_rate:hourlyRate,final_amount:order.amount,calculation:'ceil(real_elapsed_hours), minimum_hours enforced'}:{};
   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-   values(${business.organization_id},${businessId},${id},${user.id},${action},${locked.status},${next},${tx.json(action==='collect'&&locked.duration_mode==='open_ended'?{duration_mode:'open_ended',delivered_at:locked.delivered_at,collected_at:order.collected_at,billed_hours:order.hours,hourly_rate:hourlyRate,final_amount:order.amount,calculation:'ceil(real_elapsed_hours), minimum_hours enforced'}:{})})`;
+   values(${business.organization_id},${businessId},${id},${user.id},${action},${locked.status},${next},${tx.json(eventDetails)})`;
   if(['deliver','collect'].includes(action)){
    const [membership]=await tx`select id,delivery_available from rental_business_members where rental_business_id=${businessId} and user_id=${user.id} and active=true and role='worker' for update`;
    if(membership?.delivery_available){
