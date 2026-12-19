@@ -289,7 +289,7 @@ export async function ensureRentalSchema(){
       when 'worker_en_route' then 'La lavadora va en camino a '||r.customer_name||'.'
       when 'worker_arrived' then 'El trabajador llegó al domicilio de '||r.customer_name||'.'
       when 'delivered' then 'La lavadora fue entregada a '||r.customer_name||'.'
-      when 'pickup_en_route' then 'El trabajador va a recoger la lavadora de '||r.customer_name||'.'
+      when 'pickup_en_route' then 'El trabajador va a recoger la lavadora de '||r.customer_name||'.'||case when coalesce((new.details->>'eta_minutes')::int,0)>0 then ' Tiempo estimado de llegada: '||new.details->>'eta_minutes'||' minutos.' else '' end
       when 'pickup_arrived' then 'El trabajador llegó para recoger la lavadora de '||r.customer_name||'.'
       when 'collected' then 'La lavadora de '||r.customer_name||' ya fue recogida.'
       when 'pickup_reminder_15m' then 'Faltan 15 minutos para recoger la lavadora de '||r.customer_name||'.'
