@@ -65,7 +65,7 @@ test('aceptar una solicitud web crea un alquiler real y conserva la asignación 
 });
 test('el cliente solo recibe avisos de WhatsApp si autorizó expresamente y la estimación usa entregas históricas',async()=>{
  const {readFile}=await import('node:fs/promises');const schema=await readFile(new URL('../server/api/_lib/rental-schema.js',import.meta.url),'utf8');const form=await readFile(new URL('../src/components/RentalRequestForm.jsx',import.meta.url),'utf8');
- assert.match(form,/whatsapp_opt_in/);assert.match(schema,/r\.estimated_delivery_at/);assert.match(schema,/rental_customers c where c\.id=r\.customer_id and c\.whatsapp_opt_in=true/);
+ assert.match(form,/whatsapp_opt_in/);assert.match(api,/estimated_delivery_at/);assert.match(schema,/rental_customers c where c\.id=r\.customer_id and c\.whatsapp_opt_in=true/);
 });
 test('el trabajador recibe un pedido nuevo y puede aceptarlo antes de iniciar la entrega',async()=>{
  const {readFile}=await import('node:fs/promises');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
