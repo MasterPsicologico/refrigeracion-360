@@ -980,3 +980,47 @@
  .rental-worker-tasks-heading{gap:8px}
  .rental-worker-calendar-wrap{padding:9px}
 }
+
+/* Centro de operaciones del trabajador */
+.rental-worker-bottom-nav{position:sticky;bottom:8px;z-index:30;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:min(100%,680px);margin:14px auto calc(12px + env(safe-area-inset-bottom));padding:8px;border:1px solid #dce8e9;border-radius:18px;background:rgba(255,255,255,.97);box-shadow:0 10px 30px #123c451c;backdrop-filter:blur(14px)}
+.rental-worker-bottom-nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:56px;padding:7px 3px;border:0;border-radius:12px;background:transparent;color:#62747b;font:750 11px Manrope,system-ui;cursor:pointer}
+.rental-worker-bottom-nav button.active{background:#e8f6f3;color:#087f78}
+.rental-worker-bottom-nav button i{position:absolute;top:2px;right:calc(50% - 24px);min-width:16px;height:16px;padding:1px 4px;border-radius:20px;background:#e8a12a;color:#fff;font-size:9px;font-style:normal;line-height:14px}
+.rental-worker-incident-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 10px;border:1px solid #f0d8c7;border-radius:10px;background:#fff8f2;color:#a65b22;font-size:11px;font-weight:800}
+.rental-worker-panel{width:min(760px,100%);height:min(100%,100dvh);overflow:auto}
+.rental-worker-panel .rental-dashboard-panel-content{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.rental-worker-panel-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.rental-worker-panel-metrics article{display:grid;gap:5px;padding:15px;border:1px solid #dce9e9;border-radius:14px;background:linear-gradient(145deg,#f8fcfc,#fff)}
+.rental-worker-panel-metrics article>b{font-size:23px;font-weight:900;color:#087f78}
+.rental-worker-panel-metrics article>span,.rental-worker-panel-metrics article>small{font-size:11px;color:#71848a}
+.rental-worker-services-panel>h3{margin:19px 0 9px;color:#24454c;font:850 15px Manrope,system-ui}
+.rental-worker-service-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;padding:13px;border:1px solid #dce8eb;border-left:4px solid #d99a27;border-radius:13px;background:#fff}
+.rental-worker-service-row.completed{border-left-color:#159b69;background:#f8fcf9}
+.rental-worker-service-row>div{display:grid;gap:4px;min-width:0}
+.rental-worker-service-row>div>b{font-size:13px;color:#23454c}
+.rental-worker-service-row>div>small{overflow-wrap:anywhere;color:#71848a;font-size:11px}
+.rental-worker-service-row>button{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;padding:8px 10px;border:1px solid #d7e8e7;border-radius:9px;background:#eff8f6;color:#087f78;font-size:11px;font-weight:800}
+.rental-worker-panel-muted{padding:12px;border-radius:11px;background:#f5f9fa;color:#708188;font-size:12px;line-height:1.55}
+.rental-worker-profile{display:flex;align-items:center;gap:13px;margin-bottom:16px;padding:17px;border:1px solid #dce9e9;border-radius:15px;background:#f5fbfa}
+.rental-worker-profile>span{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#dff3ef;color:#087f78}
+.rental-worker-profile>div{display:grid;gap:4px}
+.rental-worker-profile>div>b{color:#21444b;font-size:16px}
+.rental-worker-profile>div>small{color:#75868b;font-size:12px}
+.rental-worker-account-row{display:flex;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid #e7eeee;font-size:12px}
+.rental-worker-account-row>span{color:#73858a}
+.rental-worker-account-row>b{text-align:right;color:#294950}
+.rental-worker-incident-form{width:min(520px,100%);padding:20px;border:1px solid #dce8e9;border-radius:18px;background:#fff;box-shadow:0 20px 60px #092f3833}
+.rental-worker-incident-form>p{margin:0;color:#71848a;font-size:12px;line-height:1.5}
+.rental-worker-incident-form select{width:100%;min-height:42px;padding:10px;border:1px solid #dce6e8;border-radius:10px;background:#fff;font:inherit}
+.rental-worker-incident-form textarea{min-height:110px}
+.rental-worker-incident-form header{display:flex;align-items:flex-start;justify-content:space-between}
+.rental-worker-incident-form header span{font-size:9px;font-weight:900;letter-spacing:1px;color:#087f78}
+.rental-worker-incident-form header h2{margin:5px 0;font-size:22px}
+.rental-worker-incident-form header button{border:0;background:transparent;color:#61757b}
+@media(max-width:560px){
+ .rental-worker-bottom-nav{width:calc(100% - 12px);margin-top:12px;border-radius:15px}
+ .rental-worker-panel{border-radius:0!important}
+ .rental-worker-service-row{align-items:flex-start;flex-direction:column}
+ .rental-worker-service-row>button{width:100%;justify-content:center}
+ .rental-worker-panel-metrics article>b{font-size:19px}
+}
