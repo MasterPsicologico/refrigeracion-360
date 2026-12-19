@@ -1063,3 +1063,24 @@
 .rental-worker-task-action-row>a,.rental-worker-task-action-row>button{min-width:0}
 .rental-worker-task-secondary{align-items:center}
 .rental-worker-task-secondary button{min-height:30px}
+
+
+/* Historial visual ilustrado: etapas legibles en una pista horizontal */
+.rental-worker-timeline-shell{min-width:0;margin:3px 0 8px;padding:13px 12px 11px;border:1px solid #e1ecee;border-radius:16px;background:linear-gradient(145deg,#f8fcfc 0%,#f1f8f8 100%)}
+.rental-worker-timeline-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 12px}
+.rental-worker-timeline-heading b{color:#244c51;font-size:12px;font-weight:850}
+.rental-worker-timeline-heading span{padding:4px 8px;border-radius:20px;background:#e0f4ef;color:#098779;font-size:9px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
+.rental-worker-timeline{display:flex;align-items:stretch;gap:0;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 1px 9px;margin:0;scrollbar-width:thin;scrollbar-color:#b8d8d3 transparent;scroll-snap-type:x mandatory}
+.rental-worker-timeline-step{position:relative;display:flex;flex:0 0 88px;min-width:88px;flex-direction:column;align-items:center;gap:5px;color:#aab8bb;text-align:center;scroll-snap-align:center}
+.rental-worker-timeline-step .rental-worker-timeline-connector{position:absolute;z-index:0;top:19px;left:calc(50% + 20px);width:48px;height:3px;border-radius:4px;background:#dce6e7}
+.rental-worker-timeline-step:last-child .rental-worker-timeline-connector{display:none}
+.rental-worker-timeline-step.done .rental-worker-timeline-connector{background:linear-gradient(90deg,#18ad98,#a6ddd3)}
+.rental-worker-timeline-step>i{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;border:1px solid #d9e3e5;border-radius:14px;background:#edf1f2;color:#a6b2b5;font-style:normal;box-shadow:0 2px 5px #173e4610}
+.rental-worker-timeline-step.done>i{border-color:#a8e2d6;background:linear-gradient(145deg,#d9f7ef,#bdece0);color:#078b7e}
+.rental-worker-timeline-step.current>i{border:2px solid #079889;background:linear-gradient(145deg,#0ca99a,#087e78);color:#fff;box-shadow:0 0 0 4px #d9f4ef,0 5px 12px #078b7e30}
+.rental-worker-timeline-step>b{color:#718287;font-size:10px;font-weight:850;line-height:1.2}
+.rental-worker-timeline-step.done>b{color:#087e73}
+.rental-worker-timeline-step.current>b{color:#075e59}
+.rental-worker-timeline-step>small{max-width:82px;color:#9aa8ac;font-size:8px;font-weight:600;line-height:1.25}
+.rental-worker-timeline-step.done>small{color:#668b87}
+@media(max-width:560px){.rental-worker-timeline-shell{padding:11px 9px 8px}.rental-worker-timeline-step{flex-basis:82px;min-width:82px}.rental-worker-timeline-step .rental-worker-timeline-connector{width:42px}.rental-worker-timeline-step>small{font-size:8px}}
