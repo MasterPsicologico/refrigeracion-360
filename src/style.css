@@ -1387,3 +1387,8 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 /* Consola global: en móvil aparece inmediatamente después de solicitudes web */
 .service-orders-mobile-placement{display:none}
 @media(max-width:650px){.service-orders-mobile-placement{display:block;margin-top:12px}.service-orders-mobile-placement .service-orders-console{margin:0}.service-orders-mobile-placement .service-orders-console>.panelhead{align-items:flex-start}}
+
+/* Órdenes globales: una sola instancia visible según el tamaño de pantalla */
+.service-orders-desktop-placement{display:block;min-width:0}
+.service-orders-mobile-placement{display:none}
+@media(max-width:650px){.service-orders-desktop-placement{display:none!important}.service-orders-mobile-placement{display:block!important;width:100%;min-width:0;margin:14px 0 0}.service-orders-mobile-placement .service-orders-console{width:100%;max-width:100%;margin:0;box-sizing:border-box}.service-orders-mobile-placement .service-orders-console>.panelhead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}.service-orders-mobile-placement .service-orders-console>.panelhead>div{min-width:0;flex:1 1 100%}.service-orders-mobile-placement .service-orders-console>.panelhead>.primary{align-self:flex-start}}
