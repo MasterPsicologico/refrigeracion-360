@@ -1024,3 +1024,37 @@
  .rental-worker-service-row>button{width:100%;justify-content:center}
  .rental-worker-panel-metrics article>b{font-size:19px}
 }
+
+/* Tarjeta operativa de alquiler y recogida */
+.rental-worker-task-times{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0 12px;padding:10px 12px;border-radius:12px;background:#f3f8f8;color:#62777c;font-size:11px}
+.rental-worker-task-times span{display:flex;align-items:center;gap:5px}.rental-worker-task-times svg{color:#0b9188;flex:none}.rental-worker-task-times b{color:#23464c}
+.rental-worker-timeline{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:12px 5px 14px;margin:4px 0 10px;scrollbar-width:thin;scroll-snap-type:x proximity}
+.rental-worker-timeline>span{position:relative;display:flex;flex:1 0 64px;flex-direction:column;align-items:center;gap:6px;color:#aab6ba;scroll-snap-align:center}
+.rental-worker-timeline>span:not(:last-child):after{position:absolute;top:12px;left:calc(50% + 13px);width:calc(100% - 26px);height:2px;background:#dce4e6;content:""}
+.rental-worker-timeline>span.done{color:#078c7e}.rental-worker-timeline>span.done:after{background:#1ab69c}
+.rental-worker-timeline i{z-index:1;display:grid;place-items:center;width:25px;height:25px;border:1px solid currentColor;border-radius:50%;background:#eef1f2;font-size:11px;font-style:normal;font-weight:900}
+.rental-worker-timeline .done i{background:#d8f5ed;color:#078c7e}
+.rental-worker-timeline small{white-space:nowrap;font-size:10px;font-weight:750}
+.rental-worker-task-action-row{display:grid;grid-template-columns:minmax(0,4fr) minmax(54px,1fr);gap:8px;width:100%}
+.rental-worker-pickup-primary,.rental-worker-gps-compact{display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;border:0;border-radius:12px;font-size:12px;font-weight:850;text-decoration:none}
+.rental-worker-pickup-primary{background:linear-gradient(120deg,#087f78,#0ba795);color:#fff}
+.rental-worker-gps-compact{background:#e4f2f0;color:#087f78}.rental-worker-gps-compact span{font-size:11px}.rental-worker-gps-compact.is-disabled{opacity:.45}
+.rental-worker-task-secondary{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}
+.rental-worker-task-secondary button{display:inline-flex;align-items:center;gap:4px;padding:6px 8px;border:0;border-radius:8px;background:#f0f5f5;color:#526d72;font-size:10px;font-weight:750}
+.rental-worker-task-secondary .rental-worker-incident-link{background:#fff7f1;color:#a65b22}
+.rental-worker-task.is-pickup-overdue{border-color:#e45c5c!important;background:linear-gradient(145deg,#fff3f2,#fff)!important;box-shadow:0 0 0 1px #e45c5c44,0 8px 24px #d94b4b20;animation:rental-pickup-overdue-pulse 15s ease-in-out infinite}
+.rental-worker-task.is-pickup-overdue .rental-worker-task-status{background:#ffe1df!important;color:#bd3030!important}
+.rental-worker-task.is-pickup-overdue:before{content:"RECOGIDA VENCIDA · ATENCIÓN";display:block;margin:-2px 0 10px;color:#bc3434;font-size:10px;font-weight:950;letter-spacing:.7px}
+@keyframes rental-pickup-overdue-pulse{0%,94%,100%{box-shadow:0 0 0 1px #e45c5c44,0 8px 24px #d94b4b20}97%{box-shadow:0 0 0 4px #e45c5c33,0 8px 30px #d94b4b36}}
+.rental-worker-pickup-confirm-backdrop{z-index:1000;display:grid;place-items:center;padding:18px;background:#102b32a8}
+.rental-worker-pickup-confirm{width:min(460px,100%);padding:22px;border:1px solid #dbe8e8;border-radius:20px;background:#fff;box-shadow:0 24px 80px #092e3a44}
+.rental-worker-pickup-confirm-kicker{color:#078b80;font-size:10px;font-weight:950;letter-spacing:1px}
+.rental-worker-pickup-confirm h2{margin:8px 0;color:#1e4148;font-size:21px;line-height:1.2}
+.rental-worker-pickup-confirm p{color:#6f8388;font-size:12px;line-height:1.6}
+.rental-worker-pickup-confirm label{display:block;margin:18px 0 7px;color:#36565d;font-size:12px;font-weight:800}
+.rental-worker-pickup-confirm select{width:100%;min-height:46px;padding:10px;border:1px solid #d7e5e6;border-radius:11px;background:#f8fbfb;color:#24484e;font:inherit}
+.rental-worker-pickup-confirm>div{display:grid;grid-template-columns:1fr 1.5fr;gap:9px;margin-top:18px}
+.rental-worker-pickup-confirm>div button{min-height:44px;border:0;border-radius:10px;font-size:12px;font-weight:850}
+.rental-worker-pickup-cancel{background:#edf3f4;color:#536b70}.rental-worker-pickup-accept{background:#078e83;color:#fff}
+@media(prefers-reduced-motion:reduce){.rental-worker-task.is-pickup-overdue{animation:none}}
+@media(max-width:560px){.rental-worker-task-action-row{grid-template-columns:minmax(0,4fr) minmax(52px,1fr)}.rental-worker-task-times{font-size:10px}.rental-worker-timeline>span{flex-basis:58px}}
