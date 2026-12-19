@@ -52,7 +52,7 @@ export default function RentalOperations({user,openNewOrderOnMount=false}){
   const pickupStatuses=['pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available'];
   const isPickup=order.pickup_worker_id===user.id&&pickupStatuses.includes(order.status);
   const isDelivery=order.delivery_worker_id===user.id&&deliveryStatuses.includes(order.status);
-  if(isPickup)return [{order,kind:'pickup',date:rentalOperationalDate(order)}];
+  if(isPickup)return [{order,kind:'pickup',date:localDateKey(['collected','inspected','available'].includes(order.status)?(order.collected_at||order.pickup_at||order.delivered_at||order.created_at):(order.pickup_at||order.delivered_at||order.created_at))}];
   if(isDelivery)return [{order,kind:'delivery',date:rentalOperationalDate(order)}];
   if(order.status==='collected'||order.status==='inspected'||order.status==='available'){
    if(order.delivery_worker_id===user.id)return [{order,kind:'delivery',date:rentalOperationalDate(order)}];
@@ -65,7 +65,7 @@ export default function RentalOperations({user,openNewOrderOnMount=false}){
  const calendarYear=calendarParts[0]||new Date().getFullYear(),calendarMonth=calendarParts[1]||new Date().getMonth()+1,calendarDay=calendarParts[2]||new Date().getDate();
  const calendarDays=useMemo(()=>{const count=new Date(calendarYear,calendarMonth,0).getDate();return Array.from({length:count},(_,i)=>new Date(calendarYear,calendarMonth-1,i+1))},[calendarYear,calendarMonth]);
  const calendarStripRef=useRef(null);
- useEffect(()=>{if(activePanel!=='orders')return;const frame=requestAnimationFrame(()=>{const selectedDay=calendarStripRef.current?.querySelector('.rental-calendar-day.is-selected');selectedDay?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})});return()=>cancelAnimationFrame(frame)},[activePanel,calendarDate,calendarDays]);
+ useEffect(()=>{if(activePanel!=='orders'&&user?.role!=='technician')return;const frame=requestAnimationFrame(()=>{const selectedDay=calendarStripRef.current?.querySelector('.rental-calendar-day.is-selected');selectedDay?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})});return()=>cancelAnimationFrame(frame)},[activePanel,calendarDate,calendarDays,user?.role]);
  const calendarYearOptions=useMemo(()=>{const years=new Set([new Date().getFullYear()-5,new Date().getFullYear()+5]);for(let y=new Date().getFullYear()-5;y<=new Date().getFullYear()+5;y++)years.add(y);data.orders.forEach(o=>{const key=rentalOperationalDate(o);if(key)years.add(Number(key.slice(0,4)))});return [...years].sort((a,b)=>a-b)},[data.orders]);
  const ordersForSelectedDate=useMemo(()=>filtered.filter(o=>rentalOperationalDate(o)===calendarDate),[filtered,calendarDate]);
  const dateCounts=useMemo(()=>{const counts={};filtered.forEach(o=>{const key=rentalOperationalDate(o);if(key)counts[key]=(counts[key]||0)+1});return counts},[filtered]);
