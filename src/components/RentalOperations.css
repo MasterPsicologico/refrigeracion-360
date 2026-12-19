@@ -928,3 +928,55 @@
 
 .rental-worker-task-primary{display:flex;align-items:center;justify-content:center;min-height:47px;padding:11px 14px;border:0;border-radius:12px;background:linear-gradient(135deg,#087d78,#0ca99a);color:#fff;font:850 13px Manrope,system-ui;box-shadow:0 7px 16px #07877d24;cursor:pointer}
 .rental-worker-task-primary:disabled{background:#e8eff0;color:#718388;box-shadow:none;cursor:not-allowed}
+
+/* Vista compacta del trabajador: prioridad a jornada y tareas */
+.rental-admin.rental-worker-view{display:flex;flex-direction:column;gap:13px}
+.rental-worker-view>.rental-admin-hero{order:6;width:100%;max-width:none;min-height:0;margin:10px 0 0;padding:14px 16px;border-radius:0!important;box-shadow:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center}
+.rental-worker-view>.rental-admin-hero .rental-admin-identity{gap:8px;min-width:0}
+.rental-worker-view>.rental-admin-hero .rental-admin-brandmark{width:38px;height:38px}
+.rental-worker-view>.rental-admin-hero .rental-admin-brandname{font-size:12px;letter-spacing:1px}
+.rental-worker-view>.rental-admin-hero .rental-admin-identity>i{height:34px}
+.rental-worker-view>.rental-admin-hero .rental-admin-icon{display:none}
+.rental-worker-view>.rental-admin-hero .rental-admin-business-copy{min-width:0}
+.rental-worker-view>.rental-admin-hero .rental-admin-business-copy>span{font-size:9px;letter-spacing:1.2px}
+.rental-worker-view>.rental-admin-hero .rental-admin-business-copy h2{margin:2px 0;font-size:clamp(17px,4vw,22px);line-height:1.15}
+.rental-worker-view>.rental-admin-hero .rental-admin-business-copy p{margin:3px 0 0;font-size:11px}
+.rental-worker-view>.rental-admin-hero .rental-admin-date,.rental-worker-view>.rental-admin-hero .rental-live-status{min-height:30px;padding:6px 9px;font-size:10px}
+.rental-worker-view>.rental-admin-hero .rental-business-tools{grid-column:1/-1;width:100%;margin:0}
+.rental-worker-view>.rental-admin-hero .rental-business-tools select{width:100%;min-height:38px;border-radius:0!important;padding:7px 11px;font-size:12px}
+.rental-worker-view>.rental-availability-bar{order:1;margin:0;width:100%;padding:14px 16px}
+.rental-worker-view>.rental-stats{order:2;margin:0;width:100%;gap:9px}
+.rental-worker-view>.rental-toolbar{order:3;margin:0;width:100%}
+.rental-worker-view>.rental-worker-tasks{order:4;margin:0;width:100%;padding:16px;border-radius:17px}
+.rental-worker-view>.rental-alert{order:0}
+.rental-worker-calendar-wrap{display:grid;gap:9px;margin:2px 0 4px;padding:12px;border:1px solid #dce9ed;border-radius:14px;background:#f7fbfc}
+.rental-worker-calendar-title{display:flex;align-items:center;gap:9px;min-width:0}
+.rental-worker-calendar-title>b{color:#244951;font-size:13px}
+.rental-worker-calendar-title>span{margin-left:auto;color:#71858b;font-size:11px;text-transform:capitalize}
+.rental-worker-calendar-title>button{padding:6px 10px;border:1px solid #cce5e2;border-radius:9px;background:#e8f6f3;color:#087e75;font-size:11px;font-weight:800}
+.rental-worker-calendar-strip{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:thin}
+.rental-worker-calendar-strip .rental-calendar-day{flex:0 0 59px;min-width:59px;scroll-snap-align:center;padding:8px 4px;border-radius:11px}
+.rental-worker-calendar-strip .rental-calendar-day b{font-size:17px}
+.rental-worker-calendar-strip .rental-calendar-day i{font-size:8px;white-space:nowrap}
+.rental-worker-task.state-delivery-pending{border-left-color:#e5a11b;background:linear-gradient(120deg,#fffdf7,#fff)}
+.rental-worker-task.state-rented{border-left-color:#1787c8;background:linear-gradient(120deg,#f4faff,#fff)}
+.rental-worker-task.state-pickup-pending{border-left-color:#d77a20;background:linear-gradient(120deg,#fff8f0,#fff)}
+.rental-worker-task.state-finished{border-left-color:#159b69;background:linear-gradient(120deg,#f2fbf6,#fff)}
+.rental-worker-task.state-rented .rental-worker-task-status{background:#e4f2ff;color:#176da8}
+.rental-worker-task.state-pickup-pending .rental-worker-task-status{background:#fff0df;color:#a95a13}
+.rental-worker-task.state-finished .rental-worker-task-status{background:#e2f6eb;color:#13784e}
+.rental-worker-task.state-finished .rental-worker-task-primary{display:none}
+.rental-worker-task-list{align-items:stretch}
+@media(max-width:520px){
+ .rental-admin.rental-worker-view{gap:11px}
+ .rental-worker-view>.rental-admin-hero{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 14px}
+ .rental-worker-view>.rental-admin-hero .rental-admin-date,.rental-worker-view>.rental-admin-hero .rental-live-status{display:inline-flex;width:max-content}
+ .rental-worker-view>.rental-admin-hero .rental-business-tools{grid-column:auto}
+ .rental-worker-view>.rental-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .rental-worker-view>.rental-stats article{min-width:0;padding:10px 8px}
+ .rental-worker-view>.rental-stats article small{font-size:9px;line-height:1.25}
+ .rental-worker-view>.rental-stats article b{font-size:18px}
+ .rental-worker-view>.rental-worker-tasks{padding:13px}
+ .rental-worker-tasks-heading{gap:8px}
+ .rental-worker-calendar-wrap{padding:9px}
+}
