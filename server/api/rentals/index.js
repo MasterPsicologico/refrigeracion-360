@@ -217,9 +217,20 @@ const rentalHandler=handler(async(req,res)=>{
  if(!canManage&&['dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta entrega puede registrar la salida, llegada y entrega.'});
  if(!canManage&&['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta recogida puede actualizarla.'});
  if(!canManage){
-  const delivery=['accept_assignment','reject_assignment','confirm','prepare','dispatch','arrive','deliver','mark_paid','acknowledge_pickup_reminder'].includes(action)&&current.delivery_worker_id===user.id;
-  const pickup=['dispatch_pickup','arrive_pickup','collect','mark_paid','acknowledge_pickup_reminder'].includes(action)&&current.pickup_worker_id===user.id;
+  const delivery=['accept_assignment','reject_assignment','confirm','prepare','dispatch','arrive','deliver','mark_paid','report_incident','acknowledge_pickup_reminder'].includes(action)&&current.delivery_worker_id===user.id;
+  const pickup=['dispatch_pickup','arrive_pickup','collect','mark_paid','report_incident','acknowledge_pickup_reminder'].includes(action)&&current.pickup_worker_id===user.id;
   if(!delivery&&!pickup)return res.status(403).json({error:'Solo puedes actualizar las entregas o recogidas que te asignaron en esta empresa.'});
+ }
+ if(action==='report_incident'){
+  if(!canManage&&current.delivery_worker_id!==user.id&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo el trabajador asignado puede reportar una incidencia de este alquiler.'});
+  if(['cancelled','available'].includes(current.status))return res.status(409).json({error:'No se pueden registrar incidencias en un expediente cerrado.'});
+  const types={customer_unavailable:'Cliente no disponible',wrong_address:'Dirección incorrecta',delivery_issue:'Problema con la entrega',pickup_issue:'Problema con la recogida',machine_damage:'Daño o falla de la lavadora',schedule_change:'Solicitud de cambio de horario',other:'Otra incidencia'};
+  const incidentType=cleanText(body.incident_type,40),description=cleanText(body.description,1200);
+  if(!Object.prototype.hasOwnProperty.call(types,incidentType))return res.status(400).json({error:'Selecciona un tipo de incidencia válido.'});
+  if(description.length<5)return res.status(400).json({error:'Describe brevemente lo ocurrido (mínimo 5 caracteres).'});
+  await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+   values(${business.organization_id},${businessId},${id},${user.id},'worker_incident',${current.status},${current.status},${sql.json({incident_type:incidentType,incident_label:types[incidentType],description,reported_by:user.id})})`;
+  return res.status(200).json({order:current,message:'Incidencia enviada a administración y guardada en el historial del alquiler.'});
  }
    if(action==='accept_assignment'){
   if(current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada puede aceptar esta tarea.'});
