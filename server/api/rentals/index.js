@@ -217,7 +217,7 @@ const rentalHandler=handler(async(req,res)=>{
  if(!canManage&&['dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta entrega puede registrar la salida, llegada y entrega.'});
  if(!canManage&&['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta recogida puede actualizarla.'});
  if(!canManage){
-  const delivery=['accept_assignment','reject_assignment','confirm','dispatch','arrive','deliver','acknowledge_pickup_reminder'].includes(action)&&current.delivery_worker_id===user.id;
+  const delivery=['accept_assignment','reject_assignment','confirm','prepare','dispatch','arrive','deliver','acknowledge_pickup_reminder'].includes(action)&&current.delivery_worker_id===user.id;
   const pickup=['dispatch_pickup','arrive_pickup','collect','acknowledge_pickup_reminder'].includes(action)&&current.pickup_worker_id===user.id;
   if(!delivery&&!pickup)return res.status(403).json({error:'Solo puedes actualizar las entregas o recogidas que te asignaron en esta empresa.'});
  }
