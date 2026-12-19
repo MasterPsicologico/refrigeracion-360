@@ -20,17 +20,17 @@ const rentalHandler=handler(async(req,res)=>{
    ?await sql`select m.*,(select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at desc),'[]'::json) from rental_machine_events e where e.machine_id=m.id and e.rental_business_id=m.rental_business_id) as history from rental_machines m where m.organization_id=${business.organization_id} and m.rental_business_id=${businessId} and m.archived_at is null order by m.asset_code`
    :await sql`select * from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null and id in (select machine_id from rental_orders where rental_business_id=${businessId} and (delivery_worker_id=${user.id} or pickup_worker_id=${user.id})) order by asset_code`;
   let orders=canManage
-   ?await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,
+   ?await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,p.latitude as latitude,p.longitude as longitude,
      (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
       from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
      from rental_orders r left join rental_machines m on m.id=r.machine_id
-     left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id
+     left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id left join rental_public_requests p on p.converted_order_id=r.id and p.rental_business_id=r.rental_business_id
      where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId} order by r.created_at desc limit 250 offset ${orderOffset}`
-   :await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,
+   :await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,p.latitude as latitude,p.longitude as longitude,
      (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
       from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
      from rental_orders r left join rental_machines m on m.id=r.machine_id
-     left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id
+     left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id left join rental_public_requests p on p.converted_order_id=r.id and p.rental_business_id=r.rental_business_id
      where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId}
       and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) order by r.created_at desc limit 250`;
   const reminderAcks=await sql`select rental_order_id,reminder_type from rental_order_reminder_acknowledgements where rental_business_id=${businessId} and user_id=${user.id}`;
