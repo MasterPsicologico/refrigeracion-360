@@ -1294,3 +1294,27 @@
  .rental-public-request-actions a,.rental-public-request-actions button{gap:4px!important;padding:6px 8px!important;font-size:9px!important}
  .rental-public-status{padding:5px 7px!important;font-size:9px!important}
 }
+
+/* Formulario rápido de creación de alquiler exclusivo de LavaExpress */
+.rental-quick-create{z-index:1200}
+.rental-quick-create-form{width:min(560px,calc(100vw - 28px));max-height:min(88vh,760px);overflow-y:auto;padding:clamp(18px,4vw,30px);gap:18px;border:1px solid #e5eeec;border-radius:22px;background:#fff;box-shadow:0 24px 80px #0b29251f}
+.rental-quick-create-form>header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:5px}
+.rental-quick-create-form>header span{font-size:9px;font-weight:850;letter-spacing:.15em;color:#078b80}
+.rental-quick-create-form>header h2{margin:5px 0;font-size:25px}
+.rental-quick-create-form>header p{margin:0;color:#71817f;font-size:12px}
+.rental-quick-create-form>label{display:grid;gap:8px;font-size:12px;font-weight:750;color:#344b48}
+.rental-quick-create-form>label input{width:100%;min-height:48px;padding:12px 14px;border:1px solid #dce7e4;border-radius:12px;background:#fbfdfc;color:#18302d;font:500 15px inherit;outline:none}
+.rental-quick-create-form>label input:focus{border-color:#0b9b8d;box-shadow:0 0 0 3px #0b9b8d18}
+.rental-address-search{position:relative}
+.rental-customer-suggestions{display:grid;gap:5px;padding:6px;border:1px solid #dce9e5;border-radius:12px;background:#fff;box-shadow:0 12px 30px #183b3214}
+.rental-customer-suggestions button{display:grid;gap:4px;padding:10px;border:0;border-radius:8px;background:#f7fbf9;text-align:left;cursor:pointer}
+.rental-customer-suggestions button b{font-size:12px;color:#183b35}
+.rental-customer-suggestions button span{font-size:10px;color:#71817f}
+.rental-customer-confirmed{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #cce9df;border-radius:12px;background:#f2faf6;color:#087f69;font-size:12px}
+.rental-customer-confirmed span{display:grid;gap:3px;flex:1}
+.rental-customer-confirmed small{color:#66817a}
+.rental-customer-confirmed button{border:0;background:transparent;color:#087f69;font-weight:750}
+.rental-quick-create-form>footer{display:grid;gap:12px;margin-top:4px}
+.rental-quick-create-form>footer small{color:#71817f;font-size:11px;line-height:1.5}
+.rental-quick-create-form>footer .rental-primary{min-height:48px}
+@media(max-width:600px){.rental-quick-create-form{width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:18px;border-radius:18px}.rental-quick-create-form>header h2{font-size:22px}}

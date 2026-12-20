@@ -24,8 +24,8 @@ export default handler(async(req,res)=>{
     (select coalesce(sum(o.amount),0)::numeric(14,2) from rental_orders o where o.rental_business_id=c.rental_business_id and o.customer_id=c.id and o.payment_status<>'refunded') as billed_total
    from rental_customers c
    where c.organization_id=${business.organization_id} and c.rental_business_id=${business.id}
-    and (${q}='' or c.full_name ilike '%'||${q}||'%' or c.phone ilike '%'||${q}||'%')
-   order by c.last_rental_at desc nulls last,c.full_name limit 500`;
+    and (${q}='' or c.full_name ilike '%'||${q}||'%' or c.phone ilike '%'||${q}||'%' or c.address ilike '%'||${q}||'%')
+   order by c.last_rental_at desc nulls last,c.full_name limit 30`;
   return res.status(200).json({customers});
  }
  if(req.method==='POST'){
