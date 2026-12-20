@@ -1387,3 +1387,184 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 /* Consola global: en móvil aparece inmediatamente después de solicitudes web */
 .service-orders-mobile-placement{display:none}
 @media(max-width:650px){.service-orders-mobile-placement{display:block;margin-top:12px}.service-orders-mobile-placement .service-orders-console{margin:0}.service-orders-mobile-placement .service-orders-console>.panelhead{align-items:flex-start}}
+
+
+/* Refrigeración 360° — tarjetas móviles a ancho completo, con espaciado compacto.
+   Solo presentación responsive: no modifica formularios, datos ni lógica. */
+@media (max-width: 800px) {
+  .app:not(.operations-fullscreen):not(.rentals-fullscreen) > .main {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    padding: 12px 10px calc(88px + env(safe-area-inset-bottom));
+  }
+
+  /* Colecciones de tarjetas: una tarjeta por fila y todo el ancho disponible. */
+  .main .cards,
+  .main .service-grid,
+  .main .member-stats,
+  .main .profile-stat-grid,
+  .main .profile-details-grid,
+  .main .landing-trust,
+  .main .landing-categories,
+  .main .landing-direct-grid,
+  .main .customer-book-grid,
+  .main .ai-metric-grid,
+  .main .ai-live-cards,
+  .main .obd-kpis,
+  .main .obd-grid-main,
+  .main .obd-grid-secondary,
+  .main .pay-ally-grid,
+  .main .pay-summary-grid,
+  .main .pay-two-col,
+  .main .rental-stats,
+  .main .rental-admin-grid,
+  .main .rental-inventory-summary,
+  .main .rental-ledger-summary,
+  .main .rental-dashboard-shortcuts,
+  .main .rental-worker-view > .rental-stats,
+  .main .rental-worker-panel-metrics,
+  .main .service-catalog-summary,
+  .main .service-hub-grid,
+  .main .service-benefit-grid,
+  .main .service-steps,
+  .main .ally-members,
+  .main .ally-stats,
+  .main .team-summary-grid,
+  .main .team-access-grid,
+  .main .team-role-grid,
+  .main .di-insight-strip {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+    min-width: 0;
+    gap: 9px;
+  }
+
+  /* Cada tarjeta utiliza el ancho de su contenedor, sin columnas residuales. */
+  .main .cards > *,
+  .main .service-grid > *,
+  .main .member-stats > *,
+  .main .profile-stat-grid > *,
+  .main .profile-details-grid > *,
+  .main .landing-trust > *,
+  .main .landing-categories > *,
+  .main .landing-direct-grid > *,
+  .main .customer-book-grid > *,
+  .main .ai-metric-grid > *,
+  .main .ai-live-cards > *,
+  .main .obd-kpis > *,
+  .main .obd-grid-main > *,
+  .main .obd-grid-secondary > *,
+  .main .pay-ally-grid > *,
+  .main .pay-summary-grid > *,
+  .main .pay-two-col > *,
+  .main .rental-stats > *,
+  .main .rental-admin-grid > *,
+  .main .rental-inventory-summary > *,
+  .main .rental-ledger-summary > *,
+  .main .rental-dashboard-shortcuts > *,
+  .main .rental-worker-panel-metrics > *,
+  .main .service-catalog-summary > *,
+  .main .service-hub-grid > *,
+  .main .service-benefit-grid > *,
+  .main .service-steps > *,
+  .main .ally-members > *,
+  .main .ally-stats > *,
+  .main .team-summary-grid > *,
+  .main .team-access-grid > *,
+  .main .team-role-grid > *,
+  .main .di-insight-strip > * {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  /* Compactación sutil: conserva jerarquía visual y mejora el espacio útil. */
+  .main .stat,
+  .main .panel,
+  .main .ai-metric-grid article,
+  .main .ai-panel,
+  .main .obd-kpis article,
+  .main .obd-card,
+  .main .pay-ally-card,
+  .main .pay-summary-card,
+  .main .rental-stat,
+  .main .rental-dashboard-tile,
+  .main .service-hub-card,
+  .main .team-summary-card,
+  .main .team-access-card,
+  .main .team-role-card {
+    min-width: 0;
+    max-width: none;
+  }
+
+  .main .stat,
+  .main .panel,
+  .main .ai-metric-grid article,
+  .main .ai-panel,
+  .main .obd-card {
+    padding: 13px;
+    border-radius: 14px;
+  }
+
+  .main .service-hub-card {
+    min-height: 132px;
+    padding: 14px;
+    border-radius: 15px;
+  }
+
+  .main .service-hub-copy b {
+    font-size: 16px;
+  }
+
+  .main .service-hub {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .main .panelhead {
+    gap: 8px;
+  }
+
+  .main .order,
+  .main .customer,
+  .main .obd-tech-row,
+  .main .rental-machine-card-premium {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .main .detailgrid,
+  .main .formrow,
+  .main .appointment-form,
+  .main .customer-book-form,
+  .main .pay-form-row,
+  .main .pay-settlement-form,
+  .main .ally-form,
+  .main .ally-skill-form,
+  .main .ally-cert-form,
+  .main .service-catalog-fields,
+  .main .profile-edit-grid {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .app:not(.operations-fullscreen):not(.rentals-fullscreen) > .main {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .main .stat,
+  .main .panel,
+  .main .ai-metric-grid article,
+  .main .ai-panel,
+  .main .obd-card {
+    padding: 12px;
+  }
+}
