@@ -1384,11 +1384,15 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
  .service-orders-console>.search input,.service-orders-console>.search select{width:100%;min-width:0}
 }
 
-/* Consola global: en móvil aparece inmediatamente después de solicitudes web */
+/* Consola global: ubicación móvil justo después de solicitudes de lavadora */
 .service-orders-mobile-placement{display:none}
 @media(max-width:650px){.service-orders-mobile-placement{display:block;margin-top:12px}.service-orders-mobile-placement .service-orders-console{margin:0}.service-orders-mobile-placement .service-orders-console>.panelhead{align-items:flex-start}}
 
 
+
+.service-orders-mobile-slot{display:none}
+.service-orders-desktop-placement{display:block}
+@media(max-width:650px){.service-orders-mobile-slot{display:block;margin-top:12px}.service-orders-mobile-slot .service-orders-console{margin:0}.service-orders-mobile-slot .service-orders-console>.panelhead{align-items:flex-start}.service-orders-desktop-placement{display:none}}
 /* Ajuste móvil de ancho útil: conservar intactos los grids y el diseño de tarjetas.
    Solo se reducen los márgenes exteriores para aprovechar el ancho de pantalla. */
 @media (max-width: 800px) {
