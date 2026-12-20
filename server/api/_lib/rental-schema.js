@@ -19,7 +19,6 @@ export async function ensureRentalSchema(){
     check(access_code ~ '^[0-9]{6}$')
    )`;
    await tx`alter table rental_businesses add column if not exists owner_delivery_enabled boolean not null default false`;
-   await tx`alter table rental_business_members add column if not exists delivery_available boolean not null default true`;
    await tx`create index if not exists rental_businesses_org on rental_businesses(organization_id,active,is_default)`;
    await tx`alter table users add column if not exists whatsapp_phone_e164 text`;
    await tx`alter table users add column if not exists whatsapp_notifications_enabled boolean not null default false`;
@@ -34,6 +33,7 @@ export async function ensureRentalSchema(){
     joined_at timestamptz not null default now(),
     unique(rental_business_id,user_id)
    )`;
+   await tx`alter table rental_business_members add column if not exists delivery_available boolean not null default true`;
    await tx`create index if not exists rental_business_members_user on rental_business_members(user_id,active)`;
    await tx`create table if not exists rental_business_join_attempts(
     id bigserial primary key,user_id uuid not null references users(id) on delete cascade,

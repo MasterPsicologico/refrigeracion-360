@@ -3,11 +3,12 @@ import postgres from 'postgres';
 let sql;
 
 export function db() {
-  const connectionString =
-    process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL;
+  // The migration branch must never silently fall back to Prisma Postgres.
+  // Configure this with the Supabase PostgreSQL connection string in Vercel.
+  const connectionString = process.env.SUPABASE_DATABASE_URL;
 
   if (!connectionString) {
-    throw new Error('Falta configurar DATABASE_URL en Vercel');
+    throw new Error('Falta configurar SUPABASE_DATABASE_URL (conexión PostgreSQL de Supabase) en Vercel');
   }
 
   if (!sql) {
