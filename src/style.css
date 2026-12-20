@@ -1387,3 +1387,23 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 /* Consola global: en móvil aparece inmediatamente después de solicitudes web */
 .service-orders-mobile-placement{display:none}
 @media(max-width:650px){.service-orders-mobile-placement{display:block;margin-top:12px}.service-orders-mobile-placement .service-orders-console{margin:0}.service-orders-mobile-placement .service-orders-console>.panelhead{align-items:flex-start}}
+
+
+/* Ajuste móvil de ancho útil: conservar intactos los grids y el diseño de tarjetas.
+   Solo se reducen los márgenes exteriores para aprovechar el ancho de pantalla. */
+@media (max-width: 800px) {
+  .app:not(.operations-fullscreen):not(.rentals-fullscreen) > .main {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+@media (max-width: 420px) {
+  .app:not(.operations-fullscreen):not(.rentals-fullscreen) > .main {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
