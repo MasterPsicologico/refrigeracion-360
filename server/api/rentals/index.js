@@ -195,6 +195,10 @@ const rentalHandler=handler(async(req,res)=>{
       first_rental_at=coalesce(rental_customers.first_rental_at,now()),last_rental_at=now(),rental_count=rental_customers.rental_count+1,updated_at=now()
      returning id`;
     customerId=customer.id;
+   }else{
+    const [customer]=await tx`insert into rental_customers(organization_id,rental_business_id,full_name,phone,address,city,first_rental_at,last_rental_at,rental_count)
+     values(${business.organization_id},${businessId},${order.customer_name},null,${order.address},${order.city},now(),now(),1) returning id`;
+    customerId=customer.id;
    }
    let [assignedWorker]=await tx`select u.id,u.full_name from rental_business_members bm
     join users u on u.id=bm.user_id
