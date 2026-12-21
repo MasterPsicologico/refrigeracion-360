@@ -21,14 +21,14 @@ const rentalHandler=handler(async(req,res)=>{
    :await sql`select * from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null and id in (select machine_id from rental_orders where rental_business_id=${businessId} and (delivery_worker_id=${user.id} or pickup_worker_id=${user.id})) order by asset_code`;
   let orders=canManage
    ?await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,p.latitude as latitude,p.longitude as longitude,
-     (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
-      from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
+     (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',case when e.actor_id is not null and coalesce(e.details->>'actor_name','')='' then coalesce(e.details,'{}'::jsonb)||jsonb_build_object('actor_name',u.full_name) else e.details end,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
+      from rental_order_events e left join users u on u.id=e.actor_id where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
      from rental_orders r left join rental_machines m on m.id=r.machine_id
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id left join rental_public_requests p on p.converted_order_id=r.id and p.rental_business_id=r.rental_business_id
      where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId} order by r.created_at desc limit 250 offset ${orderOffset}`
    :await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,p.latitude as latitude,p.longitude as longitude,
-     (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
-      from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
+     (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',case when e.actor_id is not null and coalesce(e.details->>'actor_name','')='' then coalesce(e.details,'{}'::jsonb)||jsonb_build_object('actor_name',u.full_name) else e.details end,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
+      from rental_order_events e left join users u on u.id=e.actor_id where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
      from rental_orders r left join rental_machines m on m.id=r.machine_id
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id left join rental_public_requests p on p.converted_order_id=r.id and p.rental_business_id=r.rental_business_id
      where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId}
@@ -342,7 +342,28 @@ const rentalHandler=handler(async(req,res)=>{
    await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'pickup_reminder_acknowledged',${current.status},${current.status},${sql.json({reminder_type:kind})})`;
    return res.status(200).json({order});
   }
-if(action==='adjust_hours'){
+if(action==='adjust_rental_schedule'){
+  if(!canManage&&current.delivery_worker_id!==user.id&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo el trabajador asignado o la administración pueden modificar este horario.'});
+  if(!current.delivered_at||!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(current.status))return res.status(409).json({error:'El horario solo puede editarse mientras el alquiler está activo.'});
+  const deliveredAt=new Date(body.delivered_at),mode=body.duration_mode==='open_ended'?'open_ended':'fixed',hours=Number(body.hours);
+  const [settings]=await sql`select hourly_rate,minimum_hours from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
+  const minimum=Math.max(4,Number(settings?.minimum_hours)||4),rate=Number(settings?.hourly_rate)||3000;
+  if(!body.delivered_at||Number.isNaN(deliveredAt.getTime())||(mode==='fixed'&&(!Number.isInteger(hours)||hours<minimum||hours>720)))return res.status(400).json({error:'Indica una hora de entrega válida y una duración entre '+minimum+' y 720 horas, o selecciona tiempo libre.'});
+  const updated=await sql.begin(async tx=>{
+   const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
+   if(!locked||!locked.delivered_at||!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(locked.status))throw Object.assign(new Error('El alquiler ya no está activo o no permite editar el horario.'),{status:409});
+   if(!canManage&&locked.delivery_worker_id!==user.id&&locked.pickup_worker_id!==user.id)throw Object.assign(new Error('Ya no tienes asignado este servicio.'),{status:403});
+   const nextHours=mode==='fixed'?hours:Number(locked.hours)||minimum;
+   const nextPickup=mode==='fixed'?new Date(deliveredAt.getTime()+nextHours*3600000).toISOString():null;
+   const [order]=await tx`update rental_orders set delivered_at=${deliveredAt.toISOString()},duration_mode=${mode},hours=${nextHours},amount=case when ${mode}='fixed' then ${Math.round(rate*nextHours)} else amount end,pickup_at=${nextPickup},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+   const actorName=user.full_name||user.username||'Usuario';
+   const summary=mode==='open_ended'?'Se cambió a tiempo libre; la recogida queda sin hora fija.':'Se ajustó la entrega y la recogida se recalculó para '+new Date(nextPickup).toLocaleString('es-CO')+'.';
+   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'rental_schedule_adjusted',${locked.status},${locked.status},${tx.json({actor_name:actorName,old_delivered_at:locked.delivered_at,new_delivered_at:order.delivered_at,old_hours:locked.hours,new_hours:order.hours,old_duration_mode:locked.duration_mode,new_duration_mode:mode,old_pickup_at:locked.pickup_at,new_pickup_at:order.pickup_at,summary})})`;
+   return order;
+  });
+  return res.status(200).json({order:updated,message:'Horario actualizado y registrado en el historial.'});
+ }
+ if(action==='adjust_hours'){
   if(!canManage)return res.status(403).json({error:'Solo un administrador puede modificar la duración del alquiler.'});
   const hours=Number(body.hours);
   const [settings]=await sql`select hourly_rate,minimum_hours from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
