@@ -74,6 +74,7 @@ export default function RentalOperations({user,openNewOrderOnMount=false,openNew
  const workerPaymentSummary=useMemo(()=>({pending:workerOrders.filter(o=>o.payment_status!=='paid'&&o.status!=='cancelled').reduce((n,o)=>n+Number(o.amount||0)+Number(o.delivery_fee||0),0),paid:workerOrders.filter(o=>o.payment_status==='paid').reduce((n,o)=>n+Number(o.amount||0)+Number(o.delivery_fee||0),0),pendingCount:workerOrders.filter(o=>o.payment_status!=='paid'&&o.status!=='cancelled').length,paidCount:workerOrders.filter(o=>o.payment_status==='paid').length}),[workerOrders]);
  const workerOpenTasks=useMemo(()=>workerTasks.filter(({order})=>!['collected','inspected','available','cancelled'].includes(order.status)),[workerTasks]);
  const workerHistoryTasks=useMemo(()=>workerTasks.filter(({order})=>['collected','inspected','available','cancelled'].includes(order.status)),[workerTasks]);
+ const workerNewAssignments=useMemo(()=>workerOpenTasks.filter(({order,kind})=>kind==='delivery'&&isPendingWorkerAssignment(order,user.id)),[workerOpenTasks,user.id]);
  const workerDateCounts=useMemo(()=>workerTasks.reduce((counts,task)=>{if(task.date)counts[task.date]=(counts[task.date]||0)+1;return counts},{}),[workerTasks]);
  const calendarParts=calendarDate.split('-').map(Number);
  const calendarYear=calendarParts[0]||new Date().getFullYear(),calendarMonth=calendarParts[1]||new Date().getMonth()+1,calendarDay=calendarParts[2]||new Date().getDate();
