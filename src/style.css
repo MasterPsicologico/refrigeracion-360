@@ -1471,3 +1471,10 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
     font-size:11px!important;
   }
 }
+
+.worker-general-orders{margin-top:18px;border:1px solid #dbe8e8;background:#fff}
+.worker-general-orders .panelhead{align-items:flex-start;gap:12px}
+.worker-general-orders .panelhead h2{margin:5px 0;color:#183b43;font:800 21px Manrope,sans-serif}
+.worker-general-orders .panelhead p{max-width:520px;margin:5px 0 0;color:#718087;font-size:12px;line-height:1.5}
+.worker-general-orders-count{flex:0 0 auto;padding:7px 10px;border-radius:20px;background:#e8f6f2;color:#087f70;font-size:11px;font-weight:850}
+@media(max-width:700px){.worker-general-orders{padding:14px}.worker-general-orders .panelhead{display:flex;flex-direction:column}.worker-general-orders-count{align-self:flex-start}}
