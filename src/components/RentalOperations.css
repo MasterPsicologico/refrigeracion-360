@@ -1318,3 +1318,52 @@
 .rental-quick-create-form>footer small{color:#71817f;font-size:11px;line-height:1.5}
 .rental-quick-create-form>footer .rental-primary{min-height:48px}
 @media(max-width:600px){.rental-quick-create-form{width:calc(100vw - 20px);max-height:calc(100dvh - 20px);padding:18px;border-radius:18px}.rental-quick-create-form>header h2{font-size:22px}}
+
+/* Corrección de centrado y adaptación a pantalla completa del formulario rápido de alquiler */
+.rental-fullscreen.rental-quick-create{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:18px!important;
+  box-sizing:border-box!important;
+  display:grid!important;
+  place-items:center!important;
+  overflow:auto!important;
+  z-index:10000!important;
+}
+.rental-fullscreen.rental-quick-create>.rental-quick-create-form{
+  width:min(520px,100%)!important;
+  max-width:520px!important;
+  min-width:0!important;
+  max-height:calc(100dvh - 36px)!important;
+  margin:0 auto!important;
+  box-sizing:border-box!important;
+  justify-self:center!important;
+  overflow-x:hidden!important;
+}
+@media(max-width:600px){
+  .rental-fullscreen.rental-quick-create{
+    padding:0!important;
+    align-items:stretch!important;
+    justify-items:stretch!important;
+    overflow:hidden!important;
+  }
+  .rental-fullscreen.rental-quick-create>.rental-quick-create-form{
+    width:100%!important;
+    max-width:none!important;
+    height:100%!important;
+    max-height:100dvh!important;
+    min-height:100dvh!important;
+    margin:0!important;
+    padding:calc(22px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))!important;
+    border-radius:0!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    justify-self:stretch!important;
+    align-content:center!important;
+  }
+}
