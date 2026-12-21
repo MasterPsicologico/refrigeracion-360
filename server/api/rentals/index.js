@@ -205,7 +205,7 @@ const rentalHandler=handler(async(req,res)=>{
     order by
      (select count(*) from rental_orders active_order where active_order.rental_business_id=${businessId} and active_order.delivery_worker_id=u.id) asc,
      (select max(last_order.created_at) from rental_orders last_order where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,
-     u.full_name asc limit 1 for update of bm skip locked;
+     u.full_name asc limit 1 for update of bm skip locked`;
    let assignmentSource=assignedWorker?'automatic_available_worker':'pending_queue';
    if(!assignedWorker&&body.self_accept===true){
     if(!canManage||business.created_by!==user.id||!business.owner_delivery_enabled)throw Object.assign(new Error('No tienes habilitada la opción para asumir entregas de esta empresa.'),{status:403});
