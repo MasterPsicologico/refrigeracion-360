@@ -5,7 +5,7 @@ import {handler,requireUser,only} from '../_lib/auth.js';
 import {rentalBusinessAccess} from '../_lib/rental-access.js';
 import {validateRentalOrder,cleanText,nextRentalStatus} from '../_lib/rental-domain.js';
 import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-service.js';
-import {syncRentalPickupReminders} from '../_lib/rental-jobs.js';
+import {syncRentalPickupReminders,processRentalPickupReminder} from '../_lib/rental-jobs.js';
 const rentalHandler=handler(async(req,res)=>{
  if(!['GET','POST','PATCH'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'})}
  await ensureSchema();await ensureRentalSchema();
@@ -36,6 +36,10 @@ const rentalHandler=handler(async(req,res)=>{
   const reminderAcks=await sql`select rental_order_id,reminder_type from rental_order_reminder_acknowledgements where rental_business_id=${businessId} and user_id=${user.id}`;
   const ackSet=new Set(reminderAcks.map(x=>x.rental_order_id+':'+x.reminder_type));
   orders=orders.map(order=>({...order,pickup_reminder_15m_acknowledged_by_me:ackSet.has(order.id+':15m'),pickup_reminder_due_acknowledged_by_me:ackSet.has(order.id+':due')}));
+  await sql`update rental_notification_jobs set status='scheduled',last_error=null,updated_at=now() where rental_business_id=${businessId} and status='failed' and run_at<=now()`;
+  const dueReminderJobs=await sql`select id from rental_notification_jobs where rental_business_id=${businessId} and status='scheduled' and run_at<=now() order by run_at asc limit 40`;
+  for(const job of dueReminderJobs){try{await processRentalPickupReminder(String(job.id))}catch(error){console.error('rental reminder recovery:',job.id,error?.message||error)}}
+  if(dueReminderJobs.length)await dispatchRentalNotificationOutbox(sql,{limit:100});
   const workers=await sql`select u.id,u.full_name,u.username,m.role as business_role,m.delivery_available
    from rental_business_members m join users u on u.id=m.user_id
    where m.rental_business_id=${businessId} and m.active=true and u.active=true and (${canManage} or u.id=${user.id}) order by u.full_name`;
@@ -462,6 +466,7 @@ if(action==='adjust_rental_schedule'){
   const minimumHours=Math.max(4,Number(rentalSettings?.minimum_hours)||4),hourlyRate=Number(rentalSettings?.hourly_rate)||3000;
   const [order]=await tx`update rental_orders set status=${next},
    delivered_at=case when ${next}='delivered' then now() else delivered_at end,
+   pickup_worker_id=case when ${next}='delivered' then coalesce(pickup_worker_id,delivery_worker_id) else pickup_worker_id end,
    pickup_at=case when ${next}='delivered' then now()+(${locked.hours}::text||' hours')::interval when ${next}='pickup_scheduled' then ${pickupAt} else pickup_at end,
    hours=case when ${next}='collected' and ${locked.duration_mode}='open_ended'
     then greatest(${minimumHours},least(720,ceil(extract(epoch from (now()-coalesce(delivered_at,now())))/3600.0)::int))

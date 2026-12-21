@@ -73,7 +73,12 @@ export async function processRentalPickupReminder(jobId){
   if(!locked)return;
   await tx`update rental_notification_jobs set status='sent',updated_at=now() where id=${job.id}`;
   if(job.job_type==='pickup_reminder_15m')await tx`update rental_orders set pickup_reminder_15m_sent_at=now(),updated_at=now() where id=${order.id}`;
-  else await tx`update rental_orders set pickup_reminder_due_sent_at=now(),updated_at=now() where id=${order.id}`;
+  else {
+   const [beforePickup]=await tx`select pickup_worker_id,delivery_worker_id,status from rental_orders where id=${order.id} for update`;
+   const shouldActivate=['delivered','pickup_scheduled'].includes(beforePickup?.status);
+   await tx`update rental_orders set pickup_reminder_due_sent_at=now(),pickup_worker_id=coalesce(pickup_worker_id,delivery_worker_id),status=case when ${shouldActivate} then 'pickup_worker_assigned' else status end,updated_at=now() where id=${order.id}`;
+   if(shouldActivate&&!beforePickup?.pickup_worker_id&&beforePickup?.delivery_worker_id)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,event_type,from_status,to_status,details) values(${order.organization_id},${order.rental_business_id},${order.id},'assign_pickup_worker',${beforePickup.status},'pickup_worker_assigned',${tx.json({worker_id:beforePickup.delivery_worker_id,source:'automatic_delivery_worker_pickup_assignment'})})`;
+  }
   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,event_type,from_status,to_status,details)
    values(${order.organization_id},${order.rental_business_id},${order.id},${eventType},${order.status},${order.status},${tx.json({pickup_at:order.pickup_at,scheduled_job_id:job.id})})`;
  });
