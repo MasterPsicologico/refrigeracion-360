@@ -280,11 +280,20 @@ const rentalHandler=handler(async(req,res)=>{
    if(action==='accept_assignment'){
   if(current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada puede aceptar esta tarea.'});
   if(!['received','confirmed','washer_assigned','preparing'].includes(current.status))return res.status(409).json({error:'Esta tarea ya no está disponible para aceptación.'});
-  const [prior]=await sql`select id from rental_order_events where rental_order_id=${id} and rental_business_id=${businessId} and actor_id=${user.id} and event_type='confirm' and details->>'source'='assigned_worker_confirmation' limit 1`;
-  if(prior)return res.status(200).json({order:current,alreadyAccepted:true,message:'Ya habías aceptado esta tarea.'});
-  await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-   values(${business.organization_id},${businessId},${id},${user.id},'confirm',${current.status},${current.status},${sql.json({worker_id:user.id,source:'assigned_worker_confirmation'})})`;
-  return res.status(200).json({order:current,accepted:true,message:'Tarea aceptada. Ya puedes iniciar la entrega.'});
+  const result=await sql.begin(async tx=>{
+   const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
+   if(!locked||locked.delivery_worker_id!==user.id)throw Object.assign(new Error('La asignación cambió. Actualiza la pantalla.'),{status:409});
+   if(!['received','confirmed','washer_assigned','preparing'].includes(locked.status))throw Object.assign(new Error('Esta tarea ya no está disponible para aceptación.'),{status:409});
+   const [prior]=await tx`select id from rental_order_events where rental_order_id=${id} and rental_business_id=${businessId} and actor_id=${user.id} and event_type='confirm' and details->>'source'='assigned_worker_confirmation' limit 1`;
+   const next=locked.status==='received'?'confirmed':locked.status;
+   const [order]=next!==locked.status
+    ?await tx`update rental_orders set status=${next},updated_at=now() where id=${id} and status=${locked.status} returning *`
+    :[locked];
+   if(!prior)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${id},${user.id},'confirm',${locked.status},${next},${tx.json({worker_id:user.id,source:'assigned_worker_confirmation'})})`;
+   return {order,alreadyAccepted:Boolean(prior)};
+  });
+  return res.status(200).json({order:result.order,accepted:true,alreadyAccepted:result.alreadyAccepted,message:result.alreadyAccepted?'La aceptación ya estaba registrada. La entrega está lista para iniciar.':'Pedido aceptado. Ahora puedes iniciar la entrega.'});
  }
  if(action==='reject_assignment'){
   if(current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada puede rechazar esta tarea.'});
@@ -409,8 +418,17 @@ if(action==='adjust_hours'){
  const pickupAt=action==='schedule_pickup'?new Date(body.pickup_at):null;
  if(action==='schedule_pickup'&&(!canManage||!body.pickup_at||Number.isNaN(pickupAt.getTime())||pickupAt.getTime()<=Date.now()))return res.status(400).json({error:'Selecciona una fecha futura para la recogida.'});
  const updated=await sql.begin(async tx=>{
-  const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
+  let [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
   if(!locked)throw Object.assign(new Error('Alquiler no encontrado.'),{status:404});
+  // Repair older accepted assignments: the previous handler recorded the acceptance event
+  // but left the order in "received". Promote it before processing the worker's dispatch.
+  if(action==='dispatch'&&locked.status==='received'&&locked.delivery_worker_id===user.id){
+   const [accepted]=await tx`select id from rental_order_events where rental_order_id=${id} and rental_business_id=${businessId} and actor_id=${user.id} and event_type='confirm' and details->>'source'='assigned_worker_confirmation' limit 1`;
+   if(accepted){
+    const [promoted]=await tx`update rental_orders set status='confirmed',updated_at=now() where id=${id} and status='received' returning *`;
+    if(promoted)locked=promoted;
+   }
+  }
   let next;
   try{next=nextRentalStatus(locked.status,action)}catch(e){throw Object.assign(e,{status:409})}
   if(['dispatch','arrive','deliver'].includes(action)&&!locked.delivery_worker_id)throw Object.assign(new Error('Asigna un trabajador de entrega antes de avanzar.'),{status:409});
