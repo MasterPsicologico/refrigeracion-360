@@ -2,6 +2,7 @@ import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { ensureRentalSchema } from '../_lib/rental-schema.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
+import { ordersScopeFor } from '../_lib/orders-scope.js';
 
 export default handler(async (req, res) => {
   await ensureSchema();
@@ -9,7 +10,8 @@ export default handler(async (req, res) => {
   const me = await requireUser(req);
   if (req.method === 'GET') {
     await requirePermission(me,'orders.view');
-    const rows = me.role === 'owner' || me.role === 'technician' ? await db()`
+    const scope = ordersScopeFor(me);
+    const rows = scope === 'platform_global' || scope === 'assigned_only' ? await db()`
       select o.*, u.full_name as assigned_to_name, sc.name as service_name, sc.color as service_color, sc.icon as service_icon,
         to_char(coalesce(o.scheduled_at,o.created_at) at time zone 'America/Bogota','YYYY-MM-DD') as service_date,
         (select max(h.created_at) from order_history h where h.order_id = o.id) as last_activity_at,
@@ -22,7 +24,7 @@ export default handler(async (req, res) => {
       left join service_catalog sc on sc.organization_id = o.organization_id
         and (sc.id = o.service_id or (o.service_id is null and sc.slug = o.service_slug))
       where o.organization_id = ${me.organization_id}
-        and (${me.role === 'owner'} or ( ${me.role === 'technician'} and o.assigned_to = ${me.id}))
+        and (${scope === 'platform_global'} or ( ${scope === 'assigned_only'} and o.assigned_to = ${me.id}))
       order by o.created_at desc
     ` : [];
     // El owner de plataforma es el único que recibe el universo global.
@@ -66,9 +68,9 @@ export default handler(async (req, res) => {
       left join users pu on pu.id=r.pickup_worker_id
       where r.organization_id=${me.organization_id}
         and (
-          ${me.role === 'owner'}
+          ${scope === 'platform_global'}
           or (
-            ${me.role === 'admin'}
+            ${scope === 'rental_businesses'}
             and exists (
               select 1 from rental_business_members bm
               where bm.rental_business_id=r.rental_business_id
@@ -79,7 +81,7 @@ export default handler(async (req, res) => {
             )
           )
           or (
-            ${me.role === 'technician'}
+            ${scope === 'assigned_only'}
             and (r.delivery_worker_id=${me.id} or r.pickup_worker_id=${me.id})
             and exists (
               select 1 from rental_business_members bm
@@ -92,12 +94,12 @@ export default handler(async (req, res) => {
         )
       order by r.created_at desc
     `;
-    const businesses = me.role === 'owner' ? await db()`
+    const businesses = scope === 'platform_global' ? await db()`
       select id, name from rental_businesses
       where organization_id=${me.organization_id} and active=true
       order by is_default desc, created_at asc
     ` : [];
-    return res.json({ orders: [...rows, ...rentalRows].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)), businesses, scope: me.role === 'owner' ? 'platform_global' : me.role === 'admin' ? 'rental_businesses' : 'assigned_only' });
+    return res.json({ orders: [...rows, ...rentalRows].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)), businesses, scope });
   }
   if (!only(req, res, 'POST')) return;
   await requirePermission(me,'orders.create');
