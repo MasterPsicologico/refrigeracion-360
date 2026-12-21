@@ -1446,3 +1446,28 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
  .service-orders-console .mobile-order-facts .mobile-order-price{font-size:17px!important}
  .service-orders-console .mobile-details-button{min-height:39px!important;border-radius:12px!important;font-size:12px!important}
 }
+
+
+/* Filtros de la bandeja global: categoría y empresa en una misma fila en móvil */
+@media(max-width:650px){
+  .service-orders-console>.search{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    align-items:center;
+    gap:7px!important;
+  }
+  .service-orders-console>.search>svg,
+  .service-orders-console>.search>input{
+    grid-column:1 / -1;
+    width:100%;
+    min-width:0;
+  }
+  .service-orders-console>.search>select{
+    grid-column:auto;
+    width:100%;
+    min-width:0;
+    max-width:none!important;
+    padding:8px 7px;
+    font-size:11px!important;
+  }
+}
