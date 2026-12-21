@@ -1471,3 +1471,12 @@
 .rental-worker-pickup-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1.5px solid #d94b55;border-radius:9px;background:#fff7f7;color:#a52f3b;font-size:10px;font-weight:850}
 .rental-worker-task.is-expanded{gap:13px}
 @media(max-width:520px){.rental-worker-task-summary{grid-template-columns:40px minmax(0,1fr) 26px;gap:8px}.rental-worker-summary-links{padding-left:48px}.rental-worker-task-summary-main>b{font-size:15px}}
+
+
+/* Modalidad de cobro por alquiler: selección compacta dentro de la tarjeta */
+.rental-worker-pricing{display:grid;gap:7px;padding:12px;border:1px solid #d9e9e6;border-radius:13px;background:#f5fbf9}
+.rental-worker-pricing label{display:grid;gap:7px;color:#244b4e;font-size:12px;font-weight:850}
+.rental-worker-pricing label>span{display:flex;align-items:center;gap:7px;color:#087f78}
+.rental-worker-pricing select{width:100%;min-height:42px;padding:8px 11px;border:1px solid #d5e4e1;border-radius:10px;background:#fff;color:#234449;font:700 12px inherit}
+.rental-worker-pricing>small{color:#698083;font-size:10px;line-height:1.45}
+@media(max-width:560px){.rental-worker-pricing{padding:10px}.rental-worker-pricing select{font-size:11px}}

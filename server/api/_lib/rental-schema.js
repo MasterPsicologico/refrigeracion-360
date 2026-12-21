@@ -79,6 +79,9 @@ export async function ensureRentalSchema(){
    )`;
    await tx`alter table rental_orders add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
    await tx`alter table rental_orders add column if not exists duration_mode text not null default 'fixed'`;
+   await tx`alter table rental_orders add column if not exists pricing_mode text not null default 'standard'`;
+   await tx`alter table rental_orders drop constraint if exists rental_orders_pricing_mode_check`;
+   await tx`alter table rental_orders add constraint rental_orders_pricing_mode_check check(pricing_mode in ('standard','half_day','full_day'))`;
    await tx`alter table rental_orders add column if not exists payment_method text`;
    await tx`alter table rental_orders add column if not exists paid_at timestamptz`;
    await tx`alter table rental_orders add column if not exists payment_confirmed_by uuid references users(id) on delete set null`;
