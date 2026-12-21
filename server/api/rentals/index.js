@@ -262,8 +262,8 @@ const rentalHandler=handler(async(req,res)=>{
  if(!canManage&&['dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta entrega puede registrar la salida, llegada y entrega.'});
  if(!canManage&&['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta recogida puede actualizarla.'});
  if(!canManage){
-  const delivery=['accept_assignment','reject_assignment','confirm','prepare','dispatch','arrive','deliver','mark_paid','report_incident','acknowledge_pickup_reminder'].includes(action)&&current.delivery_worker_id===user.id;
-  const pickup=['dispatch_pickup','arrive_pickup','collect','mark_paid','report_incident','acknowledge_pickup_reminder'].includes(action)&&current.pickup_worker_id===user.id;
+  const delivery=['accept_assignment','reject_assignment','confirm','prepare','dispatch','arrive','deliver','mark_paid','report_incident','acknowledge_pickup_reminder','adjust_rental_schedule'].includes(action)&&current.delivery_worker_id===user.id;
+  const pickup=['dispatch_pickup','arrive_pickup','collect','mark_paid','report_incident','acknowledge_pickup_reminder','adjust_rental_schedule'].includes(action)&&current.pickup_worker_id===user.id;
   if(!delivery&&!pickup)return res.status(403).json({error:'Solo puedes actualizar las entregas o recogidas que te asignaron en esta empresa.'});
  }
  if(action==='report_incident'){
@@ -355,7 +355,8 @@ if(action==='adjust_rental_schedule'){
    if(!canManage&&locked.delivery_worker_id!==user.id&&locked.pickup_worker_id!==user.id)throw Object.assign(new Error('Ya no tienes asignado este servicio.'),{status:403});
    const nextHours=mode==='fixed'?hours:Number(locked.hours)||minimum;
    const nextPickup=mode==='fixed'?new Date(deliveredAt.getTime()+nextHours*3600000).toISOString():null;
-   const [order]=await tx`update rental_orders set delivered_at=${deliveredAt.toISOString()},duration_mode=${mode},hours=${nextHours},amount=case when ${mode}='fixed' then ${Math.round(rate*nextHours)} else amount end,pickup_at=${nextPickup},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+   const [order]=await tx`update rental_orders set delivered_at=${deliveredAt.toISOString()},duration_mode=${mode},hours=${nextHours},amount=case when ${mode}='fixed' then ${Math.round(rate*nextHours)} else amount end,pickup_at=${nextPickup},updated_at=now() where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} returning *`;
+   if(!order)throw Object.assign(new Error('No se pudo guardar el horario del alquiler. Actualiza el expediente e inténtalo de nuevo.'),{status:409});
    const actorName=user.full_name||user.username||'Usuario';
    const summary=mode==='open_ended'?'Se cambió a tiempo libre; la recogida queda sin hora fija.':'Se ajustó la entrega y la recogida se recalculó para '+new Date(nextPickup).toLocaleString('es-CO')+'.';
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'rental_schedule_adjusted',${locked.status},${locked.status},${tx.json({actor_name:actorName,old_delivered_at:locked.delivered_at,new_delivered_at:order.delivered_at,old_hours:locked.hours,new_hours:order.hours,old_duration_mode:locked.duration_mode,new_duration_mode:mode,old_pickup_at:locked.pickup_at,new_pickup_at:order.pickup_at,summary})})`;
@@ -535,7 +536,7 @@ export default async function(req,res){
   try{
    await ensureSchema();await ensureRentalSchema();
    const action=String(req.body?.action||'');
-   if(req.method==='PATCH'&&req.body?.id&&['deliver','schedule_pickup','claim_pickup','reschedule_pickup','adjust_delivered_at','adjust_hours','dispatch_pickup','collect','cancel','release'].includes(action))await syncRentalPickupReminders(String(req.body.id));
+   if(req.method==='PATCH'&&req.body?.id&&['deliver','schedule_pickup','claim_pickup','reschedule_pickup','adjust_delivered_at','adjust_hours','dispatch_pickup','collect','cancel','release','adjust_rental_schedule'].includes(action))await syncRentalPickupReminders(String(req.body.id));
    await dispatchRentalNotificationOutbox(db(),{limit:40});
   }catch(error){console.error('rental notification dispatch:',error)}
  }
