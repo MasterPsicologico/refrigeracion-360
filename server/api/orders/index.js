@@ -62,7 +62,7 @@ export default handler(async (req, res) => {
         true as is_rental,
         (select max(e.created_at) from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as last_activity_at
       from rental_orders r
-      join rental_businesses b on b.id=r.rental_business_id and b.organization_id=r.organization_id and b.active=true
+      join rental_businesses b on b.id=r.rental_business_id and b.organization_id=r.organization_id
       left join rental_machines m on m.id=r.machine_id and m.rental_business_id=r.rental_business_id
       left join users du on du.id=r.delivery_worker_id
       left join users pu on pu.id=r.pickup_worker_id
@@ -95,8 +95,8 @@ export default handler(async (req, res) => {
       order by r.created_at desc
     `;
     const businesses = scope === 'platform_global' ? await db()`
-      select id, name from rental_businesses
-      where organization_id=${me.organization_id} and active=true
+      select id, name, active from rental_businesses
+      where organization_id=${me.organization_id}
       order by is_default desc, created_at asc
     ` : [];
     return res.json({ orders: [...rows, ...rentalRows].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)), businesses, scope });
