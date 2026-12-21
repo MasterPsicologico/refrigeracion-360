@@ -287,7 +287,7 @@ const rentalHandler=handler(async(req,res)=>{
  }
    if(action==='accept_assignment'){
   if(current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada puede aceptar esta tarea.'});
-  if(!['confirmed','washer_assigned','preparing'].includes(current.status))return res.status(409).json({error:'Esta tarea ya no está disponible para aceptación.'});
+  if(!['received','confirmed','washer_assigned','preparing'].includes(current.status))return res.status(409).json({error:'Esta tarea ya no está disponible para aceptación.'});
   const [prior]=await sql`select id from rental_order_events where rental_order_id=${id} and rental_business_id=${businessId} and actor_id=${user.id} and event_type='confirm' and details->>'source'='assigned_worker_confirmation' limit 1`;
   if(prior)return res.status(200).json({order:current,alreadyAccepted:true,message:'Ya habías aceptado esta tarea.'});
   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
@@ -296,13 +296,13 @@ const rentalHandler=handler(async(req,res)=>{
  }
  if(action==='reject_assignment'){
   if(current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada puede rechazar esta tarea.'});
-  if(!['confirmed','washer_assigned','preparing'].includes(current.status))return res.status(409).json({error:'Esta tarea ya no admite rechazo porque la entrega ya comenzó o cambió de estado.'});
+  if(!['received','confirmed','washer_assigned','preparing'].includes(current.status))return res.status(409).json({error:'Esta tarea ya no admite rechazo porque la entrega ya comenzó o cambió de estado.'});
   const reason=cleanText(body.reason,40),reasons={vehicle_issue:'Problema con el transporte',cannot_arrive:'No puedo llegar dentro del tiempo previsto',busy:'Estoy atendiendo otro servicio',temporarily_unavailable:'No estoy disponible temporalmente',other:'Otro motivo'};
   if(!Object.prototype.hasOwnProperty.call(reasons,reason))return res.status(400).json({error:'Selecciona un motivo válido para rechazar el pedido.'});
   const result=await sql.begin(async tx=>{
    const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
    if(!locked||locked.delivery_worker_id!==user.id)throw Object.assign(new Error('La asignación cambió. Actualiza la pantalla antes de continuar.'),{status:409});
-   if(!['confirmed','washer_assigned','preparing'].includes(locked.status))throw Object.assign(new Error('La entrega ya comenzó y no puede rechazarse desde esta pantalla.'),{status:409});
+   if(!['received','confirmed','washer_assigned','preparing'].includes(locked.status))throw Object.assign(new Error('La entrega ya comenzó y no puede rechazarse desde esta pantalla.'),{status:409});
    if(reason==='temporarily_unavailable'){if(user.role==='owner')await tx`update rental_businesses set owner_delivery_enabled=false where id=${businessId}`;else await tx`update rental_business_members set delivery_available=false where rental_business_id=${businessId} and user_id=${user.id} and role='worker'`;}
    const [candidate]=await tx`select u.id,u.full_name from rental_business_members bm join users u on u.id=bm.user_id
     where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and bm.delivery_available=true and u.active=true and u.id<>${user.id}
