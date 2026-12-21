@@ -111,6 +111,7 @@ export async function ensureRentalSchema(){
     unique(rental_business_id,phone)
    )`;
 
+   await tx`alter table rental_customers alter column phone drop not null`;
    await tx`alter table rental_customers add column if not exists whatsapp_opt_in boolean not null default false`;
    await tx`alter table rental_customers add column if not exists whatsapp_consent_at timestamptz`;
    await tx`alter table rental_orders add column if not exists customer_id uuid references rental_customers(id) on delete set null`;
