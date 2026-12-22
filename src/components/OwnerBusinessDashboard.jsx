@@ -12,7 +12,7 @@ export default function OwnerBusinessDashboard({orders=[],members=[],onRefresh,b
  const [data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[period,setPeriod]=useState('30'),[lastUpdated,setLastUpdated]=useState(null);
  const refresh=async()=>{setLoading(true);setError('');try{const d=await api('/dashboard');setData(d);setLastUpdated(new Date())}catch(e){setError(e.message)}finally{setLoading(false)}};
  useEffect(()=>{refresh();const t=setInterval(refresh,30000);return()=>clearInterval(t)},[]);
- const rentalOrders=useMemo(()=>((data?.rental_orders)||[]).map(r=>({...r,status:r.status==='cancelled'?'Cancelado':(['collected','available'].includes(r.status)?'Terminado':'En proceso'),service_type:'Alquiler de lavadora',equipment:'Lavadora'})),[data?.rental_orders]);
+ const rentalOrders=useMemo(()=>((data?.rental_orders)||[]).map(r=>({...r,status:r.status==='cancelled'?'Cancelado':(['collected','inspected','available'].includes(r.status)?'Terminado':'En proceso'),service_type:'Alquiler de lavadora',equipment:'Lavadora'})),[data?.rental_orders]);
  const allOrders=useMemo(()=>[...orders,...rentalOrders],[orders,rentalOrders]);
  const now=new Date(),from=new Date(now);
  if(period==='today')from.setHours(0,0,0,0);else if(period==='7')from.setDate(now.getDate()-6);else if(period==='30')from.setDate(now.getDate()-29);else if(period==='90')from.setDate(now.getDate()-89);else from.setFullYear(now.getFullYear(),0,1);
