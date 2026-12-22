@@ -267,7 +267,7 @@ const rentalHandler=handler(async(req,res)=>{
  if(!canManage&&['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta recogida puede actualizarla.'});
  if(!canManage){
   const delivery=['accept_assignment','reject_assignment','confirm','prepare','dispatch','arrive','deliver','mark_paid','report_incident','acknowledge_pickup_reminder','adjust_rental_schedule','set_pricing_mode'].includes(action)&&current.delivery_worker_id===user.id;
-  const pickup=['dispatch_pickup','arrive_pickup','collect','mark_paid','report_incident','acknowledge_pickup_reminder','adjust_rental_schedule'].includes(action)&&current.pickup_worker_id===user.id;
+  const pickup=['dispatch_pickup','arrive_pickup','collect','mark_paid','report_incident','acknowledge_pickup_reminder','adjust_rental_schedule','set_pricing_mode'].includes(action)&&current.pickup_worker_id===user.id;
   if(!delivery&&!pickup)return res.status(403).json({error:'Solo puedes actualizar las entregas o recogidas que te asignaron en esta empresa.'});
  }
  if(action==='report_incident'){
@@ -354,9 +354,10 @@ const rentalHandler=handler(async(req,res)=>{
   const rate=Number(settings?.hourly_rate)||3000,minimum=Math.max(4,Number(settings?.minimum_hours)||4);
   const deliveredAt=new Date(current.delivered_at);
   if(Number.isNaN(deliveredAt.getTime()))return res.status(409).json({error:'La hora real de entrega no es válida. Corrige la entrega antes de cambiar el cobro.'});
-  let nextHours=Number(current.hours)||minimum,nextPickup=null,nextAmount=Number(current.amount)||0,nextDuration=mode==='open_ended'?'open_ended':'fixed';
+  const configuredHours=Math.max(minimum,Math.min(720,Number(current.fixed_hours)||Number(current.hours)||minimum));
+  let nextHours=configuredHours,nextPickup=null,nextAmount=Number(current.amount)||0,nextDuration=mode==='open_ended'?'open_ended':'fixed';
   if(mode==='fixed'){
-   nextHours=Math.max(minimum,Math.min(720,nextHours));
+   nextHours=configuredHours;
    nextPickup=new Date(deliveredAt.getTime()+nextHours*3600000).toISOString();
    nextAmount=Math.round(rate*nextHours);
   }else if(mode==='half_day'){
@@ -375,7 +376,7 @@ const rentalHandler=handler(async(req,res)=>{
    const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
    if(!locked||!locked.delivered_at||!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(locked.status))throw Object.assign(new Error('El alquiler cambió de estado. Actualiza el expediente e inténtalo de nuevo.'),{status:409});
    if(new Date(locked.delivered_at).getTime()!==deliveredAt.getTime())throw Object.assign(new Error('La hora de entrega cambió. Actualiza el expediente antes de aplicar la modalidad.'),{status:409});
-   const [order]=await tx`update rental_orders set pricing_mode=${mode},duration_mode=${nextDuration},hours=${nextHours},amount=${nextAmount},pickup_at=${nextPickup},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+   const [order]=await tx`update rental_orders set pricing_mode=${mode},fixed_hours=coalesce(fixed_hours,${configuredHours}),duration_mode=${nextDuration},hours=${nextHours},amount=${nextAmount},pickup_at=${nextPickup},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${id},${user.id},'rental_pricing_mode_changed',${locked.status},${locked.status},${tx.json({old_mode:locked.pricing_mode||'fixed',new_mode:mode,delivered_at:order.delivered_at,pickup_at:order.pickup_at,hours:order.hours,amount:order.amount})})`;
    return order;
