@@ -6,7 +6,7 @@ import { ordersScopeFor } from '../_lib/orders-scope.js';
 
 export default handler(async (req, res) => {
   await ensureSchema();
-  await ensureRentalSchema();
+  if(req.method!=='GET') await ensureRentalSchema();
   const me = await requireUser(req);
   if (req.method === 'GET') {
     await requirePermission(me,'orders.view');
