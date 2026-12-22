@@ -24,6 +24,7 @@ const routes = [
   ["/api/rental-notifications", () => import("../server/api/rental-notifications.js")],
   ["/api/rental-notifications/jobs", () => import("../server/api/rental-notifications/jobs.js")],
   ["/api/rentals/businesses", () => import("../server/api/rentals/businesses.js")],
+  ["/api/rentals/analytics", () => import("../server/api/rentals/analytics.js")],
   ["/api/public/rental-request", () => import("../server/api/public/rental-request.js")],
   ["/api/rentals/settings", () => import("../server/api/rentals/settings.js")],
   ["/api/rentals/machines", () => import("../server/api/rentals/machines.js")],
