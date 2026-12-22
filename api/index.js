@@ -71,8 +71,13 @@ export default async function apiRouter(req, res) {
     process.env.FRONTEND_ORIGIN
   ].filter(Boolean));
   const origin = req.headers.origin;
+  // Allow this project's own Vercel deployment URLs (production and previews)
+  // as well as the explicitly configured GitHub Pages frontend.
+  const isProjectVercelOrigin = typeof origin === "string" &&
+    /^https:\/\/refrigeracion-360(?:-[a-z0-9-]+)*\.vercel\.app$/i.test(origin);
+  const originAllowed = Boolean(origin && (allowedOrigins.has(origin) || isProjectVercelOrigin));
   res.setHeader("Vary", "Origin");
-  if (origin && allowedOrigins.has(origin)) {
+  if (originAllowed) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS");
@@ -80,7 +85,7 @@ export default async function apiRouter(req, res) {
     res.setHeader("Access-Control-Max-Age", "86400");
   }
   if (req.method === "OPTIONS") {
-    if (origin && !allowedOrigins.has(origin)) return res.status(403).json({ error: "Origen no autorizado." });
+    if (origin && !originAllowed) return res.status(403).json({ error: "Origen no autorizado." });
     return res.status(204).end();
   }
   try {
