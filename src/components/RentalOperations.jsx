@@ -9,8 +9,11 @@ import RentalBusinessLocation from './RentalBusinessLocation.jsx';
 import RentalPublicRequests from './RentalPublicRequests.jsx';
 const api=async(path,options={})=>{const r=await fetch(apiUrl('/api'+path),{credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})},...options});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible completar la operación.');return d};
 const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
-const localDateKey=value=>{const d=value instanceof Date?value:new Date(value);if(Number.isNaN(d.getTime()))return '';return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
-const rentalOperationalDate=order=>{const value=['collected','inspected','available'].includes(order.status)?(order.collected_at||order.delivered_at||order.start_at||order.created_at):(order.delivered_at||order.start_at||order.created_at);return localDateKey(value)};
+const localDateKey=value=>{if(!value)return '';if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value))return value;const d=value instanceof Date?value:new Date(value);if(Number.isNaN(d.getTime()))return '';const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const part=type=>parts.find(item=>item.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day')};
+const rentalDeliveryDate=order=>localDateKey(order.delivered_at||order.start_at||order.created_at);
+const rentalPickupDate=order=>localDateKey(order.collected_at||order.pickup_at||order.delivered_at||order.start_at||order.created_at);
+const rentalOperationalDate=order=>['collected','inspected','available'].includes(order.status)?rentalPickupDate(order):rentalDeliveryDate(order);
+const rentalOperationalDates=order=>[...new Set([rentalDeliveryDate(order),order.pickup_at||order.collected_at?rentalPickupDate(order):''].filter(Boolean))];
 const labels={received:'Nuevo pedido · por aceptar',confirmed:'Pedido aceptado',washer_assigned:'Lavadora asignada',preparing:'Preparando',worker_en_route:'Lavadora en camino',worker_arrived:'Trabajador llegó',delivered:'Alquiler activo',pickup_scheduled:'Recogida programada',pickup_worker_assigned:'Trabajador asignado a recogida',pickup_en_route:'En camino a recoger',pickup_arrived:'Llegó a recoger',collected:'Finalizada',inspected:'Finalizada · revisada',available:'Finalizada',cancelled:'Cancelado'};
 const actions={received:[['confirm','Aceptar pedido'],['cancel','Cancelar']],confirmed:[['dispatch','Ir a llevarla']],washer_assigned:[['prepare','Preparar']],preparing:[['dispatch','Ir a llevarla']],worker_en_route:[['arrive','He llegado']],worker_arrived:[['deliver','Confirmar entrega']],delivered:[],pickup_scheduled:[],pickup_worker_assigned:[['dispatch_pickup','Ir a buscarla']],pickup_en_route:[['arrive_pickup','He llegado']],pickup_arrived:[['collect','Confirmar recogida']],collected:[['inspect','Revisar lavadora']],inspected:[['release','Finalizar expediente']]};
 export default function RentalOperations({user,onMenuClick=()=>{},menuOpen=false,openNewOrderOnMount=false,openNewOrderRequest=0,mobileGlobalOrdersPanel=null}){
@@ -59,33 +62,30 @@ export default function RentalOperations({user,onMenuClick=()=>{},menuOpen=false
  },[]);
  const filtered=useMemo(()=>data.orders.filter(o=>[o.id,o.customer_name,o.phone,o.address,o.status,o.machine_code].join(' ').toLowerCase().includes(search.toLowerCase())),[data.orders,search]);
  const workerTasks=useMemo(()=>data.orders.flatMap(order=>{
-  const deliveryStatuses=['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available'];
-  const pickupStatuses=['pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available'];
+  const deliveryStatuses=['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available','cancelled'];
+  const pickupStatuses=['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available'];
   const isPickup=order.pickup_worker_id===user.id&&pickupStatuses.includes(order.status);
   const isDelivery=order.delivery_worker_id===user.id&&deliveryStatuses.includes(order.status);
-  if(isPickup)return [{order,kind:'pickup',date:localDateKey(['collected','inspected','available'].includes(order.status)?(order.collected_at||order.pickup_at||order.delivered_at||order.created_at):(order.pickup_at||order.delivered_at||order.created_at))}];
-  if(isDelivery)return [{order,kind:'delivery',date:rentalOperationalDate(order)}];
-  if(order.status==='collected'||order.status==='inspected'||order.status==='available'){
-   if(order.delivery_worker_id===user.id)return [{order,kind:'delivery',date:rentalOperationalDate(order)}];
-  }
+  if(isPickup)return [{order,kind:'pickup',date:rentalPickupDate(order),dates:[...new Set([...(order.delivery_worker_id===user.id?[rentalDeliveryDate(order)]:[]),rentalPickupDate(order)].filter(Boolean))]}];
+  if(isDelivery)return [{order,kind:'delivery',date:rentalDeliveryDate(order),dates:[...new Set([rentalDeliveryDate(order)].filter(Boolean))]}];
   return [];
- }).sort((a,b)=>new Date(a.order.estimated_delivery_at||a.order.pickup_at||a.order.created_at)-new Date(b.order.estimated_delivery_at||b.order.pickup_at||b.order.created_at)),[data.orders,user.id]);
- const workerTasksForDate=useMemo(()=>workerTasks.filter(task=>task.date===calendarDate),[workerTasks,calendarDate]);
+ }).sort((a,b)=>new Date(a.order.estimated_delivery_at||a.order.pickup_at||a.order.delivered_at||a.order.created_at)-new Date(b.order.estimated_delivery_at||b.order.pickup_at||b.order.delivered_at||b.order.created_at)),[data.orders,user.id]);
+ const workerTasksForDate=useMemo(()=>workerTasks.filter(task=>(task.dates||[task.date]).includes(calendarDate)),[workerTasks,calendarDate]);
  const workerOrders=useMemo(()=>data.orders.filter(order=>order.delivery_worker_id===user.id||order.pickup_worker_id===user.id),[data.orders,user.id]);
  const workerPaymentSummary=useMemo(()=>({pending:workerOrders.filter(o=>o.payment_status!=='paid'&&o.status!=='cancelled').reduce((n,o)=>n+Number(o.amount||0)+Number(o.delivery_fee||0),0),paid:workerOrders.filter(o=>o.payment_status==='paid').reduce((n,o)=>n+Number(o.amount||0)+Number(o.delivery_fee||0),0),pendingCount:workerOrders.filter(o=>o.payment_status!=='paid'&&o.status!=='cancelled').length,paidCount:workerOrders.filter(o=>o.payment_status==='paid').length}),[workerOrders]);
  const workerOpenTasks=useMemo(()=>workerTasks.filter(({order})=>!['inspected','available','cancelled'].includes(order.status)),[workerTasks]);
  const workerHistoryTasks=useMemo(()=>workerTasks.filter(({order})=>['inspected','available','cancelled'].includes(order.status)),[workerTasks]);
- const workerVisibleTasks=useMemo(()=>{const active=workerOpenTasks;const completed=workerHistoryTasks.filter(task=>task.date===calendarDate);const seen=new Set(active.map(task=>task.order.id+'-'+task.kind));return [...active,...completed.filter(task=>!seen.has(task.order.id+'-'+task.kind))]},[workerOpenTasks,workerHistoryTasks,calendarDate]);
+ const workerVisibleTasks=useMemo(()=>{const active=workerOpenTasks.map(task=>({...task,section:'active'}));const completed=workerHistoryTasks.filter(task=>(task.dates||[task.date]).includes(calendarDate)&&!active.some(item=>item.order.id===task.order.id&&item.kind===task.kind)).map(task=>({...task,section:'history'}));return [...active,...completed]},[workerOpenTasks,workerHistoryTasks,calendarDate]);
  const workerNewAssignments=useMemo(()=>workerOpenTasks.filter(({order,kind})=>kind==='delivery'&&isPendingWorkerAssignment(order,user.id)),[workerOpenTasks,user.id]);
- const workerDateCounts=useMemo(()=>workerTasks.reduce((counts,task)=>{if(task.date)counts[task.date]=(counts[task.date]||0)+1;return counts},{}),[workerTasks]);
+ const workerDateCounts=useMemo(()=>workerTasks.reduce((counts,task)=>{for(const date of (task.dates||[task.date]).filter(Boolean))counts[date]=(counts[date]||0)+1;return counts},{}),[workerTasks]);
  const calendarParts=calendarDate.split('-').map(Number);
  const calendarYear=calendarParts[0]||new Date().getFullYear(),calendarMonth=calendarParts[1]||new Date().getMonth()+1,calendarDay=calendarParts[2]||new Date().getDate();
  const calendarDays=useMemo(()=>{const count=new Date(calendarYear,calendarMonth,0).getDate();return Array.from({length:count},(_,i)=>new Date(calendarYear,calendarMonth-1,i+1))},[calendarYear,calendarMonth]);
  const calendarStripRef=useRef(null);
  useEffect(()=>{if(activePanel!=='orders'&&data.canManage)return;const frame=requestAnimationFrame(()=>{const selectedDay=calendarStripRef.current?.querySelector('.rental-calendar-day.is-selected');selectedDay?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})});return()=>cancelAnimationFrame(frame)},[activePanel,calendarDate,calendarDays,data.canManage]);
- const calendarYearOptions=useMemo(()=>{const years=new Set([new Date().getFullYear()-5,new Date().getFullYear()+5]);for(let y=new Date().getFullYear()-5;y<=new Date().getFullYear()+5;y++)years.add(y);data.orders.forEach(o=>{const key=rentalOperationalDate(o);if(key)years.add(Number(key.slice(0,4)))});return [...years].sort((a,b)=>a-b)},[data.orders]);
- const ordersForSelectedDate=useMemo(()=>filtered.filter(o=>rentalOperationalDate(o)===calendarDate),[filtered,calendarDate]);
- const dateCounts=useMemo(()=>{const counts={};filtered.forEach(o=>{const key=rentalOperationalDate(o);if(key)counts[key]=(counts[key]||0)+1});return counts},[filtered]);
+ const calendarYearOptions=useMemo(()=>{const years=new Set([new Date().getFullYear()-5,new Date().getFullYear()+5]);for(let y=new Date().getFullYear()-5;y<=new Date().getFullYear()+5;y++)years.add(y);data.orders.forEach(o=>rentalOperationalDates(o).forEach(key=>years.add(Number(key.slice(0,4)))));return [...years].sort((a,b)=>a-b)},[data.orders]);
+ const ordersForSelectedDate=useMemo(()=>filtered.filter(o=>rentalOperationalDates(o).includes(calendarDate)),[filtered,calendarDate]);
+ const dateCounts=useMemo(()=>{const counts={};filtered.forEach(o=>rentalOperationalDates(o).forEach(key=>{counts[key]=(counts[key]||0)+1}));return counts},[filtered]);
  const filteredMachines=useMemo(()=>data.machines.filter(m=>[m.asset_code,m.brand,m.model,m.serial_number,m.location,m.status].join(' ').toLowerCase().includes(search.toLowerCase())),[data.machines,search]);
  const inventoryTotals=useMemo(()=>({available:data.machines.filter(m=>m.status==='available').length,rented:data.machines.filter(m=>m.status==='rented'||m.status==='assigned').length,maintenance:data.machines.filter(m=>m.status==='maintenance').length}),[data.machines]);
  const totals=useMemo(()=>({active:data.orders.filter(o=>['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(o.status)).length,income:data.orders.filter(o=>o.payment_status==='paid').reduce((n,o)=>n+Number(o.amount)+Number(o.delivery_fee||0),0),pending:data.orders.filter(o=>o.payment_status==='pending'&&o.status!=='cancelled').reduce((n,o)=>n+Number(o.amount)+Number(o.delivery_fee||0),0),pendingCount:data.orders.filter(o=>o.payment_status==='pending'&&o.status!=='cancelled').length,available:inventoryTotals.available}),[data,inventoryTotals]);
