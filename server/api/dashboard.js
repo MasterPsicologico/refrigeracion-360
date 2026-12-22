@@ -1,9 +1,11 @@
 import {db} from './_lib/db.js';
 import {ensureSchema} from './_lib/schema.js';
+import {ensureRentalSchema} from './_lib/rental-schema.js';
 import {handler,requireUser,requirePermission} from './_lib/auth.js';
 export default handler(async(req,res)=>{
  if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Método no permitido.'})}
  await ensureSchema();
+ await ensureRentalSchema();
  const me=await requireUser(req);
  if(!['owner','admin'].includes(me.role))return res.status(403).json({error:'Este tablero está disponible para propietarios y administradores.'});
  await requirePermission(me,'orders.view');
@@ -49,11 +51,18 @@ export default handler(async(req,res)=>{
  from users u left join service_orders o on o.assigned_to=u.id and o.organization_id=u.organization_id
  where u.organization_id=${org} and u.role='technician' and u.active=true
  group by u.id,u.full_name order by completed_orders desc,assigned_orders desc limit 10`;
+ const rentalOrders=await sql`select r.id,r.customer_name,r.phone,r.status,r.created_at,
+  (r.amount+coalesce(r.delivery_fee,0))::numeric(14,2) as quoted_amount,
+  r.delivery_worker_id as assigned_to,du.full_name as assigned_to_name,
+  r.payment_status,r.delivered_at,r.collected_at
+  from rental_orders r left join users du on du.id=r.delivery_worker_id
+  where r.organization_id=${org} and r.created_at>=now()-interval '1 year'
+  order by r.created_at desc`;
  const [repeat]=await sql`select count(*)::int as repeat_customers from(
   select phone from service_orders where organization_id=${org} and nullif(phone,'') is not null group by phone having count(*)>1
  ) c`;
  const [balances]=await sql`select coalesce(sum(greatest(o.quoted_amount-coalesce(p.total_amount,0),0)),0)::numeric(14,2) as estimated_receivable
  from service_orders o left join service_payment_records p on p.order_id=o.id and p.organization_id=o.organization_id and p.status='verified'
  where o.organization_id=${org} and o.status in ('Terminado','Pagado')`;
- return res.status(200).json({summary,payment,commissions,trend,statuses,services,technicians,repeat_customers:repeat.repeat_customers,estimated_receivable:balances.estimated_receivable,expense_tracking_available:false,generated_at:new Date().toISOString()});
+ return res.status(200).json({summary,payment,commissions,trend,statuses,services,technicians,rental_orders:rentalOrders,repeat_customers:repeat.repeat_customers,estimated_receivable:balances.estimated_receivable,expense_tracking_available:false,generated_at:new Date().toISOString()});
 });
