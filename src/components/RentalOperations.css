@@ -1035,7 +1035,7 @@
 .rental-worker-timeline i{z-index:1;display:grid;place-items:center;width:25px;height:25px;border:1px solid currentColor;border-radius:50%;background:#eef1f2;font-size:11px;font-style:normal;font-weight:900}
 .rental-worker-timeline .done i{background:#d8f5ed;color:#078c7e}
 .rental-worker-timeline small{white-space:nowrap;font-size:10px;font-weight:750}
-.rental-worker-task-action-row{display:grid;grid-template-columns:minmax(0,4fr) minmax(54px,1fr);gap:8px;width:100%}
+.rental-worker-task-action-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
 .rental-worker-pickup-primary,.rental-worker-gps-compact{display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;border:0;border-radius:12px;font-size:12px;font-weight:850;text-decoration:none}
 .rental-worker-pickup-primary{background:linear-gradient(120deg,#087f78,#0ba795);color:#fff}
 .rental-worker-gps-compact{background:#e4f2f0;color:#087f78}.rental-worker-gps-compact span{font-size:11px}.rental-worker-gps-compact.is-disabled{opacity:.45}
