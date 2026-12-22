@@ -9,7 +9,7 @@ const fetchData=async()=>{const r=await fetch(apiUrl('/api/analytics/dashboard')
 function Bars({items,forecast=false,compact=false}){
  const max=Math.max(1,...items.flatMap(x=>[Number(x.actual)||0,forecast?Number(x.predicted)||0:0]));
  const width=640,height=170,pad=12,slot=(width-pad*2)/Math.max(items.length,1),bar=Math.max(3,Math.min(compact?16:24,slot*(forecast?.27:.56)));
- return <svg className="di-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Gráfica de barras de servicios">
+ return <svg className="di-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Gráfica de barras de solicitudes">
   {[0,1,2,3].map(i=><line key={i} x1={pad} x2={width-pad} y1={height-25-i*42} y2={height-25-i*42} className="di-gridline"/>)}
   {items.map((x,i)=>{const cx=pad+slot*i+slot/2,ah=(Number(x.actual)||0)/max*125,ph=(Number(x.predicted)||0)/max*125;return <g key={x.date||x.label}>
    {x.actual!==null&&<rect x={cx-(forecast?bar+2:bar/2)} y={height-25-ah} width={bar} height={Math.max(ah,Number(x.actual)>0?2:0)} rx="4" className="di-bar-actual"/>}
@@ -24,7 +24,7 @@ function Trend({items}){
  const points=values.map((v,i)=>[p+(items.length<=1?0:i*(w-p*2)/(items.length-1)),h-28-(v/max)*122]);
  const path=points.map((pt,i)=>(i?'L':'M')+pt[0]+','+pt[1]).join(' ');
  const area=path+` L ${points.at(-1)?.[0]||p},${h-28} L ${points[0]?.[0]||p},${h-28} Z`;
- return <svg className="di-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Gráfica de tendencia de servicios">
+ return <svg className="di-chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Gráfica de tendencia de solicitudes">
   {[0,1,2,3].map(i=><line key={i} x1={p} x2={w-p} y1={h-28-i*40} y2={h-28-i*40} className="di-gridline"/>)}
   <path d={area} className="di-area"/><path d={path} className="di-line"/>
   {points.map((pt,i)=><circle key={i} cx={pt[0]} cy={pt[1]} r="3.5" className="di-dot"/>)}
@@ -38,7 +38,7 @@ function Card({icon:Icon,title,subtitle,items,type='bars',forecast=false,empty=f
  return <section className="di-card">
   <div className="di-card-head"><div className="di-card-icon"><Icon size={19}/></div><div className="di-card-title"><h3>{title}</h3><p>{subtitle}</p></div>{tag&&<span className="di-tag">{tag}</span>}</div>
   <div className="di-chart-wrap">{empty?<div className="di-empty"><BarChart3 size={25}/><b>Historial todavía insuficiente</b><span>Los datos aparecerán automáticamente a medida que registres servicios.</span></div>:type==='line'?<Trend items={items}/>:<Bars items={items} forecast={forecast} compact={items.length>12}/>}</div>
-  <div className="di-card-foot"><span><b>{fmt(total)}</b> servicios registrados</span>{peak&&<span>Pico real: <b>{peak.label}</b></span>}</div>
+  <div className="di-card-foot"><span><b>{fmt(total)}</b> solicitudes registradas</span>{peak&&<span>Pico real: <b>{peak.label}</b></span>}</div>
   {forecast&&<div className="di-legend"><span><i className="di-legend-actual"/> Real</span><span><i className="di-legend-predicted"/> Predicción</span></div>}
  </section>
 }
@@ -57,13 +57,13 @@ export default function DashboardInsights(){
   <div className="di-insight-strip">
    <article className="di-ai-insight"><div className="di-ai-icon"><BrainCircuit size={20}/></div><div><small>LECTURA INTELIGENTE</small><b>{peakText}</b><span>Modelo estacional adaptativo · {p.confidence==='media'?'confianza media':p.confidence==='inicial'?'confianza inicial':'confianza baja'}</span></div></article>
    <article><Target size={18}/><small>Ajuste observado</small><b>{accuracyLabel}</b><span>{fmt(p.evaluatedForecasts)} predicciones evaluadas</span></article>
-   <article><Activity size={18}/><small>Error medio</small><b>{Number(p.evaluatedForecasts)>0?Number(p.mae).toFixed(2):'—'}</b><span>Servicios de diferencia por hora</span></article>
+   <article><Activity size={18}/><small>Error medio</small><b>{Number(p.evaluatedForecasts)>0?Number(p.mae).toFixed(2):'—'}</b><span>Solicitudes de diferencia por hora</span></article>
   </div>
   <div className="di-card-list">
    <Card icon={Clock3} title="Hoy · Evolución por hora" subtitle="Servicios y alquileres recibidos, con demanda prevista para las horas restantes." items={periods.today||[]} forecast tag="HOY"/>
    <Card icon={CalendarDays} title="Esta semana" subtitle="Comparación de servicios y alquileres de lunes a domingo." items={periods.week||[]} tag="7 DÍAS"/>
    <Card icon={TrendingUp} title="Este mes" subtitle="Evolución diaria de servicios y alquileres registrados." items={periods.month||[]} type="line" tag="MES ACTUAL"/>
-   <Card icon={BarChart3} title="Últimos 12 meses" subtitle="Comportamiento mensual del volumen de servicios." items={periods.year||[]} empty={yearEmpty} tag="12 MESES"/>
+   <Card icon={BarChart3} title="Últimos 12 meses" subtitle="Comportamiento mensual del volumen de solicitudes de todas las categorías." items={periods.year||[]} empty={yearEmpty} tag="12 MESES"/>
   </div>
   <div className="di-model-note"><BrainCircuit size={16}/><span>El sistema guarda cada pronóstico horario, lo compara con los servicios que realmente entran y ajusta gradualmente la estimación. {Number(p.evaluatedForecasts)>0?'Ya hay resultados reales para evaluar el modelo.':'El modelo comenzará a evaluarse cuando se completen las primeras horas pronosticadas.'}</span></div>
  </section>
