@@ -1599,3 +1599,10 @@
 .rental-admin-menu-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;margin-left:auto;border:1px solid #ffffff75;border-radius:12px;background:#ffffff20;color:#fff;box-shadow:0 3px 10px #063b4522;cursor:pointer;transition:background .18s ease,transform .18s ease}
 .rental-admin-menu-button:hover,.rental-admin-menu-button:focus-visible{background:#ffffff35;outline:2px solid #c9fff5;outline-offset:2px}
 @media(max-width:700px){.rental-admin.rental-worker-view .rental-admin-hero{padding:12px 13px 14px;gap:8px 10px}.rental-admin.rental-worker-view .rental-admin-business{gap:8px;flex-wrap:wrap}.rental-admin.rental-worker-view .rental-admin-identity{gap:6px}.rental-admin.rental-worker-view .rental-admin-brandmark{width:36px;height:36px}.rental-admin.rental-worker-view .rental-admin-brandname b{font-size:12px}.rental-admin.rental-worker-view .rental-admin-brandname strong{font-size:18px}.rental-admin.rental-worker-view .rental-admin-icon{width:38px;height:38px}.rental-admin.rental-worker-view .rental-admin-business-copy h2{font-size:17px}.rental-admin.rental-worker-view .rental-admin-date{padding:6px 8px;font-size:10px}.rental-admin.rental-worker-view .rental-live-status{padding:6px 8px;font-size:10px}.rental-admin.rental-worker-view .rental-admin-menu-button{width:36px;height:36px;flex-basis:36px}}
+
+
+/* Separación visual consistente entre asignaciones activas e historial por fecha */
+.rental-worker-task-group-title{display:flex;align-items:center;justify-content:space-between;gap:10px;grid-column:1/-1;margin:7px 0 0;padding:9px 12px;border-radius:11px;background:#eaf7f3;color:#176b60;font:800 12px Manrope,system-ui,sans-serif;letter-spacing:.2px}
+.rental-worker-task-group-title>span{display:grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:8px;background:#fff;color:#087f76;font-size:11px}
+.rental-worker-task-group-title.history{margin-top:15px;background:#f0f4f6;color:#536c75}
+.rental-worker-task-group-title.history>span{color:#536c75}
