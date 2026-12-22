@@ -44,6 +44,7 @@ export default handler(async(req,res)=>{
  const hourly=Array.from({length:24},(_,h)=>({label:String(h).padStart(2,'0')+':00',actual:0}));
  const weekStart=shiftDay(today,-((weekday+6)%7));
  const week=Array.from({length:7},(_,i)=>({date:shiftDay(weekStart,i),label:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i],actual:0}));
+ const weeks=Array.from({length:12},(_,i)=>{const start=shiftDay(weekStart,-7*(11-i));return {start,end:shiftDay(start,6),label:parseDay(start).toLocaleDateString('es-CO',{day:'2-digit',month:'short',timeZone:'UTC'}),actual:0}});
  const monthStart=today.slice(0,8)+'01';
  const monthEnd=shiftDay(shiftDay(monthStart,32).slice(0,8)+'01',-1);
  const month=[];
@@ -57,6 +58,7 @@ export default handler(async(req,res)=>{
   const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',hourCycle:'h23'}).format(d));
   if(day===today&&hour<=currentHour)hourly[hour].actual++;
   const w=week.find(x=>x.date===day);if(w)w.actual++;
+  const wi=weeks.find(x=>day>=x.start&&day<=x.end);if(wi)wi.actual++;
   const m=month.find(x=>x.date===day);if(m)m.actual++;
   const y=yearMap.get(day.slice(0,7));if(y)y.actual++;
   if(o.asset_code){const item=machineMap.get(o.asset_code)||{name:o.asset_code,count:0,revenue:0};item.count++;item.revenue+=money(o.amount)+money(o.delivery_fee);machineMap.set(o.asset_code,item)}
@@ -66,5 +68,5 @@ export default handler(async(req,res)=>{
  const [duration]=await sql`select coalesce(avg(hours),0)::numeric(10,1) as average_hours from rental_orders where rental_business_id=${businessId} and status<>'cancelled'`;
  return res.status(200).json({business:{id:business.id,name:business.name},generated_at:new Date().toISOString(),
   kpis:{orders:valid.length,active:active.length,completed:completed.length,cancelled:orders.filter(o=>o.status==='cancelled').length,paid:paid.length,total_value:totalValue,collected_value:collectedValue,customers,repeat_customers:Number(repeat.total)||0,average_hours:Number(duration.average_hours)||0,machines:Number(machines.total)||0,available:Number(machines.available)||0,in_use:Number(machines.in_use)||0,maintenance:Number(machines.maintenance)||0},
-  periods:{today:hourly,week,month,year},top_machines:topMachines});
+  periods:{today:hourly,week,weeks,month,year},top_machines:topMachines});
 });
