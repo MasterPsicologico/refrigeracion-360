@@ -52,7 +52,7 @@ export default handler(async(req,res)=>{
  const recentObserved=buckets.filter(x=>x.day>=shiftDay(today,-56)).reduce((a,b)=>a+Number(b.total),0);
  const dailyMap=new Map();
  for(const x of buckets)dailyMap.set(x.day,(dailyMap.get(x.day)||0)+Number(x.total));
- const todayHours=Array.from({length:24},(_,hour)=>({label:String(hour).padStart(2,'0')+':00',actual:hour<currentHour?(countMap.get(today+'|'+hour)||0):null,predicted:null}));
+ const todayHours=Array.from({length:24},(_,hour)=>({label:String(hour).padStart(2,'0')+':00',actual:hour<=currentHour?(countMap.get(today+'|'+hour)||0):null,predicted:null}));
  const mondayOffset=(weekday+6)%7, weekStart=shiftDay(today,-mondayOffset);
  const week=Array.from({length:7},(_,i)=>{const d=shiftDay(weekStart,i);return {label:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i],date:d,actual:dailyMap.get(d)||0}});
  const monthStart=today.slice(0,8)+'01';
