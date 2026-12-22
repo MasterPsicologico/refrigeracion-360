@@ -1,5 +1,6 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
+import { ensureRentalSchema } from '../_lib/rental-schema.js';
 import { handler, requireUser, admin, only } from '../_lib/auth.js';
 
 const TZ = 'America/Bogota';
@@ -12,6 +13,7 @@ const clamp = n => Math.max(0,n);
 export default handler(async(req,res)=>{
  if(!only(req,res,'GET'))return;
  await ensureSchema();
+ await ensureRentalSchema();
  const me=await requireUser(req); await admin(me);
  const sql=db();
 
@@ -37,12 +39,14 @@ export default handler(async(req,res)=>{
   extract(hour from now() at time zone 'America/Bogota')::int as hour,
   extract(dow from now() at time zone 'America/Bogota')::int as weekday`;
  const today=clock.today, currentHour=Number(clock.hour), weekday=Number(clock.weekday);
- const buckets=await sql`select (created_at at time zone 'America/Bogota')::date::text as day,
-  extract(hour from created_at at time zone 'America/Bogota')::int as hour,
+ const buckets=await sql`select (activity.created_at at time zone 'America/Bogota')::date::text as day,
+  extract(hour from activity.created_at at time zone 'America/Bogota')::int as hour,
   count(*)::int as total
-  from service_orders
-  where organization_id=${me.organization_id}
-    and created_at >= now()-interval '400 days'
+  from (
+   select created_at from service_orders where organization_id=${me.organization_id} and created_at>=now()-interval '400 days'
+   union all
+   select created_at from rental_orders where organization_id=${me.organization_id} and status<>'cancelled' and created_at>=now()-interval '400 days'
+  ) activity
   group by 1,2 order by 1,2`;
  const countMap=new Map(buckets.map(x=>[x.day+'|'+Number(x.hour),Number(x.total)]));
  const recentObserved=buckets.filter(x=>x.day>=shiftDay(today,-56)).reduce((a,b)=>a+Number(b.total),0);
