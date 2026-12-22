@@ -18,7 +18,7 @@ export default handler(async(req,res)=>{
  const access=await rentalBusinessAccess(user,businessId);
  if(!access.canManage)return res.status(403).json({error:'No tienes permiso para consultar las estadísticas de esta empresa.'});
  const sql=db(),business=access.business;
- const orders=await sql`select r.id,r.customer_name,r.phone,r.status,r.payment_status,r.amount,r.delivery_fee,r.hours,r.created_at,r.delivered_at,r.collected_at,r.machine_id,m.asset_code
+ const orders=await sql`select r.id,r.rental_business_id,r.customer_name,r.phone,r.status,r.payment_status,r.amount,r.delivery_fee,r.hours,r.created_at,r.delivered_at,r.collected_at,r.machine_id,m.asset_code
   from rental_orders r left join rental_machines m on m.id=r.machine_id
   where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId}
    and r.created_at>=now()-interval '400 days'
