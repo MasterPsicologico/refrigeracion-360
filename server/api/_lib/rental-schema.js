@@ -80,6 +80,7 @@ export async function ensureRentalSchema(){
    await tx`alter table rental_orders add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
    await tx`alter table rental_orders add column if not exists duration_mode text not null default 'fixed'`;
    await tx`alter table rental_orders add column if not exists pricing_mode text not null default 'fixed'`;
+   await tx`alter table rental_orders alter column pricing_mode set default 'fixed'`;
    await tx`alter table rental_orders add column if not exists fixed_hours integer`;
    await tx`update rental_orders set pricing_mode=case when lower(coalesce(pricing_mode,'')) in ('fixed','open_ended','half_day','full_day') then lower(pricing_mode) when lower(coalesce(pricing_mode,'')) in ('standard','fixed_time','time_fixed') then 'fixed' when lower(coalesce(pricing_mode,'')) in ('open','free','unlimited','time_free') then 'open_ended' when lower(coalesce(pricing_mode,'')) in ('half','halfday','half_day') then 'half_day' when lower(coalesce(pricing_mode,'')) in ('full','fullday','full_day') then 'full_day' else 'fixed' end where pricing_mode is null or pricing_mode not in ('fixed','open_ended','half_day','full_day')`;
    await tx`alter table rental_orders drop constraint if exists rental_orders_pricing_mode_check`;
