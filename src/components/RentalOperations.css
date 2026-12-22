@@ -1606,3 +1606,36 @@
 .rental-worker-task-group-title>span{display:grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:8px;background:#fff;color:#087f76;font-size:11px}
 .rental-worker-task-group-title.history{margin-top:15px;background:#f0f4f6;color:#536c75}
 .rental-worker-task-group-title.history>span{color:#536c75}
+
+
+/* Navegación móvil integrada en la cabecera de Unidad de negocio para todos los roles. */
+.rental-admin-hero{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px clamp(12px,2.5vw,22px) 14px}
+.rental-admin-business{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+.rental-admin-business-copy{flex:1 1 150px;min-width:125px}
+.rental-admin-business-copy h2{font-size:clamp(17px,3.4vw,23px)}
+.rental-admin-date{padding:7px 9px;font-size:11px}
+.rental-admin-menu-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;margin-left:auto;border:1px solid #ffffff75;border-radius:12px;background:#ffffff20;color:#fff;box-shadow:0 3px 10px #063b4522;cursor:pointer}
+.rental-admin-menu-button:focus-visible{outline:2px solid #c9fff5;outline-offset:2px}
+.rental-business-tools{min-width:0;justify-content:flex-end}
+@media(max-width:700px){
+ .rental-admin{width:100%;max-width:none;padding:0 0 18px;gap:12px}
+ .rental-admin-hero{margin:0;padding:11px 12px 13px;border-radius:0 0 15px 15px;gap:9px}
+ .rental-admin-business{gap:7px}
+ .rental-admin-identity{gap:5px}
+ .rental-admin-brandmark{width:34px;height:34px}
+ .rental-admin-brandmark svg{width:21px;height:21px}
+ .rental-admin-brandname b{font-size:12px}
+ .rental-admin-brandname strong{font-size:17px}
+ .rental-admin-icon{width:34px!important;height:34px!important;border-radius:10px!important}
+ .rental-admin-icon svg{width:20px!important;height:20px!important}
+ .rental-admin-business-copy{flex:1 1 125px}
+ .rental-admin-business-copy>span{font-size:8px}
+ .rental-admin-business-copy h2{font-size:16px;line-height:1.15}
+ .rental-admin-business-copy p{font-size:10px}
+ .rental-admin-date{padding:5px 7px;font-size:9px}
+ .rental-live-status{padding:5px 7px!important;font-size:9px!important}
+ .rental-admin-menu-button{width:36px;height:36px;flex-basis:36px}
+ .rental-business-tools{gap:6px}
+ .rental-business-tools select{min-width:0;max-width:none;flex:1;padding:8px 9px;font-size:11px}
+ .rental-business-tools .rental-secondary{padding:8px 10px;font-size:11px}
+}
