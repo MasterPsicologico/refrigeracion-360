@@ -52,7 +52,7 @@ export default function DashboardInsights(){
  const accuracyLabel=Number(p.evaluatedForecasts)>0?`${Number(p.accuracy).toFixed(1)}%`:'En aprendizaje';
  const yearEmpty=!data?.data?.hasYearHistory;
  return <section className="dashboard-intelligence">
-  <div className="di-heading"><div><span className="di-eyebrow"><BrainCircuit size={14}/> INTELIGENCIA DE NEGOCIO</span><h2>Así se mueve tu empresa</h2><p>Actividad real, tendencias y demanda estimada a partir de tus órdenes.</p></div><button type="button" className="di-refresh" onClick={refresh} disabled={busy}><RefreshCw size={15} className={busy?'di-spin':''}/> Actualizar</button></div>
+  <div className="di-heading"><div><span className="di-eyebrow"><BrainCircuit size={14}/> INTELIGENCIA DE NEGOCIO</span><h2>Así se mueve tu empresa</h2><p>Actividad real, tendencias y demanda estimada a partir de tus servicios y alquileres.</p></div><button type="button" className="di-refresh" onClick={refresh} disabled={busy}><RefreshCw size={15} className={busy?'di-spin':''}/> Actualizar</button></div>
   {error&&<div className="di-error">{error}</div>}
   <div className="di-insight-strip">
    <article className="di-ai-insight"><div className="di-ai-icon"><BrainCircuit size={20}/></div><div><small>LECTURA INTELIGENTE</small><b>{peakText}</b><span>Modelo estacional adaptativo · {p.confidence==='media'?'confianza media':p.confidence==='inicial'?'confianza inicial':'confianza baja'}</span></div></article>
@@ -60,9 +60,9 @@ export default function DashboardInsights(){
    <article><Activity size={18}/><small>Error medio</small><b>{Number(p.evaluatedForecasts)>0?Number(p.mae).toFixed(2):'—'}</b><span>Servicios de diferencia por hora</span></article>
   </div>
   <div className="di-card-list">
-   <Card icon={Clock3} title="Hoy · Evolución por hora" subtitle="Servicios recibidos y demanda prevista para las horas restantes." items={periods.today||[]} forecast tag="HOY"/>
-   <Card icon={CalendarDays} title="Esta semana" subtitle="Comparación de solicitudes de lunes a domingo." items={periods.week||[]} tag="7 DÍAS"/>
-   <Card icon={TrendingUp} title="Este mes" subtitle="Evolución diaria de las solicitudes registradas." items={periods.month||[]} type="line" tag="MES ACTUAL"/>
+   <Card icon={Clock3} title="Hoy · Evolución por hora" subtitle="Servicios y alquileres recibidos, con demanda prevista para las horas restantes." items={periods.today||[]} forecast tag="HOY"/>
+   <Card icon={CalendarDays} title="Esta semana" subtitle="Comparación de servicios y alquileres de lunes a domingo." items={periods.week||[]} tag="7 DÍAS"/>
+   <Card icon={TrendingUp} title="Este mes" subtitle="Evolución diaria de servicios y alquileres registrados." items={periods.month||[]} type="line" tag="MES ACTUAL"/>
    <Card icon={BarChart3} title="Últimos 12 meses" subtitle="Comportamiento mensual del volumen de servicios." items={periods.year||[]} empty={yearEmpty} tag="12 MESES"/>
   </div>
   <div className="di-model-note"><BrainCircuit size={16}/><span>El sistema guarda cada pronóstico horario, lo compara con los servicios que realmente entran y ajusta gradualmente la estimación. {Number(p.evaluatedForecasts)>0?'Ya hay resultados reales para evaluar el modelo.':'El modelo comenzará a evaluarse cuando se completen las primeras horas pronosticadas.'}</span></div>
