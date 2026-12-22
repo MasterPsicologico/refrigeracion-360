@@ -23,7 +23,7 @@ export default handler(async(req,res)=>{
   where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId}
    and r.created_at>=now()-interval '400 days'
   order by r.created_at desc`;
- const machines=await sql`select count(*)::int as total,
+ const machines=await sql`select count(*) filter(where archived_at is null)::int as total,
   count(*) filter(where status='available' and archived_at is null)::int as available,
   count(*) filter(where status in ('rented','assigned') and archived_at is null)::int as in_use,
   count(*) filter(where status='maintenance' and archived_at is null)::int as maintenance
@@ -48,7 +48,7 @@ export default handler(async(req,res)=>{
  const monthEnd=shiftDay(shiftDay(monthStart,32).slice(0,8)+'01',-1);
  const month=[];
  for(let d=monthStart;d<=monthEnd;d=shiftDay(d,1))month.push({date:d,label:d.slice(8,10),actual:0});
- const yearStart=shiftDay(today,-364),yearMap=new Map();
+ const yearMap=new Map();
  const year=Array.from({length:12},(_,i)=>{const d=new Date(today+'T12:00:00Z');d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-(11-i));const key=dayKey(d).slice(0,7);const item={month:key,label:['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][d.getUTCMonth()],actual:0};yearMap.set(key,item);return item});
  const machineMap=new Map();
  for(const o of orders){
