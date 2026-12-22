@@ -1471,3 +1471,125 @@
 .rental-worker-pickup-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1.5px solid #d94b55;border-radius:9px;background:#fff7f7;color:#a52f3b;font-size:10px;font-weight:850}
 .rental-worker-task.is-expanded{gap:13px}
 @media(max-width:520px){.rental-worker-task-summary{grid-template-columns:40px minmax(0,1fr) 26px;gap:8px}.rental-worker-summary-links{padding-left:48px}.rental-worker-task-summary-main>b{font-size:15px}}
+
+
+/* Ajustes de ancho, controles y estado final de las tarjetas de alquiler */
+.rental-admin.rental-worker-view,
+.rental-admin.rental-worker-view > *,
+.rental-worker-view .rental-worker-tasks,
+.rental-worker-view .rental-worker-task-list,
+.rental-worker-view .rental-worker-task {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.rental-admin.rental-worker-view {
+  overflow-x: clip;
+}
+.rental-worker-view > .rental-worker-tasks {
+  padding: clamp(12px, 2vw, 20px);
+}
+.rental-worker-task-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rental-worker-task-customer,
+.rental-worker-task-times,
+.rental-worker-pricing,
+.rental-worker-timeline-shell,
+.rental-worker-task-actions {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.rental-worker-pricing {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #d8e9e6;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #f5fcfa, #eef8f6);
+}
+.rental-worker-pricing label {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  color: #176d68;
+  font: 800 13px Manrope, system-ui, sans-serif;
+}
+.rental-worker-pricing label > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.rental-worker-pricing select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 38px 10px 12px;
+  border: 1px solid #cfe2df;
+  border-radius: 11px;
+  outline: none;
+  background-color: #fff;
+  color: #24474b;
+  font: 600 13px Manrope, system-ui, sans-serif;
+  line-height: 1.35;
+  box-shadow: 0 2px 6px #174b4810;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23087975' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+.rental-worker-pricing select:focus-visible {
+  border-color: #078b84;
+  box-shadow: 0 0 0 3px #078b8424;
+}
+.rental-worker-pricing small {
+  color: #627b7b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.rental-worker-task-complete-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 1px solid #b9e4d0;
+  border-radius: 11px;
+  background: #eaf8f0;
+  color: #18734b;
+  font: 800 12px Manrope, system-ui, sans-serif;
+}
+.rental-worker-task.is-expanded .rental-worker-timeline {
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .rental-admin.rental-worker-view {
+    padding-inline: 0;
+  }
+  .rental-worker-view > .rental-worker-tasks {
+    margin-inline: 0;
+    padding: 12px;
+    border-radius: 14px;
+  }
+  .rental-worker-task {
+    padding: 12px;
+  }
+  .rental-worker-task-customer,
+  .rental-worker-task-times,
+  .rental-worker-pricing,
+  .rental-worker-timeline-shell {
+    width: 100%;
+  }
+  .rental-worker-pricing select {
+    font-size: 12px;
+    white-space: normal;
+  }
+}
