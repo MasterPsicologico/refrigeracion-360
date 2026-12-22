@@ -6,7 +6,6 @@ import {listRentalBusinesses,rentalBusinessAccess} from '../_lib/rental-access.j
 import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-service.js';
 const clean=v=>typeof v==='string'?v.trim():'';
 export default handler(async(req,res)=>{
- await ensureSchema();await ensureRentalSchema();
  const user=await requireUser(req),sql=db();
  if(req.method==='GET'){
   const businesses=await listRentalBusinesses(user);
@@ -21,6 +20,8 @@ export default handler(async(req,res)=>{
   return res.json({businesses,members});
  }
  if(!only(req,res,'POST'))return;
+ // Run schema upgrades only for write operations; read-only dashboard requests must stay fast.
+ await ensureSchema();await ensureRentalSchema();
  const body=req.body||{},action=clean(body.action);
  if(action==='create'){
   if(user.role!=='owner')return res.status(403).json({error:'Solo el propietario principal puede crear nuevas empresas.'});
