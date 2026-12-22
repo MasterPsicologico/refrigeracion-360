@@ -59,7 +59,7 @@ test('el administrador autorizado puede confirmar una recogida aunque no sea el 
 
 test('al guardar un alquiler el servidor asigna solo trabajadores libres y deja la recogida para su propia asignación',async()=>{
  const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
- assert.match(api,/not exists\(select 1 from rental_orders busy/);assert.match(api,/worker_assignment_status/);assert.match(api,/delivery_worker_id,pickup_worker_id,machine_id,duration_mode,worker_assignment_status/);assert.match(api,/auto_reserved/);assert.match(api,/worker_assignment_pending/);
+ assert.match(api,/not exists\(select 1 from rental_orders busy/);assert.match(api,/worker_assignment_status/);assert.match(api,/delivery_worker_id,pickup_worker_id,machine_id,worker_assignment_status/);assert.match(api,/auto_reserved/);assert.match(api,/worker_assignment_pending/);
 });
 test('aceptar una solicitud web crea un alquiler real y conserva la asignación pendiente si no hay trabajador libre',async()=>{
  const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
