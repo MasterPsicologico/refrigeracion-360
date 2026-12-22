@@ -1,6 +1,4 @@
 import {db} from '../_lib/db.js';
-import {ensureSchema} from '../_lib/schema.js';
-import {ensureRentalSchema} from '../_lib/rental-schema.js';
 import {handler,requireUser,only} from '../_lib/auth.js';
 import {rentalBusinessAccess} from '../_lib/rental-access.js';
 
@@ -12,7 +10,6 @@ const money=n=>Number(n)||0;
 
 export default handler(async(req,res)=>{
  if(!only(req,res,'GET'))return;
- await ensureSchema();await ensureRentalSchema();
  const user=await requireUser(req),businessId=String(req.query?.business_id||'').trim();
  if(!businessId)return res.status(400).json({error:'Selecciona una empresa de alquiler.'});
  const access=await rentalBusinessAccess(user,businessId);
@@ -34,10 +31,11 @@ export default handler(async(req,res)=>{
  const today=todayRow.today,weekday=Number(todayRow.weekday),currentHour=Number(todayRow.hour);
  const activeStatuses=['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','worker_en_route','worker_arrived'];
  const completedStatuses=['collected','inspected','available'];
- const valid=orders.filter(o=>o.status!=='cancelled');
- const active=orders.filter(o=>activeStatuses.includes(o.status));
- const completed=orders.filter(o=>completedStatuses.includes(o.status));
- const paid=orders.filter(o=>o.payment_status==='paid');
+ const validOrders=orders.filter(o=>o.created_at&&Number.isFinite(new Date(o.created_at).getTime()));
+ const valid=validOrders.filter(o=>o.status!=='cancelled');
+ const active=validOrders.filter(o=>activeStatuses.includes(o.status));
+ const completed=validOrders.filter(o=>completedStatuses.includes(o.status));
+ const paid=validOrders.filter(o=>o.payment_status==='paid');
  const totalValue=valid.reduce((s,o)=>s+money(o.amount)+money(o.delivery_fee),0);
  const collectedValue=paid.reduce((s,o)=>s+money(o.amount)+money(o.delivery_fee),0);
  const customers=new Set(orders.map(o=>String(o.phone||'').replace(/\D/g,'')).filter(Boolean)).size;
@@ -52,7 +50,7 @@ export default handler(async(req,res)=>{
  const yearMap=new Map();
  const year=Array.from({length:12},(_,i)=>{const d=new Date(today+'T12:00:00Z');d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-(11-i));const key=dayKey(d).slice(0,7);const item={month:key,label:['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][d.getUTCMonth()],actual:0};yearMap.set(key,item);return item});
  const machineMap=new Map();
- for(const o of orders){
+ for(const o of validOrders){
   if(o.status==='cancelled')continue;
   const d=new Date(o.created_at),day=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
   const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',hourCycle:'h23'}).format(d));
@@ -67,6 +65,6 @@ export default handler(async(req,res)=>{
  const [repeat]=await sql`select count(*)::int as total from(select phone from rental_orders where rental_business_id=${businessId} and nullif(phone,'') is not null group by phone having count(*)>1) q`;
  const [duration]=await sql`select coalesce(avg(hours),0)::numeric(10,1) as average_hours from rental_orders where rental_business_id=${businessId} and status<>'cancelled'`;
  return res.status(200).json({business:{id:business.id,name:business.name},generated_at:new Date().toISOString(),
-  kpis:{orders:valid.length,active:active.length,completed:completed.length,cancelled:orders.filter(o=>o.status==='cancelled').length,paid:paid.length,total_value:totalValue,collected_value:collectedValue,customers,repeat_customers:Number(repeat.total)||0,average_hours:Number(duration.average_hours)||0,machines:Number(machines.total)||0,available:Number(machines.available)||0,in_use:Number(machines.in_use)||0,maintenance:Number(machines.maintenance)||0},
+  kpis:{orders:valid.length,active:active.length,completed:completed.length,cancelled:validOrders.filter(o=>o.status==='cancelled').length,paid:paid.length,total_value:totalValue,collected_value:collectedValue,customers,repeat_customers:Number(repeat.total)||0,average_hours:Number(duration.average_hours)||0,machines:Number(machines.total)||0,available:Number(machines.available)||0,in_use:Number(machines.in_use)||0,maintenance:Number(machines.maintenance)||0},
   periods:{today:hourly,week,weeks,month,year},top_machines:topMachines});
 });
