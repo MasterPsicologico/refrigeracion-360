@@ -231,8 +231,18 @@ const rentalHandler=handler(async(req,res)=>{
  }
  const body=req.body||{},id=cleanText(body.id,64),action=cleanText(body.action,40);
  if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'Orden no válida.'});
- const [current]=await sql`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId}`;
+ let [current]=await sql`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId}`;
  if(!current)return res.status(404).json({error:'Alquiler no encontrado en esta empresa.'});
+ // Legacy rentals may lack pickup_worker_id even though the delivery worker owns the follow-up.
+ // Let only that same worker claim the unassigned pickup, atomically, before advancing it.
+ if(!canManage&&['dispatch_pickup','arrive_pickup','collect'].includes(action)&&!current.pickup_worker_id&&current.delivery_worker_id===user.id&&['delivered','pickup_scheduled'].includes(current.status)){
+  const [claimed]=await sql`update rental_orders set pickup_worker_id=${user.id},updated_at=now() where id=${id} and rental_business_id=${businessId} and pickup_worker_id is null and delivery_worker_id=${user.id} returning *`;
+  if(claimed){
+   current=claimed;
+   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${id},${user.id},'pickup_self_assigned',${current.status},${current.status},${sql.json({worker_id:user.id,source:'original_delivery_worker'})})`;
+  }
+ }
  if(action==='claim_delivery'){
   if(!canManage)return res.status(403).json({error:'Solo un administrador puede tomar una entrega directamente.'});
   if(!['confirmed','washer_assigned','preparing'].includes(current.status))return res.status(409).json({error:'La entrega ya comenzó o el alquiler no admite tomarla.'});
