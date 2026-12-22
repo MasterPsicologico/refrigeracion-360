@@ -1689,3 +1689,12 @@
  .rental-admin.rental-worker-view .rental-admin-header-actions>.rental-admin-menu-button{width:35px;height:35px;flex-basis:35px}
  .rental-admin.rental-worker-view .rental-admin-header-actions>.rental-live-status{padding:5px 7px;font-size:9px}
 }
+
+/* Las tarjetas del trabajador permanecen abiertas: información esencial arriba y sin bloque duplicado. */
+.rental-admin.rental-worker-view .rental-worker-task-summary-static{grid-template-columns:44px minmax(0,1fr);cursor:default}
+.rental-admin.rental-worker-view .rental-worker-summary-links{padding-left:54px;gap:7px}
+.rental-admin.rental-worker-view .rental-worker-delivered-chip,.rental-admin.rental-worker-view .rental-worker-pickup-chip{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1.5px solid;border-radius:10px;font-size:10px;font-weight:850;line-height:1.25;white-space:normal}
+.rental-admin.rental-worker-view .rental-worker-delivered-chip{border-color:#168e68;background:#effbf5;color:#13734f}
+.rental-admin.rental-worker-view .rental-worker-pickup-chip{border-color:#d94b55;background:#fff7f7;color:#a52f3b}
+.rental-admin.rental-worker-view .rental-worker-task-next{margin-top:2px}
+@media(max-width:520px){.rental-admin.rental-worker-view .rental-worker-task-summary-static{grid-template-columns:40px minmax(0,1fr);gap:8px}.rental-admin.rental-worker-view .rental-worker-summary-links{padding-left:0}.rental-admin.rental-worker-view .rental-worker-delivered-chip,.rental-admin.rental-worker-view .rental-worker-pickup-chip{font-size:9px;padding:6px 7px}}
