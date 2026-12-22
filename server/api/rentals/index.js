@@ -8,7 +8,7 @@ import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-serv
 import {syncRentalPickupReminders,processRentalPickupReminder} from '../_lib/rental-jobs.js';
 const rentalHandler=handler(async(req,res)=>{
  if(!['GET','POST','PATCH'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'})}
- await ensureSchema();await ensureRentalSchema();
+ await ensureSchema();if(req.method!=='GET')await ensureRentalSchema();
  const user=await requireUser(req),sql=db();
  const requestedId=cleanText(req.query?.business_id||req.body?.business_id,64);
  const access=await rentalBusinessAccess(user,requestedId),business=access.business,businessId=business.id,canManage=access.canManage;
