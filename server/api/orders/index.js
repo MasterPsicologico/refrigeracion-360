@@ -68,6 +68,14 @@ export default handler(async (req, res) => {
       left join users pu on pu.id=r.pickup_worker_id
       where r.organization_id=${me.organization_id}
         and (
+          r.archived_at is null
+          or (
+            ${scope === 'assigned_only'}
+            and (r.delivery_worker_id=${me.id} or r.pickup_worker_id=${me.id})
+            and r.status not in ('available','cancelled','collected','inspected')
+          )
+        )
+        and (
           ${scope === 'platform_global'}
           or (
             ${scope === 'rental_businesses'}
