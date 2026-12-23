@@ -25,13 +25,13 @@ const rentalHandler=handler(async(req,res)=>{
       from rental_order_events e left join users u on u.id=e.actor_id where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
      from rental_orders r left join rental_machines m on m.id=r.machine_id
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id left join rental_public_requests p on p.converted_order_id=r.id and p.rental_business_id=r.rental_business_id
-     where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId} order by r.created_at desc limit 250 offset ${orderOffset}`
+     where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId} and r.archived_at is null order by r.created_at desc limit 250 offset ${orderOffset}`
    :await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,p.latitude as latitude,p.longitude as longitude,
      (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',case when e.actor_id is not null and coalesce(e.details->>'actor_name','')='' then coalesce(e.details,'{}'::jsonb)||jsonb_build_object('actor_name',u.full_name) else e.details end,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
       from rental_order_events e left join users u on u.id=e.actor_id where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
      from rental_orders r left join rental_machines m on m.id=r.machine_id
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id left join rental_public_requests p on p.converted_order_id=r.id and p.rental_business_id=r.rental_business_id
-     where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId}
+     where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId} and r.archived_at is null
       and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) order by r.created_at desc limit 250`;
   const reminderAcks=await sql`select rental_order_id,reminder_type from rental_order_reminder_acknowledgements where rental_business_id=${businessId} and user_id=${user.id}`;
   const ackSet=new Set(reminderAcks.map(x=>x.rental_order_id+':'+x.reminder_type));
@@ -235,6 +235,16 @@ const rentalHandler=handler(async(req,res)=>{
  if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'Orden no válida.'});
  let [current]=await sql`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId}`;
  if(!current)return res.status(404).json({error:'Alquiler no encontrado en esta empresa.'});
+ if(action==='delete_order'){
+  if(!canManage)return res.status(403).json({error:'Solo la administración puede eliminar tarjetas de servicios.'});
+  const [locked]=await sql`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null for update`;
+  if(!locked)return res.status(404).json({error:'La tarjeta ya no existe o fue eliminada.'});
+  if(!['cancelled','collected','inspected','available'].includes(locked.status))return res.status(409).json({error:'Para proteger el servicio, primero debes cancelar o finalizar el alquiler antes de eliminar su tarjeta.'});
+  await sql`update rental_orders set archived_at=now(),updated_at=now() where id=${id} and rental_business_id=${businessId} and archived_at is null`;
+  await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+   values(${business.organization_id},${businessId},${id},${user.id},'order_card_archived',${locked.status},${locked.status},${sql.json({customer_name:locked.customer_name,reason:'Eliminado por administrador; historial conservado'})})`;
+  return res.json({ok:true,archived:true,id});
+ }
  // Legacy rentals may lack pickup_worker_id even though the delivery worker owns the follow-up.
  // Let only that same worker claim the unassigned pickup, atomically, before advancing it.
  if(!canManage&&['dispatch_pickup','arrive_pickup','collect'].includes(action)&&!current.pickup_worker_id&&current.delivery_worker_id===user.id&&['delivered','pickup_scheduled'].includes(current.status)){
