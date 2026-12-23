@@ -108,7 +108,7 @@ const rentalHandler=handler(async(req,res)=>{
      diagnosticStage='mark_request_accepted';
      await tx`update rental_public_requests set status='accepted',converted_order_id=${order.id},updated_at=now() where id=${request.id}`;
      diagnosticStage='write_confirm_event';
-     await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+     await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
       values(${business.organization_id},${businessId},${order.id},${user.id},'confirm','received','confirmed',${tx.json({source:'public_request',request_id:request.id,whatsapp_opt_in:Boolean(request.whatsapp_opt_in),worker_id:worker?.id||null,worker_name:worker?.full_name||null,assignment_status:worker?'assigned':'pending',machine_id:machine?.id||null,estimated_delivery_minutes:etaMinutes,eta_basis:samples>=5?'median_of_recent_completed_deliveries_same_city':null})})`;
      if(worker){
       diagnosticStage='write_worker_assignment_event';
