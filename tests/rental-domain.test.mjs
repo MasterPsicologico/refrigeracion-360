@@ -64,7 +64,7 @@ test('al guardar un alquiler el servidor asigna solo trabajadores libres y deja 
 });
 test('aceptar una solicitud web crea un alquiler real y conserva la asignación pendiente si no hay trabajador libre',async()=>{
  const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
- assert.match(api,/converted_order_id/);assert.match(api,/source:'public_request'/);assert.match(api,/all_workers_busy_or_none_available/);assert.match(api,/automatic_queue_after_job_completed/);
+ assert.match(api,/converted_order_id/);assert.match(api,/source:'public_request'/);assert.match(api,/all_workers_busy_or_none_available/);assert.match(api,/dispatchPendingRentalAssignments/);assert.match(api,/source:'public_request'/);
 });
 test('el cliente solo recibe avisos de WhatsApp si autorizó expresamente y la estimación usa entregas históricas',async()=>{
  const {readFile}=await import('node:fs/promises');const schema=await readFile(new URL('../server/api/_lib/rental-schema.js',import.meta.url),'utf8');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');const form=await readFile(new URL('../src/components/RentalRequestForm.jsx',import.meta.url),'utf8');
