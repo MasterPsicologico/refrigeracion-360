@@ -48,7 +48,9 @@ export default handler(async(req,res)=>{
   await sql`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
    values(${business.id},${business.organization_id},${user.id},'worker')
    on conflict(rental_business_id,user_id) do update set role='worker',active=true`;
-  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:'worker'},message:'Tu cuenta quedó vinculada como trabajador.'});
+  const queue=await dispatchPendingRentalAssignments(sql,{businessId:business.id,limit:20,preferredWorkerId:user.id});
+  try{await dispatchRentalNotificationOutbox(sql,{limit:40})}catch(error){console.error('new worker queue notification dispatch:',error)}
+  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:'worker'},assigned_order:queue.assigned[0]?.order_id||null,message:'Tu cuenta quedó vinculada como trabajador.'});
  }
  const businessId=clean(body.business_id);
  const access=await rentalBusinessAccess(user,businessId);
@@ -98,7 +100,9 @@ export default handler(async(req,res)=>{
    values(${businessId},${access.business.organization_id},${targetId},${role})
    on conflict(rental_business_id,user_id) do update set role=excluded.role,active=true
    returning user_id,role,active`;
-  return res.json({member,message:role==='admin'?'Ahora administra esta empresa, sin convertirse en propietario de la plataforma.':'El acceso quedó configurado como trabajador.'});
+  const queue=role==='worker'?await dispatchPendingRentalAssignments(sql,{businessId,limit:20,preferredWorkerId:targetId}):{assigned:[]};
+  if(queue.assigned.length)try{await dispatchRentalNotificationOutbox(sql,{limit:40})}catch(error){console.error('role-change queue notification dispatch:',error)}
+  return res.json({member,assigned_order:queue.assigned[0]?.order_id||null,message:role==='admin'?'Ahora administra esta empresa, sin convertirse en propietario de la plataforma.':'El acceso quedó configurado como trabajador.'});
  }
  if(action==='remove_member'){
   if(!access.canManage)return res.status(403).json({error:'No tienes permisos para retirar integrantes de esta empresa.'});
