@@ -596,15 +596,28 @@ const rentalHandler=handler(async(req,res)=>{
 });
 export default async function(req,res){
  await rentalHandler(req,res);
- if(['POST','PATCH'].includes(req.method)&&Number(res.statusCode||200)<400){
+ if(Number(res.statusCode||200)<400){
   try{
-   await ensureSchema();await ensureRentalSchema();
-   const action=String(req.body?.action||'');
    const businessId=String(req.query?.business_id||req.body?.business_id||'').trim();
-   if(req.method==='PATCH'&&req.body?.id&&['deliver','release','cancel','reject_assignment'].includes(action)&&businessId)await dispatchPendingRentalAssignments(db(),{businessId,limit:20});
-   if(req.method==='POST'&&businessId)await dispatchPendingRentalAssignments(db(),{businessId,limit:20});
-   if(req.method==='PATCH'&&req.body?.id&&['deliver','schedule_pickup','claim_pickup','reschedule_pickup','adjust_delivered_at','adjust_hours','dispatch_pickup','collect','cancel','release','adjust_rental_schedule'].includes(action))await syncRentalPickupReminders(String(req.body.id));
-   await dispatchRentalNotificationOutbox(db(),{limit:40});
-  }catch(error){console.error('rental notification dispatch:',error)}
+   if(req.method==='GET'&&businessId){
+    await ensureSchema();await ensureRentalSchema();
+    const sql=db();
+    const [queued]=await sql`select exists(select 1 from rental_orders where rental_business_id=${businessId}
+     and delivery_worker_id is null and worker_assignment_status='pending' and archived_at is null
+     and status in ('received','confirmed','washer_assigned','preparing')) as has_pending`;
+    if(queued?.has_pending){
+     const result=await dispatchPendingRentalAssignments(sql,{businessId,limit:20});
+     if(result.assigned.length)await dispatchRentalNotificationOutbox(sql,{limit:40});
+    }
+   }
+   if(['POST','PATCH'].includes(req.method)){
+    await ensureSchema();await ensureRentalSchema();
+    const action=String(req.body?.action||'');
+    if(req.method==='PATCH'&&req.body?.id&&['deliver','release','cancel','reject_assignment'].includes(action)&&businessId)await dispatchPendingRentalAssignments(db(),{businessId,limit:20});
+    if(req.method==='POST'&&businessId)await dispatchPendingRentalAssignments(db(),{businessId,limit:20});
+    if(req.method==='PATCH'&&req.body?.id&&['deliver','schedule_pickup','claim_pickup','reschedule_pickup','adjust_delivered_at','adjust_hours','dispatch_pickup','collect','cancel','release','adjust_rental_schedule'].includes(action))await syncRentalPickupReminders(String(req.body.id));
+    await dispatchRentalNotificationOutbox(db(),{limit:40});
+   }
+  }catch(error){console.error('rental assignment/notification dispatch:',error)}
  }
 }
