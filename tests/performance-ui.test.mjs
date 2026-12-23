@@ -33,3 +33,10 @@ test('el módulo de alquileres permanece montado al navegar después de abrir Pe
  assert.match(app,/setRentalModuleMounted\(true\)/);
  assert.match(app,/display:tab==='orders'\?'contents':'none'/);
 });
+
+test('el botón Iniciar recogida abre el expediente en vez de enviar una salida sin ETA',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ const card=source.slice(source.indexOf('const nextAction='),source.indexOf('</article></React.Fragment>',source.indexOf('const nextAction=')));
+ assert.match(card,/if\(action==='dispatch_pickup'\)\{setSelected\(order\);return\}/);
+ assert.doesNotMatch(card,/busy\?'Actualizando/);
+});
