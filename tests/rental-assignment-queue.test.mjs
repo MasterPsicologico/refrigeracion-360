@@ -18,8 +18,9 @@ test('la cola persistente asigna por antigüedad y bloquea trabajadores con tare
 test('la asignación se vuelve a intentar al crear un alquiler o liberar/rechazar una tarea',async()=>{
  const api=await read('server/api/rentals/index.js');
  assert.match(api,/dispatchPendingRentalAssignments/);
- for(const action of ['deliver','collect','release','cancel','reject_assignment'])assert.ok(api.includes("'"+action+"'"),action);
+ for(const action of ['deliver','release','cancel','reject_assignment','assign_worker'])assert.ok(api.includes("'"+action+"'"),action);
  assert.match(api,/req\.method==='POST'&&businessId/);
+ assert.match(api,/req\\.method==='GET'&&businessId/);
 });
 
 test('los cambios de disponibilidad usan el mismo motor y priorizan al trabajador elegido',async()=>{
