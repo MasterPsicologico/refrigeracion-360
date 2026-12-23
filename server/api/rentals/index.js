@@ -387,9 +387,17 @@ const rentalHandler=handler(async(req,res)=>{
  if(action==='acknowledge_worker_acceptance'){
    if(!canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede confirmar la aceptación.'});
    if(current.status!=='confirmed')return res.status(409).json({error:'El trabajador todavía no ha aceptado este pedido.'});
-   const [order]=await sql`update rental_orders set manager_acknowledged_at=coalesce(manager_acknowledged_at,now()),updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
-   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status) values(${business.organization_id},${businessId},${id},${user.id},'manager_acknowledged_worker_acceptance',${current.status},${current.status})`;
-   return res.status(200).json({order});
+   const result=await sql.begin(async tx=>{
+    const [updated]=await tx`update rental_orders set manager_acknowledged_at=now(),updated_at=now() where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and manager_acknowledged_at is null returning *`;
+    if(updated){
+     await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status) values(${business.organization_id},${businessId},${id},${user.id},'manager_acknowledged_worker_acceptance',${current.status},${current.status})`;
+     return {order:updated,alreadyAcknowledged:false};
+    }
+    const [existing]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId}`;
+    if(!existing)throw Object.assign(new Error('El alquiler ya no existe en esta empresa.'),{status:404});
+    return {order:existing,alreadyAcknowledged:true};
+   });
+   return res.status(200).json({order:result.order,acknowledged:Boolean(result.order.manager_acknowledged_at),alreadyAcknowledged:result.alreadyAcknowledged});
   }
   if(action==='acknowledge_pickup_reminder'){
    if(!canManage&&current.delivery_worker_id!==user.id&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'No tienes permiso para confirmar este recordatorio.'});

@@ -46,3 +46,23 @@ test('al abrir órdenes de alquiler selecciona hoy y centra el día seleccionado
  assert.match(source,/activePanel==='orders'&&data\.canManage\)setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
  assert.match(source,/strip\.scrollTo\(\{left:Math\.max\(0,centeredLeft\),behavior:'auto'\}\)/);
 });
+
+test('la aceptación atendida se bloquea localmente antes de sincronizar y no vuelve a abrirse por respuestas atrasadas',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ const refresh=source.slice(source.indexOf('const refresh=async'),source.indexOf('const respondToIncomingAssignment='));
+ const acknowledge=source.slice(source.indexOf('{acceptedNotice&&'),source.indexOf('{activePickupReminder&&'));
+ assert.match(refresh,/localStorage\.getItem\(key\)/);
+ assert.match(refresh,/dismissedAcceptedNotices\.current\.add\(o\.id\)/);
+ assert.ok(acknowledge.indexOf('dismissedAcceptedNotices.current.add(noticeId)')<acknowledge.indexOf('await api('));
+ assert.match(acknowledge,/setAcceptedNotice\(null\)/);
+ assert.doesNotMatch(acknowledge,/await refresh\(businessId\)/);
+});
+
+test('el endpoint de confirmación del administrador es idempotente y no duplica eventos',async()=>{
+ const source=await read('../server/api/rentals/index.js');
+ const action=source.slice(source.indexOf("if(action==='acknowledge_worker_acceptance')"),source.indexOf("if(action==='acknowledge_pickup_reminder')"));
+ assert.match(action,/manager_acknowledged_at is null returning \*/);
+ assert.match(action,/if\(updated\)\{/);
+ assert.match(action,/alreadyAcknowledged:true/);
+ assert.equal((action.match(/manager_acknowledged_worker_acceptance/g)||[]).length,1);
+});
