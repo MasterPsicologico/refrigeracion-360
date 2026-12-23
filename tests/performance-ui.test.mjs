@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+
+const read=path=>readFile(new URL(path,import.meta.url),'utf8');
+
+test('las actualizaciones silenciosas no bloquean la interfaz ni recargan directorios',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ assert.match(source,/refresh=async\(nextId=businessId,\{silent=false\}=\{\}\)/);
+ assert.match(source,/if\(!silent\)setBusy\(true\)/);
+ assert.match(source,/managementLoadedBusiness\.current!==chosen\.id/);
+ assert.match(source,/setInterval\(tick,45000\)/);
+});
+
+test('los eventos SSE se agrupan y no provocan una recarga completa por cada evento',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ assert.match(source,/realtimeRefreshTimer\.current=window\.setTimeout/);
+ assert.match(source,/refreshRef\.current\?\.\(lastBusiness\.current\|\|businessId,\{silent:true\}\)/);
+ assert.match(source,/if\(realtimeRefreshTimer\.current\)window\.clearTimeout/);
+});
+
+test('las acciones del trabajador actualizan el estado local antes de esperar a la API',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ const action=source.slice(source.indexOf('const advanceWorkerTask='),source.indexOf('const setPricingMode='));
+ assert.ok(action.indexOf('applyOrder(optimistic)')<action.indexOf('await api('));
+ assert.match(action,/applyOrder\(previous\)/);
+ assert.match(action,/refresh\(businessId,\{silent:true\}\)/);
+});
+
+test('el módulo de alquileres permanece montado al navegar después de abrir Pedidos',async()=>{
+ const app=await read('../src/App.jsx');
+ assert.match(app,/rentalModuleMounted/);
+ assert.match(app,/setRentalModuleMounted\(true\)/);
+ assert.match(app,/display:user\.role==='technician'\|\|tab==='orders'\?'contents':'none'/);
+});
