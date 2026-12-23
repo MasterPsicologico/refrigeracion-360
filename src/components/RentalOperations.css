@@ -1364,7 +1364,8 @@
     overflow-y:auto!important;
     overflow-x:hidden!important;
     justify-self:stretch!important;
-    align-content:center!important;
+    align-content:start!important;
+    scroll-padding-top:calc(22px + env(safe-area-inset-top));
   }
 }
 
