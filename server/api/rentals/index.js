@@ -330,8 +330,7 @@ const rentalHandler=handler(async(req,res)=>{
    const nextStatus=locked.status==='confirmed'&&locked.machine_id&&assignee?'washer_assigned':locked.status;
    const [updated]=await tx`update rental_orders set delivery_worker_id=${assignee?.id||null},status=${nextStatus},
     worker_assignment_status=${assignee?'assigned':'pending'},worker_assignment_pending_at=${assignee?null:new Date()},
-    manager_acknowledged_at=null,updated_at=now() where id=${id} and rental_business_id=${businessId} and collected_at is null and status in ('delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived') returning *`;
-   if(!order)throw Object.assign(new Error('La recogida ya fue registrada. No se modificó el alquiler.'),{status:409});
+    manager_acknowledged_at=null,updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${id},${user.id},'worker_rejected_assignment',${locked.status},${nextStatus},
      ${tx.json({worker_id:user.id,reason,reason_label:reasons[reason],reassigned_to:assignee?.id||null,reassigned_to_name:assignee?.full_name||null,assignment_source:assignee?assignmentSource:'pending_queue'})})`;
@@ -387,7 +386,8 @@ const rentalHandler=handler(async(req,res)=>{
    const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
    if(!canChangeRentalPricing(locked)||!locked.delivered_at)throw Object.assign(new Error('La lavadora ya fue recogida o el alquiler dejó de estar activo. No se puede cambiar su modalidad de cobro.'),{status:409});
    if(new Date(locked.delivered_at).getTime()!==deliveredAt.getTime())throw Object.assign(new Error('La hora de entrega cambió. Actualiza el expediente antes de aplicar la modalidad.'),{status:409});
-   const [order]=await tx`update rental_orders set pricing_mode=${mode},fixed_hours=coalesce(fixed_hours,${configuredHours}),duration_mode=${nextDuration},hours=${nextHours},amount=${nextAmount},pickup_at=${nextPickup},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+   const [order]=await tx`update rental_orders set pricing_mode=${mode},fixed_hours=coalesce(fixed_hours,${configuredHours}),duration_mode=${nextDuration},hours=${nextHours},amount=${nextAmount},pickup_at=${nextPickup},updated_at=now() where id=${id} and rental_business_id=${businessId} and collected_at is null and status in ('delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived') returning *`;
+   if(!order)throw Object.assign(new Error('La recogida ya fue registrada. No se modificó el alquiler.'),{status:409});
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${id},${user.id},'rental_pricing_mode_changed',${locked.status},${locked.status},${tx.json({old_mode:locked.pricing_mode||'fixed',new_mode:mode,delivered_at:order.delivered_at,pickup_at:order.pickup_at,hours:order.hours,amount:order.amount})})`;
    return order;
