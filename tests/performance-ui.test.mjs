@@ -101,3 +101,14 @@ test('el calendario de administración vuelve al día de hoy y lo centra tras ab
  assert.match(source,/\[0,120,320,600,900\]\.forEach/);
  assert.match(source,/strip\.clientWidth-dayRect\.width\)\/2/);
 });
+
+
+test('Órdenes de servicio siempre abre en la fecha de hoy y centra el día seleccionado',async()=>{
+ const source=await read('../src/App.jsx');
+ assert.match(source,/if\(tab==='orders'\)setSelectedOrderDate\(todayInBogota\(\)\)/);
+ assert.match(source,/orderDaysTrackRef\.current/);
+ assert.match(source,/selectedOrderDayRef\.current/);
+ assert.match(source,/\[0,100,250,500,850\]\.forEach/);
+ assert.match(source,/dayRect\.left-trackRect\.left/);
+ assert.match(source,/track\.scrollLeft=target/);
+});
