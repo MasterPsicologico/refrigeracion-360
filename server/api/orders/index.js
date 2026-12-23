@@ -23,7 +23,7 @@ export default handler(async (req, res) => {
       left join users u on u.id = o.assigned_to
       left join service_catalog sc on sc.organization_id = o.organization_id
         and (sc.id = o.service_id or (o.service_id is null and sc.slug = o.service_slug))
-      where o.organization_id = ${me.organization_id}
+      where o.organization_id = ${me.organization_id} and o.archived_at is null
         and (${scope === 'platform_global'} or ( ${scope === 'assigned_only'} and o.assigned_to = ${me.id}))
       order by o.created_at desc
     ` : [];
