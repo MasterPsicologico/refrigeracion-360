@@ -245,6 +245,31 @@ const rentalHandler=handler(async(req,res)=>{
    values(${business.organization_id},${businessId},${id},${user.id},'order_card_archived',${locked.status},${locked.status},${sql.json({customer_name:locked.customer_name,reason:'Eliminado por administrador; historial conservado'})})`;
   return res.json({ok:true,archived:true,id});
  }
+ if(action==='confirm'||action==='cancel'){
+  if(!canManage)return res.status(403).json({error:'Solo la administración puede confirmar o cancelar este pedido.'});
+  const result=await sql.begin(async tx=>{
+   const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null for update`;
+   if(!locked)throw Object.assign(new Error('El pedido ya no está disponible o fue cancelado.'),{status:404});
+   if(action==='confirm'){
+    if(locked.status!=='received')throw Object.assign(new Error('Este pedido ya fue confirmado o cambió de estado. Actualiza la pantalla.'),{status:409});
+    const [order]=await tx`update rental_orders set status='confirmed',updated_at=now() where id=${id} and status='received' returning *`;
+    if(!order)throw Object.assign(new Error('No se pudo confirmar el pedido porque cambió al mismo tiempo.'),{status:409});
+    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+     values(${business.organization_id},${businessId},${id},${user.id},'confirm','received','confirmed',${tx.json({source:'administrator_confirmation'})})`;
+    return {order,confirmed:true};
+   }
+   if(!['received','confirmed','washer_assigned','preparing'].includes(locked.status))throw Object.assign(new Error('No se puede cancelar porque la entrega ya comenzó o el pedido cambió de estado.'),{status:409});
+   const [order]=await tx`update rental_orders set status='cancelled',archived_at=now(),updated_at=now() where id=${id} and status=${locked.status} returning *`;
+   if(!order)throw Object.assign(new Error('No se pudo cancelar el pedido porque cambió al mismo tiempo.'),{status:409});
+   if(locked.machine_id)await tx`update rental_machines set status='available',updated_at=now() where id=${locked.machine_id} and rental_business_id=${businessId} and status='assigned'`;
+   if(locked.machine_id)await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},'order_cancelled','assigned','available',${tx.json({reason:'Pedido cancelado por administración'})})`;
+   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${id},${user.id},'cancel',${locked.status},'cancelled',${tx.json({source:'administrator_cancellation',archived:true})})`;
+   return {order,cancelled:true};
+  });
+  return res.status(200).json({order:result.order,confirmed:Boolean(result.confirmed),cancelled:Boolean(result.cancelled),message:result.confirmed?'Pedido confirmado. Continúa con la asignación y preparación de la lavadora.':'Pedido cancelado y retirado de las listas activas.'});
+ }
  // Legacy rentals may lack pickup_worker_id even though the delivery worker owns the follow-up.
  // Let only that same worker claim the unassigned pickup, atomically, before advancing it.
  if(!canManage&&['dispatch_pickup','arrive_pickup','collect'].includes(action)&&!current.pickup_worker_id&&current.delivery_worker_id===user.id&&['delivered','pickup_scheduled'].includes(current.status)){
