@@ -43,8 +43,10 @@ test('el botón Iniciar recogida abre el expediente en vez de enviar una salida 
 
 test('al abrir órdenes de alquiler selecciona hoy y centra el día seleccionado',async()=>{
  const source=await read('../src/components/RentalOperations.jsx');
- assert.match(source,/activePanel==='orders'&&data\.canManage\)setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
- assert.match(source,/window\.setTimeout\(\(\)=>\{frame=requestAnimationFrame/);
+  assert.match(source,/activePanel!=='orders'\|\|!data\.canManage/);
+  assert.match(source,/\[0,120,320,600,900\]\.forEach/);
+  assert.match(source,/classList\.contains\('is-today'\)/);
+  assert.match(source,/behavior:'instant'/);
  assert.match(source,/strip\.scrollLeft=target/);
 });
 
@@ -89,4 +91,13 @@ test('el administrador descarta una notificación obsoleta sin mostrar error de 
  assert.match(source,/result\.staleNotice/);
  assert.match(source,/asignación rechazada o reemplazada/);
  assert.doesNotMatch(source,/El trabajador todavía no ha aceptado este pedido/);
+});
+
+test('el calendario de administración vuelve al día de hoy y lo centra tras abrir el panel',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ assert.match(source,/activePanel!=='orders'\|\|!data\.canManage/);
+ assert.match(source,/const today=localDateKey\(new Date\(\)\)/);
+ assert.match(source,/setCalendarDate\(today\)/);
+ assert.match(source,/\[0,120,320,600,900\]\.forEach/);
+ assert.match(source,/strip\.clientWidth-dayRect\.width\)\/2/);
 });
