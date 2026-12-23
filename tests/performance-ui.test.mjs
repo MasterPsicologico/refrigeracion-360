@@ -40,3 +40,9 @@ test('el botón Iniciar recogida abre el expediente en vez de enviar una salida 
  assert.match(card,/if\(action==='dispatch_pickup'\)\{setSelected\(order\);return\}/);
  assert.doesNotMatch(card,/busy\?'Actualizando/);
 });
+
+test('al abrir órdenes de alquiler selecciona hoy y centra el día seleccionado',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ assert.match(source,/activePanel==='orders'&&data\.canManage\)setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
+ assert.match(source,/strip\.scrollTo\(\{left:Math\.max\(0,centeredLeft\),behavior:'auto'\}\)/);
+});
