@@ -3,7 +3,7 @@ import {ensureSchema} from '../_lib/schema.js';
 import {ensureRentalSchema} from '../_lib/rental-schema.js';
 import {handler,requireUser,only} from '../_lib/auth.js';
 import {rentalBusinessAccess} from '../_lib/rental-access.js';
-import {validateRentalOrder,cleanText,nextRentalStatus} from '../_lib/rental-domain.js';
+import {validateRentalOrder,cleanText,nextRentalStatus,canChangeRentalPricing} from '../_lib/rental-domain.js';
 import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-service.js';
 import {syncRentalPickupReminders,processRentalPickupReminder} from '../_lib/rental-jobs.js';
 const rentalHandler=handler(async(req,res)=>{
@@ -357,7 +357,7 @@ const rentalHandler=handler(async(req,res)=>{
    return res.status(200).json({order});
   }
  if(action==='set_pricing_mode'){
-  if(!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(current.status)||!current.delivered_at)return res.status(409).json({error:'La modalidad solo se puede cambiar mientras el alquiler está activo y tiene una hora de entrega registrada.'});
+  if(!canChangeRentalPricing(current)||!current.delivered_at)return res.status(409).json({error:'La modalidad de cobro solo se puede cambiar antes de registrar la recogida de la lavadora.'});
   const mode=String(body.pricing_mode||'');
   if(!['fixed','open_ended','half_day','full_day'].includes(mode))return res.status(400).json({error:'Selecciona una modalidad de cobro válida.'});
   const [settings]=await sql`select hourly_rate,minimum_hours from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
@@ -384,9 +384,10 @@ const rentalHandler=handler(async(req,res)=>{
   }
   const updated=await sql.begin(async tx=>{
    const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
-   if(!locked||!locked.delivered_at||!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(locked.status))throw Object.assign(new Error('El alquiler cambió de estado. Actualiza el expediente e inténtalo de nuevo.'),{status:409});
+   if(!canChangeRentalPricing(locked)||!locked.delivered_at)throw Object.assign(new Error('La lavadora ya fue recogida o el alquiler dejó de estar activo. No se puede cambiar su modalidad de cobro.'),{status:409});
    if(new Date(locked.delivered_at).getTime()!==deliveredAt.getTime())throw Object.assign(new Error('La hora de entrega cambió. Actualiza el expediente antes de aplicar la modalidad.'),{status:409});
-   const [order]=await tx`update rental_orders set pricing_mode=${mode},fixed_hours=coalesce(fixed_hours,${configuredHours}),duration_mode=${nextDuration},hours=${nextHours},amount=${nextAmount},pickup_at=${nextPickup},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+   const [order]=await tx`update rental_orders set pricing_mode=${mode},fixed_hours=coalesce(fixed_hours,${configuredHours}),duration_mode=${nextDuration},hours=${nextHours},amount=${nextAmount},pickup_at=${nextPickup},updated_at=now() where id=${id} and rental_business_id=${businessId} and collected_at is null and status in ('delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived') returning *`;
+   if(!order)throw Object.assign(new Error('La recogida ya fue registrada. No se modificó el alquiler.'),{status:409});
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${id},${user.id},'rental_pricing_mode_changed',${locked.status},${locked.status},${tx.json({old_mode:locked.pricing_mode||'fixed',new_mode:mode,delivered_at:order.delivered_at,pickup_at:order.pickup_at,hours:order.hours,amount:order.amount})})`;
    return order;
