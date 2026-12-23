@@ -26,7 +26,7 @@ export async function dispatchPendingRentalAssignments(sql,{businessId,limit=20,
      and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
       and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
       and busy.status=any(${tx.array(busyStatuses)}::text[]))
-    order by case when ${preferredWorkerId} is not null and u.id=${preferredWorkerId} then 0 else 1 end,
+    order by case when ${preferredWorkerId}::text is not null and u.id::text=${preferredWorkerId}::text then 0 else 1 end,
      (select count(*) from rental_orders assigned_order where assigned_order.rental_business_id=${businessId} and assigned_order.delivery_worker_id=u.id),
      (select max(last_order.created_at) from rental_orders last_order where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,
      u.full_name asc
