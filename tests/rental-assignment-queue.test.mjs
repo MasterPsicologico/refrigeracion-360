@@ -9,6 +9,7 @@ test('la cola persistente asigna por antigüedad y bloquea trabajadores con tare
  assert.match(service,/worker_assignment_status='pending'/);
  assert.match(service,/worker_assignment_pending_at asc nulls last,created_at asc,id asc/);
  assert.match(service,/for update skip locked/);
+ assert.match(service,/preferredWorkerId\}::text is not null and u\.id::text=\$\{preferredWorkerId\}::text/);
  assert.match(service,/busy\.status=any\(/);
  for(const status of ['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_en_route','pickup_arrived'])assert.ok(service.includes("'"+status+"'"),status);
  assert.match(service,/event_type,from_status,to_status,details/);
