@@ -1698,3 +1698,22 @@
 .rental-admin.rental-worker-view .rental-worker-pickup-chip{border-color:#d94b55;background:#fff7f7;color:#a52f3b}
 .rental-admin.rental-worker-view .rental-worker-task-next{margin-top:2px}
 @media(max-width:520px){.rental-admin.rental-worker-view .rental-worker-task-summary-static{grid-template-columns:40px minmax(0,1fr);gap:8px}.rental-admin.rental-worker-view .rental-worker-summary-links{padding-left:0}.rental-admin.rental-worker-view .rental-worker-delivered-chip,.rental-admin.rental-worker-view .rental-worker-pickup-chip{font-size:9px;padding:6px 7px}}
+
+/* Selector de duración en el alta del alquiler: controles claros, compactos y adaptables. */
+.rental-create-duration{display:grid;gap:13px;margin:4px 0 2px;padding:17px;border:1px solid #d5e9e5;border-radius:18px;background:linear-gradient(145deg,#f4fbf9,#edf8f5);box-shadow:0 7px 22px #155f5510}
+.rental-create-duration-heading{display:flex;align-items:center;gap:11px}
+.rental-create-duration-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:13px;background:#d9f2eb;color:#087f78}
+.rental-create-duration-heading>div{display:grid;gap:3px}.rental-create-duration-heading b{color:#174c4b;font-size:15px}.rental-create-duration-heading small{color:#6b8281;font-size:11px;line-height:1.4}
+.rental-create-duration-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.rental-create-duration-options button{display:grid;gap:4px;min-height:66px;padding:11px;border:1.5px solid #d6e5e2;border-radius:13px;background:#fff;color:#385b5a;text-align:left;cursor:pointer}
+.rental-create-duration-options button b{font-size:13px}.rental-create-duration-options button small{font-size:10px;color:#748987;line-height:1.35}.rental-create-duration-options button.active{border-color:#078b80;background:#e6f7f1;box-shadow:0 0 0 2px #078b8014;color:#08776e}
+.rental-create-hours{display:grid;gap:8px;color:#355b59;font-size:12px;font-weight:800}
+.rental-create-hours>span{display:flex;align-items:center;gap:10px;padding:7px 12px;border:1px solid #d5e5e2;border-radius:12px;background:#fff}
+.rental-create-hours input{width:100%;min-width:0;min-height:40px;padding:5px;border:0;outline:0;background:transparent;color:#193e42;font-size:18px;font-weight:850}
+.rental-create-hours>span>b{color:#67817d;font-size:12px}
+.rental-create-price-preview{display:grid;gap:5px;padding:13px;border-radius:13px;background:#fff;border:1px solid #dcebe7}
+.rental-create-price-preview>span{color:#718582;font-size:11px;font-weight:700}.rental-create-price-preview>strong{color:#087d70;font-size:23px;font-weight:900;letter-spacing:-.4px}.rental-create-price-preview>small{color:#718582;font-size:10px;line-height:1.45}
+.rental-create-open-note{display:flex;align-items:flex-start;gap:10px;padding:13px;border-radius:13px;background:#fff;border:1px solid #dcebe7;color:#087f78}.rental-create-open-note>span{display:grid;gap:4px}.rental-create-open-note b{font-size:12px}.rental-create-open-note small{color:#718582;font-size:10px;line-height:1.5}
+.rental-worker-duration-chip{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid #cfe7df;border-radius:10px;background:#eff9f5;color:#176b57;font-size:10px;font-weight:850;line-height:1.3}
+.rental-order-duration{color:#176b57;font-size:11px;font-weight:800}
+@media(max-width:520px){.rental-create-duration{padding:14px;border-radius:15px}.rental-create-duration-options button{min-height:62px;padding:9px}.rental-create-duration-heading b{font-size:14px}.rental-create-price-preview>strong{font-size:21px}}
