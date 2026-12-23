@@ -101,7 +101,8 @@ const rentalHandler=handler(async(req,res)=>{
       values(${business.organization_id},${businessId},${customer.id},'private',${request.customer_name},${phone},${request.address},${request.city},${hours},'fixed','fixed',${hours},${amount},${Number(settings.delivery_fee)||0},'Solicitud web aceptada · '||${request.id},${user.id},${worker?.id||null},null,${machine?.id||null},${machine?'washer_assigned':'confirmed'},${worker?'assigned':'pending'},case when ${Boolean(worker)} then null else now() end,case when ${etaMinutes}::int is null then null else now()+(${etaMinutes}::text||' minutes')::interval end) returning *`;
      if(machine){
       diagnosticStage='mark_machine_assigned';
-      await tx`update rental_machines set status='assigned',updated_at=now() where id=${machine.id} and rental_business_id=${businessId}`;
+      if(current.machine_id&&current.machine_id!==machine.id){await tx`update rental_machines set status='available',updated_at=now() where id=${current.machine_id} and rental_business_id=${businessId} and status='assigned'`;}
+   await tx`update rental_machines set status='assigned',updated_at=now() where id=${machine.id} and rental_business_id=${businessId}`;
       diagnosticStage='write_machine_event';
       await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
        values(${business.organization_id},${businessId},${machine.id},${order.id},${user.id},'public_request_reserved','available','assigned',${tx.json({asset_code:machine.asset_code,source_request_id:request.id})})`;
@@ -479,10 +480,10 @@ const rentalHandler=handler(async(req,res)=>{
   if(!canManage)return res.status(403).json({error:'Acción exclusiva del administrador.'});
   const machineId=cleanText(body.machine_id,64);
   const updated=await sql.begin(async tx=>{
-   const [machine]=await tx`select * from rental_machines where id=${machineId} and organization_id=${business.organization_id} and rental_business_id=${businessId} and status='available' for update`;
+   const [machine]=await tx`select * from rental_machines where id=${machineId} and organization_id=${business.organization_id} and rental_business_id=${businessId} and status='available' and archived_at is null for update`;
    if(!machine)throw Object.assign(new Error('La lavadora no existe o no está disponible en esta empresa.'),{status:409});
    const [order]=await tx`update rental_orders set machine_id=${machine.id},status='washer_assigned',updated_at=now()
-    where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and status in ('received','confirmed') returning *`;
+    where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and status in ('received','confirmed','washer_assigned','preparing') returning *`;
    if(!order)throw Object.assign(new Error('La orden cambió de estado. Actualiza e inténtalo de nuevo.'),{status:409});
    await tx`update rental_machines set status='assigned',updated_at=now() where id=${machine.id} and rental_business_id=${businessId}`;
    await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
