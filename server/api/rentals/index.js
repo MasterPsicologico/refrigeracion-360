@@ -80,11 +80,13 @@ const rentalHandler=handler(async(req,res)=>{
      diagnosticStage='select_available_worker';
      let [worker]=await tx`select u.id,u.full_name from rental_business_members bm join users u on u.id=bm.user_id
       where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and bm.delivery_available=true and u.active=true
-
+      and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
+       and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
+       and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_en_route','pickup_arrived'))
       order by (select count(*) from rental_orders assigned where assigned.rental_business_id=${businessId} and assigned.delivery_worker_id=u.id),
        (select max(last_order.created_at) from rental_orders last_order where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,u.full_name
       limit 1 for update of bm skip locked`;
-     if(!worker){diagnosticStage='select_owner_fallback';const [ownerWorker]=await tx`select u.id,u.full_name from rental_businesses b join users u on u.id=b.created_by where b.id=${businessId} and b.owner_delivery_enabled=true and u.active=true`;worker=ownerWorker||null;}
+     if(!worker){diagnosticStage='select_owner_fallback';const [ownerWorker]=await tx`select u.id,u.full_name from rental_businesses b join users u on u.id=b.created_by where b.id=${businessId} and b.owner_delivery_enabled=true and u.active=true and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId} and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id) and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_en_route','pickup_arrived'))`;worker=ownerWorker||null;}
      diagnosticStage='reserve_available_machine';
      const [machine]=await tx`select id,asset_code from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and status='available' and archived_at is null order by asset_code asc limit 1 for update skip locked`;
      diagnosticStage='calculate_delivery_eta';
@@ -142,7 +144,7 @@ const rentalHandler=handler(async(req,res)=>{
 `;
    const [ownerBusy]=await sql`select exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
     and (busy.delivery_worker_id=${user.id} or busy.pickup_worker_id=${user.id})
-    and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_worker_assigned','pickup_en_route','pickup_arrived')) as busy`;
+    and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_en_route','pickup_arrived')) as busy`;
    const canSelfAssign=Boolean(business.created_by===user.id&&business.owner_delivery_enabled&&!ownerBusy?.busy);
    return res.status(200).json({available_workers:Number(available?.total||0),can_self_assign:canSelfAssign,creator_name:user.full_name||'Administrador'});
   }
@@ -205,7 +207,7 @@ const rentalHandler=handler(async(req,res)=>{
     where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and bm.delivery_available=true and u.active=true
      and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
       and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
-      and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_worker_assigned','pickup_en_route','pickup_arrived'))
+      and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_en_route','pickup_arrived'))
     order by
      (select count(*) from rental_orders active_order where active_order.rental_business_id=${businessId} and active_order.delivery_worker_id=u.id) asc,
      (select max(last_order.created_at) from rental_orders last_order where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,
@@ -326,7 +328,7 @@ const rentalHandler=handler(async(req,res)=>{
      (select max(h.created_at) from rental_orders h where h.rental_business_id=${businessId} and h.delivery_worker_id=u.id) asc nulls first,u.full_name
     limit 1 for update of bm skip locked`;
    let assignee=candidate||null,assignmentSource='available_worker';
-   if(!assignee){const [ownerWorker]=await tx`select u.id,u.full_name from rental_businesses b join users u on u.id=b.created_by where b.id=${businessId} and b.owner_delivery_enabled=true and u.active=true and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId} and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id) and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_worker_assigned','pickup_en_route','pickup_arrived'))`;if(ownerWorker){assignee=ownerWorker;assignmentSource='owner_fallback';}}
+   if(!assignee){const [ownerWorker]=await tx`select u.id,u.full_name from rental_businesses b join users u on u.id=b.created_by where b.id=${businessId} and b.owner_delivery_enabled=true and u.active=true and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId} and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id) and busy.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_en_route','pickup_arrived'))`;if(ownerWorker){assignee=ownerWorker;assignmentSource='owner_fallback';}}
    const nextStatus=locked.status==='confirmed'&&locked.machine_id&&assignee?'washer_assigned':locked.status;
    const [updated]=await tx`update rental_orders set delivery_worker_id=${assignee?.id||null},status=${nextStatus},
     worker_assignment_status=${assignee?'assigned':'pending'},worker_assignment_pending_at=${assignee?null:new Date()},
