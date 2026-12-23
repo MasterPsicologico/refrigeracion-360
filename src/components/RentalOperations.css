@@ -1720,3 +1720,5 @@
 @media(max-width:520px){.rental-create-duration{padding:14px;border-radius:15px}.rental-create-duration-options button{min-height:62px;padding:9px}.rental-create-duration-heading b{font-size:14px}.rental-create-price-preview>strong{font-size:21px}}
 
 .rental-members-help{margin:0 0 8px;color:#6b7e88;font-size:11px;line-height:1.45}.rental-members article>.rental-member-availability{border:1px solid #cfe5df;border-radius:9px;background:#effaf6;color:#087b68;padding:8px 10px;font-size:10px;font-weight:800}.rental-members article>.rental-member-availability.is-off{border-color:#e4d8c8;background:#fff8ee;color:#8b6532}.rental-members article>.rental-member-availability:disabled{opacity:.55}
+
+.rental-order-delete{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:8px 8px 0 0;padding:9px 12px;border:1px solid #f0caca;border-radius:10px;background:#fff7f7;color:#a33d3d;font-size:12px;font-weight:750}.rental-order-delete:disabled{opacity:.55;cursor:not-allowed}.rental-machine-actions button.danger{color:#a33d3d}
