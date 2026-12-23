@@ -125,10 +125,13 @@ export default function RentalOperations({user,onMenuClick=()=>{},menuOpen=false
   const ok=window.confirm('¿Eliminar la tarjeta del servicio de '+(order.customer_name||'este cliente')+'? La tarjeta desaparecerá de las listas, pero se conservará el historial administrativo. Si el alquiler sigue activo, primero tendrás que cancelarlo o finalizarlo.');
   if(!ok)return;
   setBusy(true);setError('');
-  try{await api('/rentals?business_id='+encodeURIComponent(businessId),{method:'PATCH',body:JSON.stringify({id:order.id,action:'delete_order',business_id:businessId})});
+  try{
+   const result=await api('/rentals?business_id='+encodeURIComponent(businessId),{method:'PATCH',body:JSON.stringify({id:order.id,action:'delete_order',business_id:businessId})});
+   if(!result?.ok||!result?.archived)throw new Error(result?.error||'El servidor no confirmó la eliminación de la tarjeta.');
    if(selected?.id===order.id)setSelected(null);
-   setNotice('Tarjeta eliminada. El historial del servicio se conserva.');await refresh(businessId);
-  }catch(e){setError(e.message)}finally{setBusy(false)}
+   setNotice(result.worker_task_preserved?'Tarjeta retirada de la lista administrativa. El trabajador conserva la tarea activa y el historial.':'Tarjeta eliminada de las listas activas. El historial se conserva.');
+   await refresh(businessId);
+  }catch(e){setError('No se pudo eliminar la tarjeta: '+(e.message||'Error desconocido'))}finally{setBusy(false)}
  };
  const archiveMachine=async machine=>{const ok=window.confirm('¿Retirar '+machine.asset_code+' del inventario de '+(data.business?.name||'esta empresa')+'? El equipo dejará de estar disponible, pero se conservarán sus alquileres, historial y registros. Esta acción no se puede deshacer desde esta pantalla.');if(!ok)return;setBusy(true);setError('');try{await api('/rentals/machines?business_id='+encodeURIComponent(businessId),{method:'PATCH',body:JSON.stringify({action:'archive',id:machine.id,business_id:businessId,reason:'Retirado por administrador'})});setNotice('Equipo retirado. Su historial se conserva.');await refresh(businessId)}catch(e){setError(e.message)}finally{setBusy(false)}};
  const openMachineEditor=machine=>{setEditingMachine(machine);setMachineForm({asset_code:machine.asset_code||'',brand:machine.brand||'',model:machine.model||'',serial_number:machine.serial_number||'',location:machine.location||'',notes:machine.notes||'',next_maintenance_at:machine.next_maintenance_at?String(machine.next_maintenance_at).slice(0,10):''})};
