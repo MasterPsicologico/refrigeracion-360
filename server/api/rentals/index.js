@@ -613,7 +613,7 @@ export default async function(req,res){
    if(['POST','PATCH'].includes(req.method)){
     await ensureSchema();await ensureRentalSchema();
     const action=String(req.body?.action||'');
-    if(req.method==='PATCH'&&req.body?.id&&['deliver','release','cancel','reject_assignment'].includes(action)&&businessId)await dispatchPendingRentalAssignments(db(),{businessId,limit:20});
+    if(req.method==='PATCH'&&req.body?.id&&['deliver','release','cancel','reject_assignment','assign_worker'].includes(action)&&businessId)await dispatchPendingRentalAssignments(db(),{businessId,limit:20});
     if(req.method==='POST'&&businessId)await dispatchPendingRentalAssignments(db(),{businessId,limit:20});
     if(req.method==='PATCH'&&req.body?.id&&['deliver','schedule_pickup','claim_pickup','reschedule_pickup','adjust_delivered_at','adjust_hours','dispatch_pickup','collect','cancel','release','adjust_rental_schedule'].includes(action))await syncRentalPickupReminders(String(req.body.id));
     await dispatchRentalNotificationOutbox(db(),{limit:40});
