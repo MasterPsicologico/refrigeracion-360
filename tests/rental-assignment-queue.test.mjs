@@ -30,9 +30,8 @@ test('los cambios de disponibilidad usan el mismo motor y priorizan al trabajado
 });
 
 test('el evento de asignación activa las notificaciones y el índice incluye solicitudes recibidas',async()=>{
- const schema=await read('server/api/_lib/schema.js');
- assert.match(schema,/when 'assign_worker' then 'worker_assigned'/);
  const rentalSchema=await read('server/api/_lib/rental-schema.js');
+ assert.match(rentalSchema,/when 'assign_worker' then 'worker_assigned'/);
  assert.match(rentalSchema,/rental_orders_worker_queue_v2/);
  assert.match(rentalSchema,/status in \('received','confirmed','washer_assigned','preparing'\)/);
 });
