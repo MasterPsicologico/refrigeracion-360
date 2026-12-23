@@ -44,7 +44,8 @@ test('el botón Iniciar recogida abre el expediente en vez de enviar una salida 
 test('al abrir órdenes de alquiler selecciona hoy y centra el día seleccionado',async()=>{
  const source=await read('../src/components/RentalOperations.jsx');
  assert.match(source,/activePanel==='orders'&&data\.canManage\)setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
- assert.match(source,/strip\.scrollTo\(\{left:Math\.max\(0,centeredLeft\),behavior:'auto'\}\)/);
+ assert.match(source,/window\.setTimeout\(\(\)=>\{frame=requestAnimationFrame/);
+ assert.match(source,/strip\.scrollLeft=target/);
 });
 
 test('la aceptación atendida se bloquea localmente antes de sincronizar y no vuelve a abrirse por respuestas atrasadas',async()=>{
@@ -65,4 +66,27 @@ test('el endpoint de confirmación del administrador es idempotente y no duplica
  assert.match(action,/if\(updated\)\{/);
  assert.match(action,/alreadyAcknowledged:true/);
  assert.equal((action.match(/manager_acknowledged_worker_acceptance/g)||[]).length,1);
+});
+
+test('una asignación rechazada no se interpreta como aceptación del trabajador actual',async()=>{
+ const helper=await read('../src/lib/rental-assignment.js');
+ assert.match(helper,/worker_rejected_assignment/);
+ assert.match(helper,/decisions\.reduce/);
+ assert.match(helper,/latest\?\.event_type==='confirm'/);
+});
+
+test('el servidor valida la aceptación por el evento del trabajador actual y descarta avisos obsoletos',async()=>{
+ const source=await read('../server/api/rentals/index.js');
+ const action=source.slice(source.indexOf("if(action==='acknowledge_worker_acceptance')"),source.indexOf("if(action==='acknowledge_pickup_reminder')"));
+ assert.match(action,/actor_id=\$\{locked\.delivery_worker_id\}/);
+ assert.match(action,/worker_rejected_assignment/);
+ assert.match(action,/staleNotice:true/);
+ assert.doesNotMatch(action,/current\.status!=='confirmed'/);
+});
+
+test('el administrador descarta una notificación obsoleta sin mostrar error de aceptación',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ assert.match(source,/result\.staleNotice/);
+ assert.match(source,/asignación rechazada o reemplazada/);
+ assert.doesNotMatch(source,/El trabajador todavía no ha aceptado este pedido/);
 });
