@@ -13,7 +13,7 @@ export default handler(async (req, res) => {
     const [order] = await db()`
       select o.*, u.full_name as assigned_to_name
       from service_orders o left join users u on u.id = o.assigned_to
-      where o.id = ${req.query.id} and o.organization_id = ${me.organization_id}
+      where o.id = ${req.query.id} and o.organization_id = ${me.organization_id} and o.archived_at is null
     `;
     if (!order) return res.status(404).json({ error: 'Orden no encontrada.' });
     if (me.role === 'technician' && order.assigned_to !== me.id) return res.status(403).json({ error: 'Esta orden no está asignada a tu usuario.' });
@@ -25,6 +25,20 @@ export default handler(async (req, res) => {
     `;
     const attachments = await db()`select id,file_name,content_type,file_size,source,created_at,uploaded_by from order_attachments where order_id = ${order.id} order by created_at desc`;
     return res.json({ order, history, attachments });
+  }
+  if(req.method==='DELETE'){
+    if(!['owner','admin'].includes(me.role))return res.status(403).json({error:'Solo la administración puede eliminar tarjetas.'});
+    const sql=db();
+    const result=await sql.begin(async tx=>{
+      const [current]=await tx`select id,status from service_orders where id=${req.query.id} and organization_id=${me.organization_id} and archived_at is null for update`;
+      if(!current)return {missing:true};
+      const [updated]=await tx`update service_orders set archived_at=now(),updated_at=now() where id=${current.id} and organization_id=${me.organization_id} and archived_at is null returning id,status`;
+      if(!updated)return {missing:true};
+      await tx`insert into order_history(order_id,changed_by,status,event_type,details) values(${current.id},${me.id},${current.status},'archived',${tx.json({source:'administrator_card_delete',history_preserved:true})})`;
+      return {deleted:true};
+    });
+    if(result.missing)return res.status(404).json({error:'La orden ya no existe o ya fue retirada.'});
+    return res.json({deleted:true,message:'Tarjeta retirada de las listas activas. El historial se conserva.'});
   }
   if (!only(req, res, 'PATCH')) return;
   const isAdmin = ['owner','admin'].includes(me.role);
