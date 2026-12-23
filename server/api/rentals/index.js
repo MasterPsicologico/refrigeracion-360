@@ -31,7 +31,8 @@ const rentalHandler=handler(async(req,res)=>{
       from rental_order_events e left join users u on u.id=e.actor_id where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
      from rental_orders r left join rental_machines m on m.id=r.machine_id
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id left join rental_public_requests p on p.converted_order_id=r.id and p.rental_business_id=r.rental_business_id
-     where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId} and r.archived_at is null
+     where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId}
+      and (r.archived_at is null or ((r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) and r.status not in ('available','cancelled','collected','inspected')))
       and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) order by r.created_at desc limit 250`;
   const reminderAcks=await sql`select rental_order_id,reminder_type from rental_order_reminder_acknowledgements where rental_business_id=${businessId} and user_id=${user.id}`;
   const ackSet=new Set(reminderAcks.map(x=>x.rental_order_id+':'+x.reminder_type));
@@ -237,13 +238,17 @@ const rentalHandler=handler(async(req,res)=>{
  if(!current)return res.status(404).json({error:'Alquiler no encontrado en esta empresa.'});
  if(action==='delete_order'){
   if(!canManage)return res.status(403).json({error:'Solo la administración puede eliminar tarjetas de servicios.'});
-  const [locked]=await sql`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null for update`;
-  if(!locked)return res.status(404).json({error:'La tarjeta ya no existe o fue eliminada.'});
-  if(!['cancelled','collected','inspected','available'].includes(locked.status))return res.status(409).json({error:'Para proteger el servicio, primero debes cancelar o finalizar el alquiler antes de eliminar su tarjeta.'});
-  await sql`update rental_orders set archived_at=now(),updated_at=now() where id=${id} and rental_business_id=${businessId} and archived_at is null`;
-  await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-   values(${business.organization_id},${businessId},${id},${user.id},'order_card_archived',${locked.status},${locked.status},${sql.json({customer_name:locked.customer_name,reason:'Eliminado por administrador; historial conservado'})})`;
-  return res.json({ok:true,archived:true,id});
+  const result=await sql.begin(async tx=>{
+   const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null for update`;
+   if(!locked)return {missing:true};
+   const [archived]=await tx`update rental_orders set archived_at=now(),updated_at=now() where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null returning id`;
+   if(!archived)return {missing:true};
+   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${id},${user.id},'order_card_archived',${locked.status},${locked.status},${tx.json({customer_name:locked.customer_name,reason:'Tarjeta retirada por administrador; historial y operación preservados',active_rental:!['cancelled','collected','inspected','available'].includes(locked.status)})})`;
+   return {archived:true,active:!['cancelled','collected','inspected','available'].includes(locked.status)};
+  });
+  if(result.missing)return res.status(404).json({error:'La tarjeta ya fue retirada o no existe. Actualiza la lista.'});
+  return res.json({ok:true,archived:true,id,worker_task_preserved:result.active,message:'Tarjeta retirada de la vista administrativa; el expediente y el historial se conservan.'});
  }
  if(action==='confirm'||action==='cancel'){
   if(!canManage)return res.status(403).json({error:'Solo la administración puede confirmar o cancelar este pedido.'});
