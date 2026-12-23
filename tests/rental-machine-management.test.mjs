@@ -48,5 +48,21 @@ test('la interfaz permite buscar, editar y retirar con confirmación y mantiene 
  assert.match(ui,/archiveMachine/);
  assert.match(ui,/window\.confirm/);
  assert.match(ui,/Retirar equipo/);
+ assert.match(ui,/Eliminar lavadora del inventario|Eliminar tarjeta/);
  assert.match(ui,/Historial/);
+});
+
+
+test('administración confirma o cancela pedidos con cambios persistentes y conserva el historial',async()=>{
+ const api=await read('../server/api/rentals/index.js');
+ const ui=await read('../src/components/RentalOperations.jsx');
+ assert.match(api,/if\(action==='confirm'\|\|action==='cancel'\)/);
+ assert.match(api,/status='confirmed'/);
+ assert.match(api,/status='cancelled',archived_at=now\(\)/);
+ assert.match(api,/administrator_confirmation/);
+ assert.match(api,/administrator_cancellation/);
+ assert.match(api,/order_cancelled/);
+ assert.match(ui,/managePendingOrder\('confirm'\)/);
+ assert.match(ui,/managePendingOrder\('cancel'\)/);
+ assert.match(ui,/¿Cancelar este pedido\?/);
 });
