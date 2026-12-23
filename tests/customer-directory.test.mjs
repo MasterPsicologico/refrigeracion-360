@@ -36,7 +36,7 @@ test('el alta rápida autocompleta cliente recurrente y permite reutilizar el ú
 
 test('la sincronización del panel es automática, silenciosa y respeta pestañas en segundo plano',async()=>{
  const app=await read('../src/App.jsx');
- assert.match(app,/schedule\(3500\)/);
+ assert.match(app,/schedule\(10000\)/);
  assert.match(app,/document\.visibilityState==='visible'/);
  assert.match(app,/addEventListener\('online'/);
 });

@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+
+const read=path=>readFile(new URL(path,import.meta.url),'utf8');
+
+test('las actualizaciones silenciosas no bloquean la interfaz ni recargan directorios',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ assert.match(source,/refresh=async\(nextId=businessId,\{silent=false\}=\{\}\)/);
+ assert.match(source,/if\(!silent\)setBusy\(true\)/);
+ assert.match(source,/managementLoadedBusiness\.current!==chosen\.id/);
+ assert.match(source,/setInterval\(tick,45000\)/);
+});
+
+test('los eventos SSE se agrupan y no provocan una recarga completa por cada evento',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ assert.match(source,/realtimeRefreshTimer\.current=window\.setTimeout/);
+ assert.match(source,/refreshRef\.current\?\.\(lastBusiness\.current\|\|businessId,\{silent:true\}\)/);
+ assert.match(source,/if\(realtimeRefreshTimer\.current\)window\.clearTimeout/);
+});
+
+test('las acciones del trabajador actualizan el estado local antes de esperar a la API',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ const action=source.slice(source.indexOf('const advanceWorkerTask='),source.indexOf('const setPricingMode='));
+ assert.ok(action.indexOf('applyOrder(optimistic)')<action.indexOf('await api('));
+ assert.match(action,/applyOrder\(previous\)/);
+ assert.match(action,/refresh\(businessId,\{silent:true\}\)/);
+});
+
+test('el módulo de alquileres permanece montado al navegar después de abrir Pedidos',async()=>{
+ const app=await read('../src/App.jsx');
+ assert.match(app,/rentalModuleMounted/);
+ assert.match(app,/setRentalModuleMounted\(true\)/);
+ assert.match(app,/display:tab==='orders'\?'contents':'none'/);
+});
+
+test('el botón Iniciar recogida abre el expediente en vez de enviar una salida sin ETA',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ const card=source.slice(source.indexOf('const nextAction='),source.indexOf('</article></React.Fragment>',source.indexOf('const nextAction=')));
+ assert.match(card,/if\(action==='dispatch_pickup'\)\{setSelected\(order\);return\}/);
+ assert.doesNotMatch(card,/busy\?'Actualizando/);
+});
+
+test('al abrir órdenes de alquiler selecciona hoy y centra el día seleccionado',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+  assert.match(source,/activePanel!=='orders'\|\|!data\.canManage/);
+  assert.match(source,/\[0,120,320,600,900\]\.forEach/);
+  assert.match(source,/classList\.contains\('is-today'\)/);
+  assert.match(source,/behavior:'instant'/);
+ assert.match(source,/strip\.scrollLeft=target/);
+});
+
+test('la aceptación atendida se bloquea localmente antes de sincronizar y no vuelve a abrirse por respuestas atrasadas',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ const refresh=source.slice(source.indexOf('const refresh=async'),source.indexOf('const respondToIncomingAssignment='));
+ const acknowledge=source.slice(source.indexOf('{acceptedNotice&&'),source.indexOf('{activePickupReminder&&'));
+ assert.match(refresh,/localStorage\.getItem\(key\)/);
+ assert.match(refresh,/dismissedAcceptedNotices\.current\.add\(o\.id\)/);
+ assert.ok(acknowledge.indexOf('dismissedAcceptedNotices.current.add(noticeId)')<acknowledge.indexOf('await api('));
+ assert.match(acknowledge,/setAcceptedNotice\(null\)/);
+ assert.doesNotMatch(acknowledge,/await refresh\(businessId\)/);
+});
+
+test('el endpoint de confirmación del administrador es idempotente y no duplica eventos',async()=>{
+ const source=await read('../server/api/rentals/index.js');
+ const action=source.slice(source.indexOf("if(action==='acknowledge_worker_acceptance')"),source.indexOf("if(action==='acknowledge_pickup_reminder')"));
+ assert.match(action,/manager_acknowledged_at is null returning \*/);
+ assert.match(action,/if\(updated\)\{/);
+ assert.match(action,/alreadyAcknowledged:true/);
+ assert.equal((action.match(/manager_acknowledged_worker_acceptance/g)||[]).length,1);
+});
+
+test('una asignación rechazada no se interpreta como aceptación del trabajador actual',async()=>{
+ const helper=await read('../src/lib/rental-assignment.js');
+ assert.match(helper,/worker_rejected_assignment/);
+ assert.match(helper,/decisions\.reduce/);
+ assert.match(helper,/latest\?\.event_type==='confirm'/);
+});
+
+test('el servidor valida la aceptación por el evento del trabajador actual y descarta avisos obsoletos',async()=>{
+ const source=await read('../server/api/rentals/index.js');
+ const action=source.slice(source.indexOf("if(action==='acknowledge_worker_acceptance')"),source.indexOf("if(action==='acknowledge_pickup_reminder')"));
+ assert.match(action,/actor_id=\$\{locked\.delivery_worker_id\}/);
+ assert.match(action,/worker_rejected_assignment/);
+ assert.match(action,/staleNotice:true/);
+ assert.doesNotMatch(action,/current\.status!=='confirmed'/);
+});
+
+test('el administrador descarta una notificación obsoleta sin mostrar error de aceptación',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ assert.match(source,/result\.staleNotice/);
+ assert.match(source,/asignación rechazada o reemplazada/);
+ assert.doesNotMatch(source,/El trabajador todavía no ha aceptado este pedido/);
+});
+
+test('el calendario de administración vuelve al día de hoy y lo centra tras abrir el panel',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ assert.match(source,/activePanel!=='orders'\|\|!data\.canManage/);
+ assert.match(source,/const today=localDateKey\(new Date\(\)\)/);
+ assert.match(source,/setCalendarDate\(today\)/);
+ assert.match(source,/\[0,120,320,600,900\]\.forEach/);
+ assert.match(source,/strip\.clientWidth-dayRect\.width\)\/2/);
+});
+
+
+test('Órdenes de servicio siempre abre en la fecha de hoy y centra el día seleccionado',async()=>{
+ const source=await read('../src/App.jsx');
+ assert.match(source,/if\(tab==='orders'\)setSelectedOrderDate\(todayInBogota\(\)\)/);
+ assert.match(source,/orderDaysTrackRef\.current/);
+ assert.match(source,/selectedOrderDayRef\.current/);
+ assert.match(source,/\[0,100,250,500,850\]\.forEach/);
+ assert.match(source,/dayRect\.left-trackRect\.left/);
+ assert.match(source,/track\.scrollLeft=target/);
+});

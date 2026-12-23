@@ -25,5 +25,6 @@ test('el panel usa eventos push con reconciliaci√≥n silenciosa y respaldo autom√
  const app=await read('../src/App.jsx');
  assert.match(app,/new EventSource\(apiUrl\('\/api\/events'\)/);
  assert.match(app,/addEventListener\('change'/);
- assert.match(app,/schedule\(pushConnected\?15000:3500\)/);
+ assert.match(app,/schedule\(pushConnected\?45000:10000\)/);
+ assert.match(app,/syncTimer=window\.setTimeout/);
 });

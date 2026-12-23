@@ -17,17 +17,17 @@ const rentalHandler=handler(async(req,res)=>{
   const publicRequests=canManage?await sql`select p.id,p.customer_name,p.phone,p.address,p.city,p.department,p.latitude,p.longitude,p.status,p.created_at,p.converted_order_id,r.status as rental_status,r.worker_assignment_status,r.estimated_delivery_at,r.machine_id,m.asset_code as machine_code,du.full_name as delivery_worker_name from rental_public_requests p left join rental_orders r on r.id=p.converted_order_id left join rental_machines m on m.id=r.machine_id left join users du on du.id=r.delivery_worker_id where p.rental_business_id=${businessId} order by p.created_at desc limit 100`:[];
   const orderOffset=Math.max(0,Math.min(1000000,Number.parseInt(req.query?.offset||'0',10)||0));
   const machines=canManage
-   ?await sql`select m.*,(select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at desc),'[]'::json) from rental_machine_events e where e.machine_id=m.id and e.rental_business_id=m.rental_business_id) as history from rental_machines m where m.organization_id=${business.organization_id} and m.rental_business_id=${businessId} and m.archived_at is null order by m.asset_code`
+   ?await sql`select m.*,(select coalesce(json_agg(json_build_object('event_type',e.event_type,'actor_id',e.actor_id,'from_status',e.from_status,'to_status',e.to_status,'details',e.details,'created_at',e.created_at) order by e.created_at desc),'[]'::json) from rental_machine_events e where e.machine_id=m.id and e.rental_business_id=m.rental_business_id) as history from rental_machines m where m.organization_id=${business.organization_id} and m.rental_business_id=${businessId} and m.archived_at is null order by m.asset_code`
    :await sql`select * from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null and id in (select machine_id from rental_orders where rental_business_id=${businessId} and (delivery_worker_id=${user.id} or pickup_worker_id=${user.id})) order by asset_code`;
   let orders=canManage
    ?await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,p.latitude as latitude,p.longitude as longitude,
-     (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',case when e.actor_id is not null and coalesce(e.details->>'actor_name','')='' then coalesce(e.details,'{}'::jsonb)||jsonb_build_object('actor_name',u.full_name) else e.details end,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
+     (select coalesce(json_agg(json_build_object('event_type',e.event_type,'actor_id',e.actor_id,'from_status',e.from_status,'to_status',e.to_status,'details',case when e.actor_id is not null and coalesce(e.details->>'actor_name','')='' then coalesce(e.details,'{}'::jsonb)||jsonb_build_object('actor_name',u.full_name) else e.details end,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
       from rental_order_events e left join users u on u.id=e.actor_id where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
      from rental_orders r left join rental_machines m on m.id=r.machine_id
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id left join rental_public_requests p on p.converted_order_id=r.id and p.rental_business_id=r.rental_business_id
      where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId} and r.archived_at is null order by r.created_at desc limit 250 offset ${orderOffset}`
    :await sql`select r.*,m.asset_code as machine_code,du.full_name as delivery_worker_name,pu.full_name as pickup_worker_name,p.latitude as latitude,p.longitude as longitude,
-     (select coalesce(json_agg(json_build_object('event_type',e.event_type,'from_status',e.from_status,'to_status',e.to_status,'details',case when e.actor_id is not null and coalesce(e.details->>'actor_name','')='' then coalesce(e.details,'{}'::jsonb)||jsonb_build_object('actor_name',u.full_name) else e.details end,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
+     (select coalesce(json_agg(json_build_object('event_type',e.event_type,'actor_id',e.actor_id,'from_status',e.from_status,'to_status',e.to_status,'details',case when e.actor_id is not null and coalesce(e.details->>'actor_name','')='' then coalesce(e.details,'{}'::jsonb)||jsonb_build_object('actor_name',u.full_name) else e.details end,'created_at',e.created_at) order by e.created_at asc),'[]'::json)
       from rental_order_events e left join users u on u.id=e.actor_id where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id) as events
      from rental_orders r left join rental_machines m on m.id=r.machine_id
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id left join rental_public_requests p on p.converted_order_id=r.id and p.rental_business_id=r.rental_business_id
@@ -386,10 +386,21 @@ const rentalHandler=handler(async(req,res)=>{
  }
  if(action==='acknowledge_worker_acceptance'){
    if(!canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede confirmar la aceptación.'});
-   if(current.status!=='confirmed')return res.status(409).json({error:'El trabajador todavía no ha aceptado este pedido.'});
-   const [order]=await sql`update rental_orders set manager_acknowledged_at=coalesce(manager_acknowledged_at,now()),updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
-   await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status) values(${business.organization_id},${businessId},${id},${user.id},'manager_acknowledged_worker_acceptance',${current.status},${current.status})`;
-   return res.status(200).json({order});
+   const result=await sql.begin(async tx=>{
+    const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
+    if(!locked)throw Object.assign(new Error('El alquiler ya no existe en esta empresa.'),{status:404});
+    const [decision]=locked.delivery_worker_id?await tx`select event_type,details from rental_order_events where rental_order_id=${id} and rental_business_id=${businessId} and actor_id=${locked.delivery_worker_id} and event_type in ('confirm','worker_rejected_assignment') order by created_at desc limit 1`:[null];
+    const accepted=decision?.event_type==='confirm'&&decision.details?.source==='assigned_worker_confirmation'&&String(decision.details?.worker_id||locked.delivery_worker_id)===String(locked.delivery_worker_id);
+    if(!accepted)return {order:locked,alreadyAcknowledged:Boolean(locked.manager_acknowledged_at),staleNotice:true};
+    const [updated]=await tx`update rental_orders set manager_acknowledged_at=coalesce(manager_acknowledged_at,now()),updated_at=now() where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and manager_acknowledged_at is null returning *`;
+    if(updated){
+     await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status) values(${business.organization_id},${businessId},${id},${user.id},'manager_acknowledged_worker_acceptance',${locked.status},${locked.status})`;
+     return {order:updated,alreadyAcknowledged:false,staleNotice:false};
+    }
+    const [existing]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId}`;
+    return {order:existing,alreadyAcknowledged:true,staleNotice:false};
+   });
+   return res.status(200).json({order:result.order,acknowledged:Boolean(result.order.manager_acknowledged_at),alreadyAcknowledged:result.alreadyAcknowledged,staleNotice:result.staleNotice});
   }
   if(action==='acknowledge_pickup_reminder'){
    if(!canManage&&current.delivery_worker_id!==user.id&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'No tienes permiso para confirmar este recordatorio.'});
