@@ -31,5 +31,5 @@ test('el módulo de alquileres permanece montado al navegar después de abrir Pe
  const app=await read('../src/App.jsx');
  assert.match(app,/rentalModuleMounted/);
  assert.match(app,/setRentalModuleMounted\(true\)/);
- assert.match(app,/display:user\.role==='technician'\|\|tab==='orders'\?'contents':'none'/);
+ assert.match(app,/display:tab==='orders'\?'contents':'none'/);
 });
