@@ -238,14 +238,38 @@ const rentalHandler=handler(async(req,res)=>{
   const result=await sql.begin(async tx=>{
    const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null for update`;
    if(!locked)return {missing:true};
-   const [archived]=await tx`update rental_orders set archived_at=now(),updated_at=now() where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null returning id`;
+   const reversed=locked.payment_status==='paid';
+   const [archived]=await tx`update rental_orders set archived_at=now(),payment_status=case when payment_status='paid' then 'refunded' else payment_status end,updated_at=now() where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null returning id`;
    if(!archived)return {missing:true};
+   if(reversed)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${id},${user.id},'payment_reversed',${locked.status},${locked.status},${tx.json({reason:'Tarjeta eliminada por administración; recaudo excluido del total confirmado',amount:Number(locked.amount)+Number(locked.delivery_fee||0),payment_method:locked.payment_method,original_paid_at:locked.paid_at})})`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-    values(${business.organization_id},${businessId},${id},${user.id},'order_card_archived',${locked.status},${locked.status},${tx.json({customer_name:locked.customer_name,reason:'Tarjeta retirada por administrador; historial y operación preservados',active_rental:!['cancelled','collected','inspected','available'].includes(locked.status)})})`;
-   return {archived:true,active:!['cancelled','collected','inspected','available'].includes(locked.status)};
+    values(${business.organization_id},${businessId},${id},${user.id},'order_card_archived',${locked.status},${locked.status},${tx.json({customer_name:locked.customer_name,reason:'Tarjeta retirada por administrador; historial y operación preservados',active_rental:!['cancelled','collected','inspected','available'].includes(locked.status),payment_reversed:reversed})})`;
+   return {archived:true,active:!['cancelled','collected','inspected','available'].includes(locked.status),paymentReversed:reversed,reversedAmount:reversed?Number(locked.amount)+Number(locked.delivery_fee||0):0};
   });
   if(result.missing)return res.status(404).json({error:'La tarjeta ya fue retirada o no existe. Actualiza la lista.'});
-  return res.json({ok:true,archived:true,id,worker_task_preserved:result.active,message:'Tarjeta retirada de la vista administrativa; el expediente y el historial se conservan.'});
+  return res.json({ok:true,archived:true,id,worker_task_preserved:result.active,payment_reversed:result.paymentReversed,reversed_amount:result.reversedAmount,message:result.paymentReversed?'Tarjeta retirada y recaudo confirmado revertido del total de ingresos. El historial conserva el movimiento.':'Tarjeta retirada de la vista administrativa; el expediente y el historial se conservan.'});
+ }
+ if(action==='adjust_financials'){
+  if(!canManage)return res.status(403).json({error:'Solo el dueño o administrador de esta empresa puede corregir importes y fechas.'});
+  const amount=Number(body.amount),deliveryFee=Number(body.delivery_fee??current.delivery_fee??0),rawDate=cleanText(body.service_date,40),serviceDate=new Date(rawDate);
+  if(!Number.isFinite(amount)||amount<1||amount>100000000)return res.status(400).json({error:'El precio del servicio debe ser mayor que cero y no superar el límite permitido.'});
+  if(!Number.isFinite(deliveryFee)||deliveryFee<0||deliveryFee>100000000)return res.status(400).json({error:'El domicilio debe ser un valor igual o superior a cero.'});
+  if(!rawDate||Number.isNaN(serviceDate.getTime()))return res.status(400).json({error:'Indica una fecha y hora real del servicio válida.'});
+  const result=await sql.begin(async tx=>{
+   const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} for update`;
+   if(!locked||locked.archived_at)throw Object.assign(new Error('La tarjeta ya fue retirada o no existe.'),{status:404});
+   const oldServiceDate=locked.delivered_at||locked.created_at;
+   const dateChanged=new Date(oldServiceDate).getTime()!==serviceDate.getTime();
+   const [order]=locked.delivered_at
+    ?await tx`update rental_orders set amount=${amount},delivery_fee=${deliveryFee},delivered_at=${serviceDate.toISOString()},pickup_at=case when pickup_at is not null then pickup_at+(${serviceDate.toISOString()}-delivered_at) else null end,updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`
+    :await tx`update rental_orders set amount=${amount},delivery_fee=${deliveryFee},created_at=${serviceDate.toISOString()},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+   if(!order)throw Object.assign(new Error('No se pudo guardar la corrección. Actualiza el expediente e inténtalo de nuevo.'),{status:409});
+   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${id},${user.id},'owner_financial_correction',${locked.status},${locked.status},${tx.json({old_amount:Number(locked.amount),new_amount:Number(order.amount),old_delivery_fee:Number(locked.delivery_fee||0),new_delivery_fee:Number(order.delivery_fee||0),old_total:Number(locked.amount)+Number(locked.delivery_fee||0),new_total:Number(order.amount)+Number(order.delivery_fee||0),payment_status:locked.payment_status,old_service_date:oldServiceDate,new_service_date:serviceDate.toISOString(),date_changed:dateChanged,corrected_by:user.id})})`;
+   return order;
+  });
+  return res.status(200).json({order:result,message:'Precio y fecha real del servicio corregidos. El recaudo confirmado ahora refleja el importe actualizado y el historial conserva los valores anteriores.'});
  }
  if(action==='confirm'||action==='cancel'){
   if(!canManage)return res.status(403).json({error:'Solo la administración puede confirmar o cancelar este pedido.'});
