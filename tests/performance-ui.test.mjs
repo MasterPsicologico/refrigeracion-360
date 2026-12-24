@@ -116,3 +116,15 @@ test('Órdenes de servicio siempre abre en la fecha de hoy y centra el día sele
  assert.match(source,/dayRect\.left-trackRect\.left/);
  assert.match(source,/track\.scrollLeft=target/);
 });
+
+test('el recordatorio de recogida desaparece instantáneamente antes de sincronizar con el servidor',async()=>{
+ const source=await read('../src/components/RentalOperations.jsx');
+ const reminder=source.slice(source.indexOf('{activePickupReminder&&'),source.indexOf('{customerBookOpen&&'));
+ assert.ok(reminder.indexOf('setActivePickupReminder(null)')<reminder.indexOf("api('/rentals?business_id="));
+ assert.match(reminder,/dismissedPickupReminders\.current\.add\(key\)/);
+ assert.match(reminder,/r360_pickup_reminders_dismissed_/);
+ assert.match(source,/pickupSaved=JSON\.parse\(localStorage\.getItem\(pickupKey\)\|\|'\[\]'\)/);
+ assert.match(source,/!dismissedPickupReminders\.current\.has\(o\.id\+':due'\)/);
+ assert.match(source,/!dismissedPickupReminders\.current\.has\(o\.id\+':15m'\)/);
+ assert.doesNotMatch(reminder,/await refresh\(businessId\)/);
+});
