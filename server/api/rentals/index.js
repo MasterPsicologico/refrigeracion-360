@@ -466,8 +466,23 @@ const rentalHandler=handler(async(req,res)=>{
  }
  if(action==='adjust_rental_schedule'){
   if(!canManage&&current.delivery_worker_id!==user.id&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo el trabajador asignado o la administración pueden modificar este horario.'});
-  if(!current.delivered_at||!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(current.status))return res.status(409).json({error:'El horario solo puede editarse mientras el alquiler está activo.'});
   const deliveredAt=new Date(body.delivered_at),mode=body.duration_mode==='open_ended'?'open_ended':'fixed',hours=Number(body.hours);
+  if(!current.delivered_at){
+   if(!['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived'].includes(current.status))return res.status(409).json({error:'La fecha prevista solo puede editarse antes de confirmar la entrega.'});
+   if(!body.delivered_at||Number.isNaN(deliveredAt.getTime()))return res.status(400).json({error:'Indica una fecha y hora prevista válida.'});
+   const updated=await sql.begin(async tx=>{
+    const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null for update`;
+    if(!locked||locked.delivered_at||!['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived'].includes(locked.status))throw Object.assign(new Error('El pedido ya inició la entrega o cambió de estado. Actualiza el expediente.'),{status:409});
+    if(!canManage&&locked.delivery_worker_id!==user.id)throw Object.assign(new Error('Solo el trabajador asignado a la entrega puede cambiar la fecha prevista.'),{status:403});
+    const [order]=await tx`update rental_orders set estimated_delivery_at=${deliveredAt.toISOString()},updated_at=now() where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} returning *`;
+    if(!order)throw Object.assign(new Error('No se pudo guardar la fecha prevista.'),{status:409});
+    const actorName=user.full_name||user.username||'Usuario';
+    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'rental_schedule_adjusted',${locked.status},${locked.status},${tx.json({actor_name:actorName,old_estimated_delivery_at:locked.estimated_delivery_at,new_estimated_delivery_at:order.estimated_delivery_at,summary:'Se actualizó la fecha y hora prevista de entrega.'})})`;
+    return order;
+   });
+   return res.status(200).json({order:updated,message:'Fecha prevista de entrega actualizada y registrada en el historial.'});
+  }
+  if(!['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(current.status))return res.status(409).json({error:'El horario solo puede editarse mientras el alquiler está activo.'});
   const [settings]=await sql`select hourly_rate,minimum_hours from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
   const minimum=Math.max(4,Number(settings?.minimum_hours)||4),rate=Number(settings?.hourly_rate)||3000;
   if(!body.delivered_at||Number.isNaN(deliveredAt.getTime())||(mode==='fixed'&&(!Number.isInteger(hours)||hours<minimum||hours>720)))return res.status(400).json({error:'Indica una hora de entrega válida y una duración entre '+minimum+' y 720 horas, o selecciona tiempo libre.'});
