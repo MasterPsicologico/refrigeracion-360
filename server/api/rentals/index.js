@@ -222,10 +222,10 @@ const rentalHandler=handler(async(req,res)=>{
     values(${business.organization_id},${businessId},${createdOrder.id},${user.id},${assignedWorker?'assign_worker':'worker_assignment_pending'},null,${createdOrder.status},${tx.json({worker_id:assignedWorker?.id||null,machine_id:machine.id,asset_code:machine.asset_code,rule:assignmentSource,worker_name:assignedWorker?.full_name||null})})`;
    return createdOrder;
   });
-  await dispatchPendingRentalAssignments(sql,{businessId,limit:20});
+  const dispatchResult=await dispatchPendingRentalAssignments(sql,{businessId,limit:100});
   const [finalOrder]=await sql`select r.*,u.full_name as delivery_worker_name,m.asset_code as machine_code from rental_orders r left join users u on u.id=r.delivery_worker_id left join rental_machines m on m.id=r.machine_id where r.id=${created.id} and r.rental_business_id=${businessId}`;
   const worker=finalOrder?.delivery_worker_id?{id:finalOrder.delivery_worker_id,full_name:finalOrder.delivery_worker_name||'Trabajador asignado'}:null;
-  return res.status(201).json({order:finalOrder||created,worker,assignment_status:worker?'assigned':'pending',message:worker?'Alquiler asignado automáticamente.':'Alquiler en cola automática; se asignará al liberarse un trabajador.'});
+  return res.status(201).json({order:finalOrder||created,worker,assignment_status:worker?'assigned':'pending',assignment_diagnostics:{enabled_workers:dispatchResult.enabledWorkers,free_workers:dispatchResult.freeWorkers,queued_orders:dispatchResult.pending},message:worker?'Alquiler asignado automáticamente.':dispatchResult.enabledWorkers>0&&dispatchResult.freeWorkers===0?'Alquiler en cola: las trabajadoras habilitadas tienen pedidos activos pendientes de finalizar.':'Alquiler en cola: no se encontró una trabajadora elegible. Revisa disponibilidad y asignaciones activas.'});
  }
  const body=req.body||{},id=cleanText(body.id,64),action=cleanText(body.action,40);
  if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'Orden no válida.'});
