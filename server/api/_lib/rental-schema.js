@@ -136,6 +136,7 @@ export async function ensureRentalSchema(){
    await tx`alter table rental_orders add column if not exists estimated_delivery_at timestamptz`;
    await tx`update rental_orders set worker_assignment_status=case when delivery_worker_id is null then 'pending' else 'assigned' end where worker_assignment_status is distinct from case when delivery_worker_id is null then 'pending' else 'assigned' end`;
    await tx`create index if not exists rental_orders_worker_queue on rental_orders(rental_business_id,worker_assignment_pending_at,created_at) where delivery_worker_id is null and status in ('confirmed','washer_assigned','preparing')`;
+   await tx`create index if not exists rental_orders_worker_queue_v2 on rental_orders(rental_business_id,worker_assignment_pending_at,created_at,id) where delivery_worker_id is null and worker_assignment_status='pending' and archived_at is null and status in ('received','confirmed','washer_assigned','preparing')`;
    await tx`alter table rental_orders add column if not exists order_source text not null default 'private'`;
    await tx`alter table rental_orders drop constraint if exists rental_orders_order_source_check`;
    await tx`alter table rental_orders add constraint rental_orders_order_source_check check(order_source in ('private','network'))`;

@@ -4,6 +4,7 @@ import {ensureRentalSchema} from '../_lib/rental-schema.js';
 import {handler,requireUser,only} from '../_lib/auth.js';
 import {listRentalBusinesses,rentalBusinessAccess} from '../_lib/rental-access.js';
 import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-service.js';
+import {dispatchPendingRentalAssignments} from '../_lib/rental-assignment-service.js';
 const clean=v=>typeof v==='string'?v.trim():'';
 export default handler(async(req,res)=>{
  const user=await requireUser(req),sql=db();
@@ -47,59 +48,32 @@ export default handler(async(req,res)=>{
   await sql`insert into rental_business_members(rental_business_id,organization_id,user_id,role)
    values(${business.id},${business.organization_id},${user.id},'worker')
    on conflict(rental_business_id,user_id) do update set role='worker',active=true`;
-  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:'worker'},message:'Tu cuenta quedó vinculada como trabajador.'});
+  const queue=await dispatchPendingRentalAssignments(sql,{businessId:business.id,limit:20,preferredWorkerId:user.id});
+  try{await dispatchRentalNotificationOutbox(sql,{limit:40})}catch(error){console.error('new worker queue notification dispatch:',error)}
+  return res.status(200).json({business:{id:business.id,name:business.name,membership_role:'worker'},assigned_order:queue.assigned[0]?.order_id||null,message:'Tu cuenta quedó vinculada como trabajador.'});
  }
  const businessId=clean(body.business_id);
  const access=await rentalBusinessAccess(user,businessId);
-  if(action==='set_worker_availability'){
+ if(action==='set_worker_availability'){
   if(!access.canManage)return res.status(403).json({error:'Solo la administración puede gestionar la disponibilidad de los trabajadores.'});
   const workerId=clean(body.worker_id),enabled=body.enabled===true;
   if(!workerId)return res.status(400).json({error:'Selecciona un trabajador válido.'});
-  const result=await sql.begin(async tx=>{
-   const [member]=await tx`update rental_business_members set delivery_available=${enabled}
-    where rental_business_id=${businessId} and organization_id=${access.business.organization_id}
-     and user_id=${workerId} and active=true and role='worker' returning user_id`;
-   if(!member)throw Object.assign(new Error('No se encontró un trabajador activo vinculado a esta empresa.'),{status:404});
-   let assignedOrder=null;
-   if(enabled){
-    const [busy]=await tx`select exists(select 1 from rental_orders r where r.rental_business_id=${businessId}
-     and (r.delivery_worker_id=${workerId} or r.pickup_worker_id=${workerId})
-     and r.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_en_route','pickup_arrived')) as busy`;
-    if(!busy?.busy){
-     const [queued]=await tx`select * from rental_orders where organization_id=${access.business.organization_id}
-      and rental_business_id=${businessId} and delivery_worker_id is null and worker_assignment_status='pending'
-      and status in ('received','confirmed','washer_assigned','preparing')
-      order by worker_assignment_pending_at asc nulls last,created_at asc limit 1 for update skip locked`;
-     if(queued){
-      const [updated]=await tx`update rental_orders set delivery_worker_id=${workerId},
-       status=case when status='confirmed' and machine_id is not null then 'washer_assigned' else status end,
-       worker_assignment_status='assigned',worker_assignment_pending_at=null,updated_at=now()
-       where id=${queued.id} and delivery_worker_id is null returning *`;
-      if(updated){
-       assignedOrder=updated;
-       await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-        values(${access.business.organization_id},${businessId},${queued.id},${user.id},'assign_worker_after_admin_availability',${queued.status},${updated.status},${tx.json({worker_id:workerId,source:'admin_availability_enabled'})})`;
-      }
-     }
-    }
-   }
-   return {assignedOrder};
-  });
+  const [member]=await sql`update rental_business_members set delivery_available=${enabled}
+   where rental_business_id=${businessId} and organization_id=${access.business.organization_id}
+    and user_id=${workerId} and active=true and role='worker' returning user_id`;
+  if(!member)return res.status(404).json({error:'No se encontró un trabajador activo vinculado a esta empresa.'});
+  const result=enabled?await dispatchPendingRentalAssignments(sql,{businessId,limit:20,preferredWorkerId:workerId}):{assigned:[],pending:0};
   try{await dispatchRentalNotificationOutbox(sql,{limit:40})}catch(error){console.error('admin worker availability notification dispatch:',error)}
-  return res.json({ok:true,enabled,assigned_order:result.assignedOrder});
+  return res.json({ok:true,enabled,assigned_order:result.assigned[0]?.order_id||null,assignments:result.assigned,pending:result.pending});
  }
-if(action==='set_delivery_availability'){
+ if(action==='set_delivery_availability'){
   if(!['owner','worker'].includes(access.role))return res.status(403).json({error:'Solo el propietario o el trabajador puede cambiar su disponibilidad de entregas.'});
   const enabled=body.enabled===true;
   if(access.role==='owner')await sql`update rental_businesses set owner_delivery_enabled=${enabled},updated_at=now() where id=${businessId} and organization_id=${access.business.organization_id}`;
   else {const [member]=await sql`update rental_business_members set delivery_available=${enabled} where rental_business_id=${businessId} and user_id=${user.id} and active=true and role='worker' returning delivery_available`;if(!member)return res.status(403).json({error:'No tienes un vínculo de trabajador activo en esta empresa.'});}
-  let assignedOrder=null;
-  if(enabled){const [queued]=await sql`select * from rental_orders where organization_id=${access.business.organization_id} and rental_business_id=${businessId} and delivery_worker_id is null and worker_assignment_status='pending' and status in ('confirmed','washer_assigned','preparing') order by worker_assignment_pending_at asc nulls last,created_at asc limit 1 for update skip locked`;
-   if(queued){const [busy]=await sql`select exists(select 1 from rental_orders r where r.rental_business_id=${businessId} and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) and r.status in ('confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_en_route','pickup_arrived')) as busy`;
-    if(!busy?.busy){const [updated]=await sql`update rental_orders set delivery_worker_id=${user.id},worker_assignment_status='assigned',worker_assignment_pending_at=null,status=case when status='confirmed' and machine_id is not null then 'washer_assigned' else status end,updated_at=now() where id=${queued.id} and delivery_worker_id is null returning *`;
-     if(updated){assignedOrder=updated;await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${access.business.organization_id},${businessId},${queued.id},${user.id},'assign_worker_after_availability',${queued.status},${updated.status},${sql.json({worker_id:user.id,source:'availability_enabled'})})`;}}}}
+  const result=enabled?await dispatchPendingRentalAssignments(sql,{businessId,limit:20,preferredWorkerId:access.role==='worker'?user.id:null}):{assigned:[],pending:0};
   try{await dispatchRentalNotificationOutbox(sql,{limit:40})}catch(error){console.error('availability notification dispatch:',error)}
-  return res.json({ok:true,enabled,assigned_order:assignedOrder});
+  return res.json({ok:true,enabled,assigned_order:result.assigned[0]?.order_id||null,assignments:result.assigned,pending:result.pending});
  }
  if(action==='update_location'){
   if(!access.canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede editar su cobertura.'});
@@ -126,7 +100,9 @@ if(action==='set_delivery_availability'){
    values(${businessId},${access.business.organization_id},${targetId},${role})
    on conflict(rental_business_id,user_id) do update set role=excluded.role,active=true
    returning user_id,role,active`;
-  return res.json({member,message:role==='admin'?'Ahora administra esta empresa, sin convertirse en propietario de la plataforma.':'El acceso quedó configurado como trabajador.'});
+  const queue=role==='worker'?await dispatchPendingRentalAssignments(sql,{businessId,limit:20,preferredWorkerId:targetId}):{assigned:[]};
+  if(queue.assigned.length)try{await dispatchRentalNotificationOutbox(sql,{limit:40})}catch(error){console.error('role-change queue notification dispatch:',error)}
+  return res.json({member,assigned_order:queue.assigned[0]?.order_id||null,message:role==='admin'?'Ahora administra esta empresa, sin convertirse en propietario de la plataforma.':'El acceso quedó configurado como trabajador.'});
  }
  if(action==='remove_member'){
   if(!access.canManage)return res.status(403).json({error:'No tienes permisos para retirar integrantes de esta empresa.'});
