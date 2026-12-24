@@ -23,7 +23,7 @@ export default handler(async(req,res)=>{
     (select count(*)::int from rental_orders o where o.rental_business_id=c.rental_business_id and o.customer_id=c.id) as orders_count,
     (select coalesce(sum(o.amount),0)::numeric(14,2) from rental_orders o where o.rental_business_id=c.rental_business_id and o.customer_id=c.id and o.payment_status<>'refunded') as billed_total
    from rental_customers c
-   where c.organization_id=${business.organization_id} and c.rental_business_id=${business.id}
+   where c.organization_id=${business.organization_id} and c.rental_business_id=${business.id} and c.archived_at is null
     and (${q}='' or c.full_name ilike '%'||${q}||'%' or c.phone ilike '%'||${q}||'%' or c.address ilike '%'||${q}||'%')
    order by c.last_rental_at desc nulls last,c.full_name limit 30`;
   return res.status(200).json({customers});
@@ -37,9 +37,34 @@ export default handler(async(req,res)=>{
    values(${business.organization_id},${business.id},${fullName},${phone},${address},${city},${frequency},${body.followup_at?new Date(body.followup_at):null},${cleanText(body.notes,2000)})
    on conflict(rental_business_id,phone) do update set full_name=excluded.full_name,address=case when excluded.address='' then rental_customers.address else excluded.address end,
     city=case when excluded.city='' then rental_customers.city else excluded.city end,frequency=excluded.frequency,
-    followup_at=excluded.followup_at,notes=excluded.notes,updated_at=now()
+    followup_at=excluded.followup_at,notes=excluded.notes,archived_at=null,updated_at=now()
    returning *`;
   return res.status(201).json({customer,message:'Cliente guardado en el cuaderno de esta empresa.'});
+ }
+ if(body.action==='delete'){
+  const id=cleanText(body.id,64);
+  if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'Cliente no válido.'});
+  const result=await sql.begin(async tx=>{
+   const [customer]=await tx`select * from rental_customers where id=${id} and organization_id=${business.organization_id} and rental_business_id=${business.id} and archived_at is null for update`;
+   if(!customer)return {missing:true};
+   const orders=await tx`select * from rental_orders where rental_business_id=${business.id} and (customer_id=${id} or (customer_id is null and phone=${customer.phone})) and archived_at is null for update`;
+   const active=orders.filter(o=>!['available','cancelled'].includes(o.status));
+   if(active.length)throw Object.assign(new Error('Este cliente tiene '+active.length+' servicio(s) todavía activos. Finalízalos o cancélalos antes de eliminar el cliente.'),{status:409});
+   let reversedAmount=0,reversedCount=0;
+   for(const order of orders){
+    const reversed=order.payment_status==='paid';
+    if(reversed){reversedAmount+=Number(order.amount)+Number(order.delivery_fee||0);reversedCount++;}
+    await tx`update rental_orders set archived_at=now(),payment_status=case when payment_status='paid' then 'refunded' else payment_status end,updated_at=now() where id=${order.id} and rental_business_id=${business.id}`;
+    if(reversed)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+     values(${business.organization_id},${business.id},${order.id},${user.id},'payment_reversed',${order.status},${order.status},${tx.json({reason:'Ficha de cliente eliminada; servicio archivado y recaudo revertido',amount:Number(order.amount)+Number(order.delivery_fee||0),payment_method:order.payment_method,original_paid_at:order.paid_at})})`;
+    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+     values(${business.organization_id},${business.id},${order.id},${user.id},'customer_service_archived',${order.status},${order.status},${tx.json({customer_id:id,customer_name:customer.full_name})})`;
+   }
+   await tx`update rental_customers set archived_at=now(),updated_at=now() where id=${id} and rental_business_id=${business.id}`;
+   return {deleted:true,orders:orders.length,reversedCount,reversedAmount};
+  });
+  if(result.missing)return res.status(404).json({error:'No se encontró la ficha de cliente activa.'});
+  return res.status(200).json({...result,message:'Cliente y servicios cerrados archivados. Los recaudos pagados fueron revertidos del total confirmado; el historial conserva cada movimiento.'});
  }
  const id=cleanText(body.id,64);
  if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'Cliente no válido.'});
