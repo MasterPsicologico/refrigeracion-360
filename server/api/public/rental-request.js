@@ -14,9 +14,18 @@ export default handler(async(req,res)=>{
   const updated=await sql.begin(async tx=>{
    const [request]=await tx`select * from rental_public_requests where id=${requestId} and edit_token_hash=${tokenHash} for update`;
    if(!request)throw Object.assign(new Error('No se pudo validar el enlace privado de esta solicitud.'),{status:403});
-   if(!['pending','contacted'].includes(request.status)||request.converted_order_id)throw Object.assign(new Error('La solicitud ya fue aceptada o cerrada. Comunícate con la empresa para cambiar la programación.'),{status:409});
+   let oldSchedule=request.scheduled_delivery_at||null;
+   if(request.converted_order_id){
+    const [order]=await tx`select * from rental_orders where id=${request.converted_order_id} and rental_business_id=${request.rental_business_id} and organization_id=${request.organization_id} for update`;
+    if(!order||order.delivered_at||!['received','confirmed','washer_assigned','preparing'].includes(order.status))throw Object.assign(new Error('La entrega ya comenzó o se completó. Comunícate con la empresa para solicitar otro cambio.'),{status:409});
+    oldSchedule=order.estimated_delivery_at||oldSchedule;
+    const [updatedOrder]=await tx`update rental_orders set estimated_delivery_at=${scheduled.toISOString()},updated_at=now() where id=${order.id} returning *`;
+    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${request.organization_id},${request.rental_business_id},${order.id},null,'rental_schedule_adjusted',${order.status},${order.status},${tx.json({actor_name:'Cliente · enlace privado',old_estimated_delivery_at:oldSchedule,new_estimated_delivery_at:updatedOrder.estimated_delivery_at,summary:'El cliente actualizó la fecha y hora solicitada antes de iniciar la entrega.'})})`;
+   }else if(!['pending','contacted'].includes(request.status)){
+    throw Object.assign(new Error('La solicitud ya fue cerrada. Comunícate con la empresa para cambiar la programación.'),{status:409});
+   }
    const [saved]=await tx`update rental_public_requests set scheduled_delivery_at=${scheduled.toISOString()},updated_at=now() where id=${requestId} returning *`;
-   await tx`insert into rental_public_request_events(organization_id,rental_business_id,request_id,actor_source,event_type,details) values(${request.organization_id},${request.rental_business_id},${request.id},'customer_link','schedule_changed',${tx.json({old_scheduled_delivery_at:request.scheduled_delivery_at,new_scheduled_delivery_at:saved.scheduled_delivery_at})})`;
+   await tx`insert into rental_public_request_events(organization_id,rental_business_id,request_id,actor_source,event_type,details) values(${request.organization_id},${request.rental_business_id},${request.id},'customer_link','schedule_changed',${tx.json({old_scheduled_delivery_at:oldSchedule,new_scheduled_delivery_at:saved.scheduled_delivery_at,order_updated:Boolean(request.converted_order_id)})})`;
    return saved;
   });
   return res.status(200).json({request:{id:updated.id,scheduled_delivery_at:updated.scheduled_delivery_at},message:'La fecha y hora de entrega fueron actualizadas.'});
