@@ -48,7 +48,7 @@ test('al abrir órdenes de alquiler selecciona hoy y al navegar centra la fecha 
  assert.match(source,/const centerSelectedDay=\(\)=>/);
  assert.match(source,/button\.getAttribute\('aria-pressed'\)==='true'/);
  assert.match(source,/\[0,120,320(?:,\d+)+\]\.forEach/);
- assert.match(source,/behavior:'instant'/);
+ assert.match(source,/behavior:'auto'/);
  assert.match(source,/strip\.scrollLeft=target/);
 });
 
