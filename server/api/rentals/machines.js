@@ -22,7 +22,7 @@ export default handler(async(req,res)=>{
   const [activeOrder]=await tx`select id,status from rental_orders
    where machine_id=${id} and rental_business_id=${access.business.id}
    and archived_at is null
-   and status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived')
+   and status not in ('available','cancelled')
    limit 1 for update`;
   const action=cleanText(body.action,30);
   if(req.method==='DELETE'||action==='archive'){
