@@ -498,10 +498,15 @@ const rentalHandler=handler(async(req,res)=>{
  if(action==='assign_worker'||action==='assign_pickup_worker'){
   if(!canManage)return res.status(403).json({error:'Acción exclusiva del administrador.'});
   const workerId=cleanText(body.worker_id,64),pickup=action==='assign_pickup_worker';
+  const busyStatuses=['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_en_route','pickup_arrived'];
   const [worker]=await sql`select u.id from users u join rental_business_members bm on bm.user_id=u.id
    where u.id=${workerId} and u.active=true
-    and bm.rental_business_id=${businessId} and bm.active=true and bm.role in ('worker','admin')`;
-  if(!worker)return res.status(400).json({error:'El trabajador debe estar vinculado a esta empresa antes de recibir pedidos.'});
+    and bm.rental_business_id=${businessId} and bm.active=true and bm.role in ('worker','admin')
+    and bm.delivery_available=true
+    and not exists(select 1 from rental_orders active_order where active_order.rental_business_id=${businessId}
+     and active_order.id<>${id} and (active_order.delivery_worker_id=u.id or active_order.pickup_worker_id=u.id)
+     and active_order.status=any(${sql.array(busyStatuses)}::text[]))`;
+  if(!worker)return res.status(409).json({error:'Ese trabajador no está disponible o ya tiene otra operación activa. Selecciona a otra persona libre.'});
   const next=pickup?'pickup_worker_assigned':(current.status==='confirmed'&&current.machine_id?'washer_assigned':current.status);
   const [updated]=await sql`update rental_orders set
    delivery_worker_id=case when ${pickup} then delivery_worker_id else ${workerId} end,
