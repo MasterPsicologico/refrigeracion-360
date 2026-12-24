@@ -5,11 +5,13 @@ import {handler,requireUser,only} from '../_lib/auth.js';
 import {rentalBusinessAccess} from '../_lib/rental-access.js';
 import {validateRentalOrder,cleanText,nextRentalStatus,canChangeRentalPricing} from '../_lib/rental-domain.js';
 import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-service.js';
-import {dispatchPendingRentalAssignments} from '../_lib/rental-assignment-service.js';
+import {dispatchPendingRentalAssignments,expireStaleRentalAssignments} from '../_lib/rental-assignment-service.js';
 import {syncRentalPickupReminders,processRentalPickupReminder} from '../_lib/rental-jobs.js';
 const rentalHandler=handler(async(req,res)=>{
  if(!['GET','POST','PATCH'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'})}
- await ensureSchema();if(req.method!=='GET')await ensureRentalSchema();
+ await ensureSchema();await ensureRentalSchema();
+ const expiryResult=await expireStaleRentalAssignments(db(),{limit:100});
+ if(expiryResult.expired)await dispatchRentalNotificationOutbox(db(),{limit:100});
  const user=await requireUser(req),sql=db();
  const requestedId=cleanText(req.query?.business_id||req.body?.business_id,64);
  const access=await rentalBusinessAccess(user,requestedId),business=access.business,businessId=business.id,canManage=access.canManage;
