@@ -110,6 +110,27 @@ export async function expireStaleRentalAssignments(sql,{limit=100}={}){
      ${tx.json({reason,expired_after_hours:3,previous_worker_id:order.delivery_worker_id||null,machine_id:order.machine_id||null,machine_code:order.machine_code||null})})`;
    results.push({order_id:order.id,machine_code:order.machine_code||null,reason});
   }
-  return {expired:results.length,orders:results};
+  const orphaned=await tx`select m.* from rental_machines m
+   where m.status='assigned' and m.archived_at is null
+    and not exists(
+     select 1 from rental_orders r
+     where r.machine_id=m.id and r.rental_business_id=m.rental_business_id
+      and r.status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived')
+    )
+   order by m.updated_at asc,m.asset_code asc
+   limit ${Math.max(1,Math.min(500,Number(limit)||100))}
+   for update of m skip locked`;
+  const repaired=[];
+  for(const machine of orphaned){
+   const [released]=await tx`update rental_machines set status='available',updated_at=now()
+    where id=${machine.id} and rental_business_id=${machine.rental_business_id} and status='assigned'
+    returning id`;
+   if(!released)continue;
+   await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${machine.organization_id},${machine.rental_business_id},${machine.id},null,null,'orphaned_assignment_repaired','assigned','available',
+     ${tx.json({reason:'No active rental order references this assigned machine; inventory reservation repaired automatically.',asset_code:machine.asset_code})})`;
+   repaired.push({machine_id:machine.id,machine_code:machine.asset_code});
+  }
+  return {expired:results.length,orders:results,repaired_orphaned_machines:repaired.length,repaired_machines:repaired};
  });
 }
