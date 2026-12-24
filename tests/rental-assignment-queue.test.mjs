@@ -37,3 +37,17 @@ test('el evento de asignación activa las notificaciones y el índice incluye so
  assert.match(rentalSchema,/rental_orders_worker_queue_v2/);
  assert.match(rentalSchema,/status in \('received','confirmed','washer_assigned','preparing'\)/);
 });
+
+test('la asignación automática deja la tarea lista sin aceptación y el aviso solo se entiende',async()=>{
+ const service=await read('server/api/_lib/rental-assignment-service.js');
+ const api=await read('server/api/rentals/index.js');
+ const helper=await read('src/lib/rental-assignment.js');
+ const ui=await read('src/components/RentalOperations.jsx');
+ assert.match(service,/machine_id is not null and status in \('received','confirmed'\)/);
+ assert.doesNotMatch(service,/automatic_queue_owner_fallback/);
+ assert.match(api,/acknowledge_assignment/);
+ assert.match(api,/worker_assignment_acknowledged/);
+ assert.match(helper,/worker_assignment_acknowledged/);
+ assert.match(ui,/> Entendido</);
+ assert.doesNotMatch(ui,/Confirma si puedes realizar esta entrega/);
+});

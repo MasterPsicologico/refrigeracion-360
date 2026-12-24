@@ -205,34 +205,27 @@ const rentalHandler=handler(async(req,res)=>{
      values(${business.organization_id},${businessId},${order.customer_name},null,${order.address},${order.city},now(),now(),1) returning id`;
     customerId=customer.id;
    }
-   let [assignedWorker]=await tx`select u.id,u.full_name from rental_business_members bm
-    join users u on u.id=bm.user_id
-    where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.active=true and bm.role='worker' and bm.delivery_available=true and u.active=true
-     and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
-      and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
-      and busy.status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','pickup_en_route','pickup_arrived'))
-    order by
-     (select count(*) from rental_orders active_order where active_order.rental_business_id=${businessId} and active_order.delivery_worker_id=u.id) asc,
-     (select max(last_order.created_at) from rental_orders last_order where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,
-     u.full_name asc limit 1 for update of bm skip locked`;
-   let assignmentSource=assignedWorker?'automatic_available_worker':'pending_queue';
-   if(!assignedWorker&&body.self_accept===true){
+   let assignedWorker=null,assignmentSource='pending_queue';
+   if(body.self_accept===true){
     if(!canManage||business.created_by!==user.id||!business.owner_delivery_enabled)throw Object.assign(new Error('No tienes habilitada la opción para asumir entregas de esta empresa.'),{status:403});
     assignedWorker={id:user.id,full_name:user.full_name||'Administrador'};
     assignmentSource='owner_self_accept';
    }
    const [machine]=await tx`select id,asset_code from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId} and status='available' and archived_at is null order by asset_code asc limit 1 for update skip locked`;
    if(!machine)throw Object.assign(new Error('No hay lavadoras disponibles en el inventario de esta empresa. Registra o libera una lavadora antes de crear el alquiler.'),{status:409});
-   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,pricing_mode,duration_mode,fixed_hours,amount,delivery_fee,start_at,notes,created_by,delivery_worker_id,pickup_worker_id,machine_id,worker_assignment_status,worker_assignment_pending_at)
-    values(${business.organization_id},${businessId},${customerId},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.duration_mode==='open_ended'?'open_ended':'fixed'},${order.duration_mode},${order.duration_mode==='fixed'?order.hours:null},${order.amount},${settings.delivery_fee},null,${order.notes},${user.id},${assignedWorker?.id||null},null,${machine.id},${assignedWorker?'assigned':'pending'},case when ${Boolean(assignedWorker)} then null else now() end) returning *`;
+   const [createdOrder]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,pricing_mode,duration_mode,fixed_hours,amount,delivery_fee,start_at,notes,created_by,delivery_worker_id,pickup_worker_id,machine_id,status,worker_assignment_status,worker_assignment_pending_at)
+    values(${business.organization_id},${businessId},${customerId},'private',${order.customer_name},${phone},${order.address},${order.city},${order.hours},${order.duration_mode==='open_ended'?'open_ended':'fixed'},${order.duration_mode},${order.duration_mode==='fixed'?order.hours:null},${order.amount},${settings.delivery_fee},null,${order.notes},${user.id},${assignedWorker?.id||null},null,${machine.id},${assignedWorker?'washer_assigned':'received'},${assignedWorker?'assigned':'pending'},case when ${Boolean(assignedWorker)} then null else now() end) returning *`;
    await tx`update rental_machines set status='assigned',updated_at=now() where id=${machine.id} and rental_business_id=${businessId}`;
    await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${machine.id},${createdOrder.id},${user.id},'auto_reserved','available','assigned',${tx.json({asset_code:machine.asset_code,worker_id:assignedWorker?.id||null})})`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},${assignedWorker?'worker_auto_assigned':'worker_assignment_pending'},null,${createdOrder.status},${tx.json({worker_id:assignedWorker?.id||null,machine_id:machine.id,asset_code:machine.asset_code,rule:assignmentSource,worker_name:assignedWorker?.full_name||null})})`;
+    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},${assignedWorker?'assign_worker':'worker_assignment_pending'},null,${createdOrder.status},${tx.json({worker_id:assignedWorker?.id||null,machine_id:machine.id,asset_code:machine.asset_code,rule:assignmentSource,worker_name:assignedWorker?.full_name||null})})`;
    return createdOrder;
   });
-  return res.status(201).json({order:created});
+  await dispatchPendingRentalAssignments(sql,{businessId,limit:20});
+  const [finalOrder]=await sql`select r.*,u.full_name as delivery_worker_name,m.asset_code as machine_code from rental_orders r left join users u on u.id=r.delivery_worker_id left join rental_machines m on m.id=r.machine_id where r.id=${created.id} and r.rental_business_id=${businessId}`;
+  const worker=finalOrder?.delivery_worker_id?{id:finalOrder.delivery_worker_id,full_name:finalOrder.delivery_worker_name||'Trabajador asignado'}:null;
+  return res.status(201).json({order:finalOrder||created,worker,assignment_status:worker?'assigned':'pending',message:worker?'Alquiler asignado automáticamente.':'Alquiler en cola automática; se asignará al liberarse un trabajador.'});
  }
  const body=req.body||{},id=cleanText(body.id,64),action=cleanText(body.action,40);
  if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'Orden no válida.'});
@@ -320,7 +313,7 @@ const rentalHandler=handler(async(req,res)=>{
  if(!canManage&&['dispatch','arrive','deliver'].includes(action)&&current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta entrega puede registrar la salida, llegada y entrega.'});
  if(!canManage&&['dispatch_pickup','arrive_pickup','collect'].includes(action)&&current.pickup_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada a esta recogida puede actualizarla.'});
  if(!canManage){
-  const delivery=['accept_assignment','reject_assignment','confirm','prepare','dispatch','arrive','deliver','mark_paid','report_incident','acknowledge_pickup_reminder','adjust_rental_schedule','set_pricing_mode'].includes(action)&&current.delivery_worker_id===user.id;
+  const delivery=['accept_assignment','acknowledge_assignment','reject_assignment','confirm','prepare','dispatch','arrive','deliver','mark_paid','report_incident','acknowledge_pickup_reminder','adjust_rental_schedule','set_pricing_mode'].includes(action)&&current.delivery_worker_id===user.id;
   const pickup=['dispatch_pickup','arrive_pickup','collect','mark_paid','report_incident','acknowledge_pickup_reminder','adjust_rental_schedule','set_pricing_mode'].includes(action)&&current.pickup_worker_id===user.id;
   if(!delivery&&!pickup)return res.status(403).json({error:'Solo puedes actualizar las entregas o recogidas que te asignaron en esta empresa.'});
  }
@@ -335,7 +328,15 @@ const rentalHandler=handler(async(req,res)=>{
    values(${business.organization_id},${businessId},${id},${user.id},'worker_incident',${current.status},${current.status},${sql.json({incident_type:incidentType,incident_label:types[incidentType],description,reported_by:user.id})})`;
   return res.status(200).json({order:current,message:'Incidencia enviada a administración y guardada en el historial del alquiler.'});
  }
-   if(action==='accept_assignment'){
+   if(action==='acknowledge_assignment'){
+  if(current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo el trabajador asignado puede confirmar que vio esta notificación.'});
+  if(['cancelled','collected','inspected','available'].includes(current.status))return res.status(409).json({error:'Este pedido ya no está activo.'});
+  const [prior]=await sql`select id from rental_order_events where rental_order_id=${id} and rental_business_id=${businessId} and actor_id=${user.id} and event_type='worker_assignment_acknowledged' and details->>'worker_id'=${user.id} limit 1`;
+  if(!prior)await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+   values(${business.organization_id},${businessId},${id},${user.id},'worker_assignment_acknowledged',${current.status},${current.status},${sql.json({worker_id:user.id})})`;
+  return res.status(200).json({order:current,acknowledged:true,message:'Notificación entendida. El pedido ya está asignado a tu jornada.'});
+ }
+ if(action==='accept_assignment'){
   if(current.delivery_worker_id!==user.id)return res.status(403).json({error:'Solo la persona asignada puede aceptar esta tarea.'});
   if(!['received','confirmed','washer_assigned','preparing'].includes(current.status))return res.status(409).json({error:'Esta tarea ya no está disponible para aceptación.'});
   const result=await sql.begin(async tx=>{

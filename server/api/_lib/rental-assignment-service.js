@@ -31,19 +31,10 @@ export async function dispatchPendingRentalAssignments(sql,{businessId,limit=20,
      (select max(last_order.created_at) from rental_orders last_order where last_order.rental_business_id=${businessId} and last_order.delivery_worker_id=u.id) asc nulls first,
      u.full_name asc
     limit 1 for update of bm skip locked`;
-   let assignee=worker||null,source='automatic_queue';
-   if(!assignee&&business.owner_delivery_enabled){
-    const [owner]=await tx`select u.id,u.full_name from users u
-     where u.id=${business.created_by} and u.active=true
-      and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId}
-       and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id)
-       and busy.status=any(${tx.array(busyStatuses)}::text[]))
-     limit 1 for update skip locked`;
-    if(owner){assignee=owner;source='automatic_queue_owner_fallback';}
-   }
+   const assignee=worker||null,source='automatic_queue';
    if(!assignee)break;
    const [order]=await tx`update rental_orders set delivery_worker_id=${assignee.id},
-    status=case when status='confirmed' and machine_id is not null then 'washer_assigned' else status end,
+    status=case when machine_id is not null and status in ('received','confirmed') then 'washer_assigned' else status end,
     worker_assignment_status='assigned',worker_assignment_pending_at=null,updated_at=now()
     where id=${queued.id} and delivery_worker_id is null and worker_assignment_status='pending'
     returning *`;
