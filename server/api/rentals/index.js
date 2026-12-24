@@ -262,7 +262,7 @@ const rentalHandler=handler(async(req,res)=>{
    const oldServiceDate=locked.delivered_at||locked.created_at;
    const dateChanged=new Date(oldServiceDate).getTime()!==serviceDate.getTime();
    const [order]=locked.delivered_at
-    ?await tx`update rental_orders set amount=${amount},delivery_fee=${deliveryFee},delivered_at=${serviceDate.toISOString()},pickup_at=case when pickup_at is not null then pickup_at+(${serviceDate.toISOString()}-delivered_at) else null end,updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`
+    ?await tx`update rental_orders set amount=${amount},delivery_fee=${deliveryFee},delivered_at=${serviceDate.toISOString()},pickup_at=case when pickup_at is not null then pickup_at+(${serviceDate.toISOString()}::timestamptz-delivered_at) else null end,updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`
     :await tx`update rental_orders set amount=${amount},delivery_fee=${deliveryFee},created_at=${serviceDate.toISOString()},updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
    if(!order)throw Object.assign(new Error('No se pudo guardar la corrección. Actualiza el expediente e inténtalo de nuevo.'),{status:409});
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
