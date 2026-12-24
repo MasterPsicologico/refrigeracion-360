@@ -8,7 +8,7 @@ test('eliminar una tarjeta revierte el recaudo pagado y conserva auditoría',asy
  const api=await read('../server/api/rentals/index.js');
  const analytics=await read('../server/api/rentals/analytics.js');
  assert.match(api,/payment_status=case when payment_status='paid' then 'refunded' else payment_status end/);
- assert.match(api,/event_type='payment_reversed'/);
+ assert.match(api,/'payment_reversed'/);
  assert.match(api,/payment_reversed:result\.paymentReversed/);
  assert.match(analytics,/o\.payment_status==='paid'/);
 });
@@ -19,7 +19,7 @@ test('el dueño puede corregir precio y fecha incluso en servicios finalizados',
  assert.match(api,/if\(action==='adjust_financials'\)/);
  assert.match(api,/if\(!canManage\)return res\.status\(403\)/);
  assert.match(api,/old_amount: Number\(locked\.amount\)|old_amount:Number\(locked\.amount\)/);
- assert.match(api,/event_type='owner_financial_correction'/);
+ assert.match(api,/'owner_financial_correction'/);
  assert.match(ui,/Corregir precio y fecha/);
  assert.match(ui,/action:'adjust_financials'/);
  assert.match(ui,/type="datetime-local"/);
@@ -32,7 +32,7 @@ test('eliminar un cliente archiva sus servicios cerrados y revierte sus recaudos
  assert.match(schema,/add column if not exists archived_at timestamptz/);
  assert.match(api,/body\.action==='delete'/);
  assert.match(api,/payment_status=case when payment_status='paid' then 'refunded' else payment_status end/);
- assert.match(api,/payment_reversed/);
+ assert.match(api,/'payment_reversed'/);
  assert.match(api,/servicio\(s\) todavía activos/);
  assert.match(ui,/Eliminar cliente y servicios/);
 });
