@@ -8,7 +8,7 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='GET'&&req.method!=='POST')return res.status(405).json({error:'Método no permitido.'});
  const secret=process.env.CRON_SECRET;
- const supplied=String(req.headers.authorization||'').replace(/^Bearer\\s+/i,'')||String(req.query?.secret||'');
+ const supplied=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(req.query?.secret||'');
  if(!secret||supplied.length!==secret.length||!Buffer.from(supplied).equals(Buffer.from(secret)))return res.status(401).json({error:'Credencial de automatización inválida.'});
  try{
   await ensureSchema();
