@@ -5,33 +5,42 @@
   "installCommand": "npm install",
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/assets/(.*)",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-store, no-cache, must-revalidate, max-age=0"
-        },
-        {
-          "key": "Pragma",
-          "value": "no-cache"
-        }
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/icons/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/(.*)\\.(?:svg|webp|png|jpg|jpeg|woff2?)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
+        { "key": "Pragma", "value": "no-cache" }
       ]
     }
   ],
   "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "/api?path=:path*"
-    },
-    {
-      "source": "/servicios/:path*",
-      "destination": "/index.html"
-    }
+    { "source": "/api/:path*", "destination": "/api?path=:path*" },
+    { "source": "/servicios/:path*", "destination": "/index.html" }
   ],
   "crons": [
-    {
-      "path": "/api/cron/notifications",
-      "schedule": "0 8 * * *"
-    }
+    { "path": "/api/cron/notifications", "schedule": "0 8 * * *" }
   ]
 }
