@@ -47,7 +47,7 @@ test('al abrir órdenes de alquiler selecciona hoy y al navegar centra la fecha 
  assert.match(source,/activePanel!=='orders'\|\|!data\.canManage/);
  assert.match(source,/const centerSelectedDay=\(\)=>/);
  assert.match(source,/button\.getAttribute\('aria-pressed'\)==='true'/);
- assert.match(source,/\[0,120,320\]\.forEach/);
+ assert.match(source,/\[0,120,320(?:,\d+)+\]\.forEach/);
  assert.match(source,/behavior:'instant'/);
  assert.match(source,/strip\.scrollLeft=target/);
 });
@@ -112,7 +112,7 @@ test('Órdenes de servicio siempre abre en la fecha de hoy y centra el día sele
  assert.match(source,/if\(tab==='orders'\)setSelectedOrderDate\(todayInBogota\(\)\)/);
  assert.match(source,/orderDaysTrackRef\.current/);
  assert.match(source,/selectedOrderDayRef\.current/);
- assert.match(source,/\[0,100,250,500,850\]\.forEach/);
+ assert.match(source,/\[0,100,250,500,850(?:,\d+)+\]\.forEach/);
  assert.match(source,/dayRect\.left-trackRect\.left/);
  assert.match(source,/track\.scrollLeft=target/);
 });
