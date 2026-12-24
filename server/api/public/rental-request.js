@@ -28,7 +28,9 @@ export default handler(async(req,res)=>{
   return res.status(200).json({cities,default_city:cities.find(x=>x.city.toLowerCase()==='aguachica'&&x.department.toLowerCase()==='cesar')||cities[0]||null});
  }
  if(!only(req,res,'POST'))return;
- const body=req.body||{},name=clean(body.name,100),phone=clean(body.whatsapp,32),address=clean(body.address,300),city=clean(body.city,100),department=clean(body.department,100);\n const scheduled=body.scheduled_delivery_at?new Date(body.scheduled_delivery_at):null;\n if(!scheduled||Number.isNaN(scheduled.getTime())||scheduled.getTime()<=Date.now())return res.status(400).json({error:'Selecciona una fecha y hora futura para recibir la lavadora.'});
+ const body=req.body||{},name=clean(body.name,100),phone=clean(body.whatsapp,32),address=clean(body.address,300),city=clean(body.city,100),department=clean(body.department,100);
+ const scheduled=body.scheduled_delivery_at?new Date(body.scheduled_delivery_at):null;
+ if(!scheduled||Number.isNaN(scheduled.getTime())||scheduled.getTime()<=Date.now())return res.status(400).json({error:'Selecciona una fecha y hora futura para recibir la lavadora.'});
  const whatsappOptIn=body.whatsapp_opt_in===true;
  const lat=body.latitude==null||body.latitude===''?null:Number(body.latitude),lng=body.longitude==null||body.longitude===''?null:Number(body.longitude);
  if(name.length<2||phone.replace(/\D/g,'').length<8||address.length<5||city.length<2||department.length<2)return res.status(400).json({error:'Completa nombre, dirección, WhatsApp y ciudad.'});
@@ -39,7 +41,9 @@ export default handler(async(req,res)=>{
  const fingerprint=createHash('sha256').update(ip+'|r360-rental-public').digest('hex').slice(0,20),source='public_landing:'+fingerprint;
  const [rate]=await sql`select count(*)::int as total from rental_public_requests where source=${source} and created_at>now()-interval '15 minutes'`;
  if(Number(rate?.total||0)>=5)return res.status(429).json({error:'Recibimos varias solicitudes desde esta conexión. Espera unos minutos e inténtalo de nuevo.'});
- const editToken=randomBytes(32).toString('hex'),editTokenHash=createHash('sha256').update(editToken).digest('hex');\n const [created]=await sql`insert into rental_public_requests(organization_id,rental_business_id,customer_name,phone,address,city,department,latitude,longitude,whatsapp_opt_in,source,scheduled_delivery_at,edit_token_hash)
+ const editToken=randomBytes(32).toString('hex'),editTokenHash=createHash('sha256').update(editToken).digest('hex');
+ const [created]=await sql`insert into rental_public_requests(organization_id,rental_business_id,customer_name,phone,address,city,department,latitude,longitude,whatsapp_opt_in,source,scheduled_delivery_at,edit_token_hash)
   values(${business.organization_id},${business.id},${name},${phone},${address},${city},${department},${lat},${lng},${whatsappOptIn},${source},${scheduled.toISOString()},${editTokenHash}) returning id,status,created_at,scheduled_delivery_at`;
- await sql`insert into rental_public_request_events(organization_id,rental_business_id,request_id,actor_source,event_type,details) values(${business.organization_id},${business.id},${created.id},'customer','created',${sql.json({scheduled_delivery_at:created.scheduled_delivery_at,source:'public_landing'})})`;\n return res.status(201).json({request:{id:created.id,status:created.status,created_at:created.created_at,scheduled_delivery_at:created.scheduled_delivery_at,edit_token:editToken},business:{name:business.name},message:'Solicitud recibida. La empresa se comunicará contigo por WhatsApp.'});
+ await sql`insert into rental_public_request_events(organization_id,rental_business_id,request_id,actor_source,event_type,details) values(${business.organization_id},${business.id},${created.id},'customer','created',${sql.json({scheduled_delivery_at:created.scheduled_delivery_at,source:'public_landing'})})`;
+ return res.status(201).json({request:{id:created.id,status:created.status,created_at:created.created_at,scheduled_delivery_at:created.scheduled_delivery_at,edit_token:editToken},business:{name:business.name},message:'Solicitud recibida. La empresa se comunicará contigo por WhatsApp.'});
 });

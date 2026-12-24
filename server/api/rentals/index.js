@@ -187,7 +187,9 @@ const rentalHandler=handler(async(req,res)=>{
   let order;try{order=validateRentalOrder(body,settings||{})}catch(e){return res.status(400).json({error:e.message})}
   if(body.whatsapp_opt_in===true&&!/^\+[1-9]\d{9,14}$/.test(String(order.phone||'').replace(/[\s()-]/g,'')))return res.status(400).json({error:'Para autorizar WhatsApp, registra el número con código de país, por ejemplo +573001234567.'});
   if(!settings)return res.status(409).json({error:'La empresa aún no tiene configuradas sus tarifas.'});
-  if(order.hours<Number(settings.minimum_hours))return res.status(400).json({error:'El alquiler mínimo es de '+settings.minimum_hours+' horas.'});\n  const requestedDeliveryAt=body.estimated_delivery_at?new Date(body.estimated_delivery_at):null;\n  if(!requestedDeliveryAt||Number.isNaN(requestedDeliveryAt.getTime())||requestedDeliveryAt.getTime()<=Date.now())return res.status(400).json({error:'Selecciona una fecha y hora futura para la entrega.'});
+  if(order.hours<Number(settings.minimum_hours))return res.status(400).json({error:'El alquiler mínimo es de '+settings.minimum_hours+' horas.'});
+  const requestedDeliveryAt=body.estimated_delivery_at?new Date(body.estimated_delivery_at):null;
+  if(!requestedDeliveryAt||Number.isNaN(requestedDeliveryAt.getTime())||requestedDeliveryAt.getTime()<=Date.now())return res.status(400).json({error:'Selecciona una fecha y hora futura para la entrega.'});
   const created=await sql.begin(async tx=>{
    const phone=order.phone.replace(/[^0-9+]/g,'');
    let customerId=null;
@@ -221,7 +223,8 @@ const rentalHandler=handler(async(req,res)=>{
    await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${machine.id},${createdOrder.id},${user.id},'auto_reserved','available','assigned',${tx.json({asset_code:machine.asset_code,worker_id:assignedWorker?.id||null})})`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'rental_order_created',null,${createdOrder.status},${tx.json({worker_id:assignedWorker?.id||null,machine_id:machine.id,asset_code:machine.asset_code,rule:assignmentSource,worker_name:assignedWorker?.full_name||null,requested_delivery_at:createdOrder.estimated_delivery_at,source:'internal_form'})})`;\n   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${createdOrder.id},${user.id},${assignedWorker?'assign_worker':'worker_assignment_pending'},null,${createdOrder.status},${tx.json({worker_id:assignedWorker?.id||null,machine_id:machine.id,asset_code:machine.asset_code,rule:assignmentSource,worker_name:assignedWorker?.full_name||null})})`;
+    values(${business.organization_id},${businessId},${createdOrder.id},${user.id},'rental_order_created',null,${createdOrder.status},${tx.json({worker_id:assignedWorker?.id||null,machine_id:machine.id,asset_code:machine.asset_code,rule:assignmentSource,worker_name:assignedWorker?.full_name||null,requested_delivery_at:createdOrder.estimated_delivery_at,source:'internal_form'})})`;
+   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${createdOrder.id},${user.id},${assignedWorker?'assign_worker':'worker_assignment_pending'},null,${createdOrder.status},${tx.json({worker_id:assignedWorker?.id||null,machine_id:machine.id,asset_code:machine.asset_code,rule:assignmentSource,worker_name:assignedWorker?.full_name||null})})`;
    return createdOrder;
   });
   const dispatchResult=await dispatchPendingRentalAssignments(sql,{businessId,limit:100});
