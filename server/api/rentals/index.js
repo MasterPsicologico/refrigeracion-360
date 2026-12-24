@@ -282,9 +282,9 @@ const rentalHandler=handler(async(req,res)=>{
  }
  if(action==='claim_delivery'){
   if(!canManage)return res.status(403).json({error:'Solo un administrador puede tomar una entrega directamente.'});
-  if(!['confirmed','washer_assigned','preparing'].includes(current.status))return res.status(409).json({error:'La entrega ya comenzó o el alquiler no admite tomarla.'});
-  const [order]=await sql`update rental_orders set delivery_worker_id=${user.id},worker_assignment_status='assigned',worker_assignment_pending_at=null,updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
-  await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'delivery_taken_by_admin',${current.status},${current.status},${sql.json({worker_id:user.id})})`;
+  if(!['received','confirmed','washer_assigned','preparing'].includes(current.status))return res.status(409).json({error:'La entrega ya comenzó o el alquiler no admite tomarla.'});
+  const [order]=await sql`update rental_orders set delivery_worker_id=${user.id},worker_assignment_status='assigned',worker_assignment_pending_at=null,status=case when status='received' then 'confirmed' else status end,updated_at=now() where id=${id} and rental_business_id=${businessId} returning *`;
+  await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details) values(${business.organization_id},${businessId},${id},${user.id},'delivery_taken_by_admin',${current.status},${order.status},${sql.json({worker_id:user.id})})`;
   return res.status(200).json({order});
  }
  if(action==='claim_pickup'){
