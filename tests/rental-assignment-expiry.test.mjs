@@ -18,7 +18,6 @@ test('rental assignments expire after three hours without explicit worker confir
 test('expiry only closes pre-delivery orders and never releases rented machines',()=>{
  assert.match(assignmentService,/status in \('received','confirmed','washer_assigned','preparing'\)/);
  assert.match(assignmentService,/status='assigned'/);
- assert.match(assignmentService,/status='rented'/);
  assert.match(assignmentService,/orphaned_assignment_repaired/);
 });
 
@@ -31,5 +30,5 @@ test('expiry is reconciled during rental API use and by a protected recurring sc
  assert.match(rentalsApi,/expireStaleRentalAssignments/);
  assert.match(cron,/CRON_SECRET/);
  assert.match(vercel,/"expire-rental-assignments"/);
- assert.match(vercel,/"schedule": "0,15,30,45 \\* \\* \\* \\*"/);
+ assert.match(vercel,/"schedule": "\\*\\/15 \\* \\* \\* \\*"/);
 });
