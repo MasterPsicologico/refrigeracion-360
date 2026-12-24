@@ -30,5 +30,5 @@ test('expiry is reconciled during rental API use and by a protected recurring sc
  assert.match(rentalsApi,/expireStaleRentalAssignments/);
  assert.match(cron,/CRON_SECRET/);
  assert.match(vercel,/"expire-rental-assignments"/);
- assert.match(vercel,/"schedule": "\\*\\/15 \\* \\* \\* \\*"/);
+ assert.ok(vercel.includes('"schedule": "*/15 * * * *"'));
 });
