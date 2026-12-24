@@ -47,6 +47,7 @@ export async function dispatchPendingRentalAssignments(sql,{businessId,limit=20,
   const [remaining]=await tx`select count(*)::int as total from rental_orders
    where rental_business_id=${businessId} and delivery_worker_id is null and worker_assignment_status='pending'
     and archived_at is null and status in ('received','confirmed','washer_assigned','preparing')`;
-  return {assigned,pending:Number(remaining?.total||0)};
+  const [workerStats]=await tx`select count(*) filter(where bm.delivery_available=true and bm.active=true and u.active=true)::int as enabled, count(*) filter(where bm.delivery_available=true and bm.active=true and u.active=true and not exists(select 1 from rental_orders busy where busy.rental_business_id=${businessId} and (busy.delivery_worker_id=u.id or busy.pickup_worker_id=u.id) and busy.status=any(${tx.array(busyStatuses)}::text[])))::int as free from rental_business_members bm join users u on u.id=bm.user_id where bm.rental_business_id=${businessId} and bm.organization_id=${business.organization_id} and bm.role='worker'`;
+  return {assigned,pending:Number(remaining?.total||0),enabledWorkers:Number(workerStats?.enabled||0),freeWorkers:Number(workerStats?.free||0)};
  });
 }
