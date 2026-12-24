@@ -36,7 +36,7 @@ export default handler(async(req,res)=>{
  const active=validOrders.filter(o=>activeStatuses.includes(o.status));
  const completed=validOrders.filter(o=>completedStatuses.includes(o.status));
  const paid=validOrders.filter(o=>o.payment_status==='paid');
- const totalValue=valid.reduce((s,o)=>s+money(o.amount)+money(o.delivery_fee),0);
+ const totalValue=valid.filter(o=>o.payment_status!=='refunded').reduce((s,o)=>s+money(o.amount)+money(o.delivery_fee),0);
  const collectedValue=paid.reduce((s,o)=>s+money(o.amount)+money(o.delivery_fee),0);
  const customers=new Set(orders.map(o=>String(o.phone||'').replace(/\D/g,'')).filter(Boolean)).size;
  const hourly=Array.from({length:24},(_,h)=>({label:String(h).padStart(2,'0')+':00',actual:0}));
@@ -59,7 +59,7 @@ export default handler(async(req,res)=>{
   const wi=weeks.find(x=>day>=x.start&&day<=x.end);if(wi)wi.actual++;
   const m=month.find(x=>x.date===day);if(m)m.actual++;
   const y=yearMap.get(day.slice(0,7));if(y)y.actual++;
-  if(o.asset_code){const item=machineMap.get(o.asset_code)||{name:o.asset_code,count:0,revenue:0};item.count++;item.revenue+=money(o.amount)+money(o.delivery_fee);machineMap.set(o.asset_code,item)}
+  if(o.asset_code){const item=machineMap.get(o.asset_code)||{name:o.asset_code,count:0,revenue:0};item.count++;if(o.payment_status!=='refunded')item.revenue+=money(o.amount)+money(o.delivery_fee);machineMap.set(o.asset_code,item)}
  }
  const topMachines=[...machineMap.values()].sort((a,b)=>b.count-a.count).slice(0,8);
  const [repeat]=await sql`select count(*)::int as total from(select phone from rental_orders where rental_business_id=${businessId} and nullif(phone,'') is not null group by phone having count(*)>1) q`;
