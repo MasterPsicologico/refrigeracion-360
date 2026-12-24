@@ -51,3 +51,65 @@ export async function dispatchPendingRentalAssignments(sql,{businessId,limit=20,
   return {assigned,pending:Number(remaining?.total||0),enabledWorkers:Number(workerStats?.enabled||0),freeWorkers:Number(workerStats?.free||0)};
  });
 }
+
+/**
+ * Expires rental reservations after three hours when the assigned worker has
+ * neither explicitly accepted the delivery nor another worker has taken the
+ * rejected assignment from the persistent queue.
+ *
+ * Only pre-delivery orders are eligible. Delivered/rented machines are never
+ * released by this job.
+ */
+export async function expireStaleRentalAssignments(sql,{limit=100}={}){
+ return sql.begin(async tx=>{
+  const expired=await tx`select r.*,m.asset_code as machine_code
+   from rental_orders r
+   left join rental_machines m on m.id=r.machine_id
+   where r.archived_at is null
+    and r.status in ('received','confirmed','washer_assigned','preparing')
+    and (
+     (r.delivery_worker_id is not null
+      and r.worker_assignment_status='assigned'
+      and r.worker_assignment_assigned_at is not null
+      and r.worker_assignment_assigned_at<=now()-interval '3 hours'
+      and not exists(
+       select 1 from rental_order_events e
+       where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id
+        and e.actor_id=r.delivery_worker_id and e.event_type='confirm'
+        and e.details->>'source'='assigned_worker_confirmation'
+        and e.details->>'worker_id'=r.delivery_worker_id::text
+      ))
+     or
+     (r.delivery_worker_id is null
+      and r.worker_assignment_status='pending'
+      and r.worker_assignment_pending_at is not null
+      and r.worker_assignment_pending_at<=now()-interval '3 hours')
+    )
+   order by coalesce(r.worker_assignment_assigned_at,r.worker_assignment_pending_at),r.created_at
+   limit ${Math.max(1,Math.min(500,Number(limit)||100))}
+   for update of r skip locked`;
+  const results=[];
+  for(const order of expired){
+   const reason=order.delivery_worker_id?'worker_did_not_confirm_within_3_hours':'no_worker_reassigned_within_3_hours';
+   const [closed]=await tx`update rental_orders set status='cancelled',archived_at=now(),
+    delivery_worker_id=null,worker_assignment_status='pending',worker_assignment_pending_at=null,
+    worker_assignment_assigned_at=null,updated_at=now()
+    where id=${order.id} and archived_at is null and status=any(${tx.array(['received','confirmed','washer_assigned','preparing'])}::text[])
+    returning *`;
+   if(!closed)continue;
+   if(order.machine_id){
+    const [machine]=await tx`update rental_machines set status='available',updated_at=now()
+     where id=${order.machine_id} and rental_business_id=${order.rental_business_id} and status='assigned'
+     returning id`;
+    if(machine)await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+     values(${order.organization_id},${order.rental_business_id},${order.machine_id},${order.id},null,'assignment_expired','assigned','available',
+      ${tx.json({reason,expired_after_hours:3,asset_code:order.machine_code||null})})`;
+   }
+   await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${order.organization_id},${order.rental_business_id},${order.id},null,'assignment_expired',${order.status},'cancelled',
+     ${tx.json({reason,expired_after_hours:3,previous_worker_id:order.delivery_worker_id||null,machine_id:order.machine_id||null,machine_code:order.machine_code||null})})`;
+   results.push({order_id:order.id,machine_code:order.machine_code||null,reason});
+  }
+  return {expired:results.length,orders:results};
+ });
+}
