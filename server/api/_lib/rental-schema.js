@@ -134,10 +134,6 @@ export async function ensureRentalSchema(){
    await tx`alter table rental_orders add constraint rental_orders_worker_assignment_status_check check(worker_assignment_status in ('pending','assigned'))`;
    await tx`alter table rental_orders add column if not exists worker_assignment_pending_at timestamptz`;
    await tx`alter table rental_orders add column if not exists worker_assignment_assigned_at timestamptz`;
-   await tx`update rental_orders r set worker_assignment_assigned_at=coalesce(
-    (select max(e.created_at) from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id and e.event_type in ('assign_worker','delivery_taken_by_admin')),
-    r.updated_at,r.created_at)
-    where r.delivery_worker_id is not null and r.worker_assignment_assigned_at is null`;
    await tx`create or replace function r360_track_rental_worker_assignment() returns trigger as $r360$
     begin
      if new.delivery_worker_id is distinct from old.delivery_worker_id then
@@ -197,6 +193,10 @@ export async function ensureRentalSchema(){
     await tx`alter table rental_order_reminder_acknowledgements drop constraint if exists rental_order_reminder_acknowledgements_reminder_type_check`;
     await tx`alter table rental_order_reminder_acknowledgements add constraint rental_order_reminder_acknowledgements_reminder_type_check check(reminder_type in ('15m','due'))`;
    await tx`create index if not exists rental_order_events_business on rental_order_events(rental_business_id,rental_order_id,created_at)`;
+   await tx`update rental_orders r set worker_assignment_assigned_at=coalesce(
+    (select max(e.created_at) from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id and e.event_type in ('assign_worker','delivery_taken_by_admin')),
+    r.updated_at,r.created_at)
+    where r.delivery_worker_id is not null and r.worker_assignment_assigned_at is null`;
    await tx`create table if not exists rental_notification_preferences(
     user_id uuid not null references users(id) on delete cascade,
     rental_business_id uuid not null references rental_businesses(id) on delete cascade,
