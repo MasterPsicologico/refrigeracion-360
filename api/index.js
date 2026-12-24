@@ -9,6 +9,7 @@ const routes = [
   ["/api/auth/register-owner", () => import("../server/api/auth/register-owner.js")],
   ["/api/health", () => import("../server/api/health.js")],
   ["/api/cron/notifications", () => import("../server/api/cron/notifications.js")],
+  ["/api/cron/rentals", () => import("../server/api/cron/rentals.js")],
   ["/api/notifications/health", () => import("../server/api/notifications/health.js")],
   ["/api/ai/test", () => import("../server/api/ai/test.js")],
   ["/api/ai/knowledge", () => import("../server/api/ai/knowledge.js")],
