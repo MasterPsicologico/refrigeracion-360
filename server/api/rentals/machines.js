@@ -21,7 +21,9 @@ export default handler(async(req,res)=>{
   if(!current)throw Object.assign(new Error('No se encontró el equipo en el inventario activo de esta empresa.'),{status:404});
   const [activeOrder]=await tx`select id,status from rental_orders
    where machine_id=${id} and rental_business_id=${access.business.id}
-   and status not in ('available','cancelled') limit 1 for update`;
+   and archived_at is null
+   and status not in ('available','cancelled')
+   limit 1 for update`;
   const action=cleanText(body.action,30);
   if(req.method==='DELETE'||action==='archive'){
    if(activeOrder)throw Object.assign(new Error('No puedes retirar esta lavadora porque tiene un alquiler activo. Finaliza o cancela el alquiler primero.'),{status:409});

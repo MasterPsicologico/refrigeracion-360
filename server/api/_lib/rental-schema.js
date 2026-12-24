@@ -133,6 +133,25 @@ export async function ensureRentalSchema(){
    await tx`alter table rental_orders drop constraint if exists rental_orders_worker_assignment_status_check`;
    await tx`alter table rental_orders add constraint rental_orders_worker_assignment_status_check check(worker_assignment_status in ('pending','assigned'))`;
    await tx`alter table rental_orders add column if not exists worker_assignment_pending_at timestamptz`;
+   await tx`alter table rental_orders add column if not exists worker_assignment_assigned_at timestamptz`;
+   await tx`create or replace function r360_track_rental_worker_assignment() returns trigger as $r360$
+    begin
+     if tg_op='INSERT' then
+      if new.delivery_worker_id is not null and new.worker_assignment_assigned_at is null then
+       new.worker_assignment_assigned_at := now();
+      end if;
+     elsif new.delivery_worker_id is distinct from old.delivery_worker_id then
+      if new.delivery_worker_id is null then
+       new.worker_assignment_assigned_at := null;
+      else
+       new.worker_assignment_assigned_at := now();
+      end if;
+     end if;
+     return new;
+    end;
+    $r360$ language plpgsql`;
+   await tx`drop trigger if exists r360_track_rental_worker_assignment on rental_orders`;
+   await tx`create trigger r360_track_rental_worker_assignment before insert or update of delivery_worker_id on rental_orders for each row execute function r360_track_rental_worker_assignment()`;
    await tx`alter table rental_orders add column if not exists estimated_delivery_at timestamptz`;
    await tx`update rental_orders set worker_assignment_status=case when delivery_worker_id is null then 'pending' else 'assigned' end where worker_assignment_status is distinct from case when delivery_worker_id is null then 'pending' else 'assigned' end`;
    await tx`create index if not exists rental_orders_worker_queue on rental_orders(rental_business_id,worker_assignment_pending_at,created_at) where delivery_worker_id is null and status in ('confirmed','washer_assigned','preparing')`;
@@ -178,6 +197,10 @@ export async function ensureRentalSchema(){
     await tx`alter table rental_order_reminder_acknowledgements drop constraint if exists rental_order_reminder_acknowledgements_reminder_type_check`;
     await tx`alter table rental_order_reminder_acknowledgements add constraint rental_order_reminder_acknowledgements_reminder_type_check check(reminder_type in ('15m','due'))`;
    await tx`create index if not exists rental_order_events_business on rental_order_events(rental_business_id,rental_order_id,created_at)`;
+   await tx`update rental_orders r set worker_assignment_assigned_at=coalesce(
+    (select max(e.created_at) from rental_order_events e where e.rental_order_id=r.id and e.rental_business_id=r.rental_business_id and e.event_type in ('assign_worker','delivery_taken_by_admin')),
+    r.updated_at,r.created_at)
+    where r.delivery_worker_id is not null and r.worker_assignment_assigned_at is null`;
    await tx`create table if not exists rental_notification_preferences(
     user_id uuid not null references users(id) on delete cascade,
     rental_business_id uuid not null references rental_businesses(id) on delete cascade,
