@@ -60,7 +60,7 @@ test('el administrador autorizado puede confirmar una recogida aunque no sea el 
 
 test('al guardar un alquiler el servidor asigna solo trabajadores libres y deja la recogida para su propia asignación',async()=>{
  const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
- assert.match(api,/not exists\(select 1 from rental_orders busy/);assert.match(api,/worker_assignment_status/);assert.match(api,/delivery_worker_id,pickup_worker_id,machine_id,worker_assignment_status/);assert.match(api,/auto_reserved/);assert.match(api,/worker_assignment_pending/);
+ assert.match(api,/not exists\(select 1 from rental_orders busy/);assert.match(api,/worker_assignment_status/);assert.match(api,/delivery_worker_id,pickup_worker_id,machine_id,status,worker_assignment_status/);assert.match(api,/auto_reserved/);assert.match(api,/worker_assignment_pending/);
 });
 test('aceptar una solicitud web crea un alquiler real y conserva la asignación pendiente si no hay trabajador libre',async()=>{
  const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
@@ -76,7 +76,7 @@ test('la recogida vencida permanece asignada al trabajador que hizo la entrega c
 test('la tarjeta del administrador muestra una acción directa para iniciar una recogida vencida',async()=>{const {readFile}=await import('node:fs/promises');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');assert.match(ui,/data\.canManage&&overdue/);assert.match(ui,/Ir a buscar lavadora/);assert.match(ui,/action:'claim_pickup'/);assert.match(ui,/setPickupConfirmOrder\(result\.order\)/);});
 test('el trabajador recibe un pedido nuevo y puede aceptarlo antes de iniciar la entrega',async()=>{
  const {readFile}=await import('node:fs/promises');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
- assert.match(ui,/¡Tienes un nuevo pedido!/);assert.match(ui,/Aceptar pedido/);assert.match(api,/manager_acknowledged_worker_acceptance/);
+ assert.match(ui,/¡Tienes un nuevo pedido!/);assert.match(ui,/Entendido/);assert.match(api,/manager_acknowledged_worker_acceptance/);
 });
 test('el cuaderno digital se abre desde un acceso discreto dentro de alquileres',async()=>{
  const {readFile}=await import('node:fs/promises');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');
@@ -85,29 +85,31 @@ test('el cuaderno digital se abre desde un acceso discreto dentro de alquileres'
 
 test('la bandeja unificada aplica alcance por rol y conserva fecha de creación de alquileres',async()=>{const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/orders/index.js',import.meta.url),'utf8');const policy=await readFile(new URL('../server/api/_lib/orders-scope.js',import.meta.url),'utf8');assert.ok(api.includes('ordersScopeFor(me)'));assert.ok(api.includes("scope === 'platform_global'"));assert.ok(api.includes("scope === 'rental_businesses'"));assert.ok(api.includes("bm.role='admin'"));assert.ok(api.includes('r.delivery_worker_id=')&&api.includes('r.pickup_worker_id='));assert.ok(api.includes('bm.active=true'));assert.ok(api.includes("to_char(r.created_at at time zone 'America/Bogota','YYYY-MM-DD') as service_date"));assert.ok(!api.includes('to_char(coalesce(r.start_at,r.created_at)'));assert.ok(policy.includes("user?.role === 'owner'"));});
 
-test('el trabajador asignado puede aceptar la tarea sin repetir la transición logística',async()=>{
+test('el trabajador asignado entiende la notificación sin aceptar la asignación',async()=>{
  const {readFile}=await import('node:fs/promises');
  const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
  const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');
- assert.match(api,/accept_assignment/);
+ assert.match(api,/acknowledge_assignment/);
+ assert.match(api,/worker_assignment_acknowledged/);
  assert.match(api,/current\.delivery_worker_id!==user\.id/);
- assert.match(api,/event_type='confirm'/);
- assert.match(ui,/action:'accept_assignment'/);
+ assert.match(ui,/action:'acknowledge_assignment'/);
+ assert.match(ui,/Entendido/);
 });
 
 test('un trabajador puede rechazar una asignación con motivo y el servidor la reasigna o la deja en cola',async()=>{const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');assert.match(api,/action==='reject_assignment'/);assert.match(api,/worker_rejected_assignment/);assert.match(api,/pending_queue/);assert.match(api,/worker_assignment_status='pending'/);assert.match(api,/persistent_queue/);assert.match(api,/dispatchPendingRentalAssignments/);assert.match(ui,/Rechazar pedido/);assert.match(ui,/Confirmar rechazo y reasignar/);});
 
 test('la disponibilidad del propietario y del trabajador controla la asignación automática y permite tomar pedidos pendientes al activarse',async()=>{const {readFile}=await import('node:fs/promises');const schema=await readFile(new URL('../server/api/_lib/rental-schema.js',import.meta.url),'utf8');const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');const businesses=await readFile(new URL('../server/api/rentals/businesses.js',import.meta.url),'utf8');const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');const publicRequests=await readFile(new URL('../src/components/RentalPublicRequests.jsx',import.meta.url),'utf8');assert.match(schema,/owner_delivery_enabled boolean not null default false/);assert.match(schema,/delivery_available boolean not null default true/);assert.match(api,/bm\.delivery_available=true/);assert.match(api,/owner_delivery_enabled=true/);assert.match(businesses,/set_delivery_availability/);assert.match(ui,/RentalPublicRequests/);assert.match(publicRequests,/role="switch"/);assert.match(publicRequests,/Disponibilidad encendida\. Desactivar/);assert.match(publicRequests,/Disponibilidad apagada\. Activar/);assert.match(publicRequests,/title=\{availability\.enabled\?'Encendido':'Apagado'\}/);});
 
-test('una tarea aceptada no vuelve a abrir el aviso del trabajador después de actualizar los datos',async()=>{
+test('una asignación notificada no vuelve a abrirse después de pulsar entendido',async()=>{
  const {hasWorkerAcceptedAssignment,isPendingWorkerAssignment}=await import('../src/lib/rental-assignment.js');
  const workerId='worker-123';
- const assigned={id:'order-1',delivery_worker_id:workerId,status:'confirmed',events:[]};
+ const assigned={id:'order-1',delivery_worker_id:workerId,status:'washer_assigned',events:[{event_type:'assign_worker',details:{worker_id:workerId},created_at:'2026-12-23T10:00:00Z'}]};
  assert.equal(isPendingWorkerAssignment(assigned,workerId),true);
+ const acknowledged={...assigned,events:[...assigned.events,{event_type:'worker_assignment_acknowledged',actor_id:workerId,details:{worker_id:workerId},created_at:'2026-12-23T10:01:00Z'}]};
+ assert.equal(isPendingWorkerAssignment(acknowledged,workerId),false);
+ assert.equal(isPendingWorkerAssignment(assigned,'another-worker'),false);
  const accepted={...assigned,events:[{event_type:'confirm',details:{source:'assigned_worker_confirmation',worker_id:workerId}}]};
  assert.equal(hasWorkerAcceptedAssignment(accepted,workerId),true);
- assert.equal(isPendingWorkerAssignment(accepted,workerId),false);
- assert.equal(isPendingWorkerAssignment(accepted,'another-worker'),false);
 });
 test('el aviso al administrador solo aparece después de la aceptación real del trabajador',async()=>{
  const {readFile}=await import('node:fs/promises');
