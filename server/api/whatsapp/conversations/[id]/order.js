@@ -22,8 +22,8 @@ export default handler(async (req, res) => {
   if (!equipment || !description || !address) {
     return res.status(400).json({ error: 'Equipo, descripción de la falla y dirección son obligatorios.' });
   }
-  if (scheduledAt && Number.isNaN(scheduledAt.getTime())) {
-    return res.status(400).json({ error: 'La fecha programada no es válida.' });
+  if (!scheduledAt || Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
+    return res.status(400).json({ error: 'Selecciona una fecha y hora futura válida para la visita.' });
   }
   if (!Number.isFinite(quotedAmount) || quotedAmount < 0 || quotedAmount > 999999999) {
     return res.status(400).json({ error: 'El valor cotizado no es válido.' });
@@ -80,7 +80,7 @@ export default handler(async (req, res) => {
     await tx`
       insert into order_history(order_id, changed_by, status, event_type, details)
       values(${created.id}, ${user.id}, ${created.status}, 'created',
-        ${tx.json({ source: 'whatsapp_inbox', conversation_id: conversation.id, service_slug: service?.slug || conversation.service_slug || null })})
+        ${tx.json({ source: 'whatsapp_inbox', conversation_id: conversation.id, service_slug: service?.slug || conversation.service_slug || null, scheduled_at: created.scheduled_at })})
     `;
     if (assignedTo) {
       await tx`
