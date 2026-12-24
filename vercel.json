@@ -34,6 +34,13 @@
     { "source": "/api/:path*", "destination": "/api?path=:path*" },
     { "source": "/servicios/:path*", "destination": "/index.html" }
   ],
+  "schedules": {
+    "expire-rental-assignments": {
+      "path": "/api/cron/rentals",
+      "schedule": "*/15 * * * *",
+      "requestMethod": "GET"
+    }
+  },
   "crons": [
     { "path": "/api/cron/notifications", "schedule": "0 8 * * *" }
   ]
