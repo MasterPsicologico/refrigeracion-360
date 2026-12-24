@@ -99,6 +99,7 @@ const rentalHandler=handler(async(req,res)=>{
        and delivered_at is not null and delivered_at>=now()-interval '60 days'`;
      const samples=Number(history?.samples||0),median=Number(history?.median_minutes||0);
      const etaMinutes=samples>=5&&Number.isFinite(median)&&median>=5&&median<=240?Math.max(5,Math.round(median/5)*5):null;
+     const requestedDeliveryAt=request.scheduled_delivery_at||(etaMinutes===null?null:new Date(Date.now()+etaMinutes*60000).toISOString());
      diagnosticStage='create_rental_order';
      const [order]=await tx`insert into rental_orders(organization_id,rental_business_id,customer_id,order_source,customer_name,phone,address,city,hours,pricing_mode,duration_mode,fixed_hours,amount,delivery_fee,notes,created_by,delivery_worker_id,pickup_worker_id,machine_id,status,worker_assignment_status,worker_assignment_pending_at,estimated_delivery_at)
       values(${business.organization_id},${businessId},${customer.id},'private',${request.customer_name},${phone},${request.address},${request.city},${hours},'fixed','fixed',${hours},${amount},${Number(settings.delivery_fee)||0},'Solicitud web aceptada · '||${request.id},${user.id},${worker?.id||null},null,${machine?.id||null},${machine?'washer_assigned':'confirmed'},${worker?'assigned':'pending'},case when ${Boolean(worker)} then null else now() end,${requestedDeliveryAt}) returning *`;
@@ -114,7 +115,7 @@ const rentalHandler=handler(async(req,res)=>{
      await tx`update rental_public_requests set status='accepted',converted_order_id=${order.id},updated_at=now() where id=${request.id}`;
      diagnosticStage='write_confirm_event';
      await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-      values(${business.organization_id},${businessId},${order.id},${user.id},'confirm','received','confirmed',${tx.json({source:'public_request',request_id:request.id,whatsapp_opt_in:Boolean(request.whatsapp_opt_in),worker_id:worker?.id||null,worker_name:worker?.full_name||null,assignment_status:worker?'assigned':'pending',machine_id:machine?.id||null,estimated_delivery_minutes:etaMinutes,eta_basis:samples>=5?'median_of_recent_completed_deliveries_same_city':null})})`;
+      values(${business.organization_id},${businessId},${order.id},${user.id},'confirm','received','confirmed',${tx.json({source:'public_request',request_id:request.id,whatsapp_opt_in:Boolean(request.whatsapp_opt_in),worker_id:worker?.id||null,worker_name:worker?.full_name||null,assignment_status:worker?'assigned':'pending',machine_id:machine?.id||null,estimated_delivery_at:order.estimated_delivery_at,estimated_delivery_minutes:etaMinutes,eta_basis:request.scheduled_delivery_at?'customer_selected_schedule':samples>=5?'median_of_recent_completed_deliveries_same_city':null})})`;
      if(worker){
       diagnosticStage='write_worker_assignment_event';
       await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
