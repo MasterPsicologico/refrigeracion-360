@@ -473,7 +473,7 @@ const rentalHandler=handler(async(req,res)=>{
   const deliveredAt=new Date(body.delivered_at),mode=body.duration_mode==='open_ended'?'open_ended':'fixed',hours=Number(body.hours);
   if(!current.delivered_at){
    if(!['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived'].includes(current.status))return res.status(409).json({error:'La fecha prevista solo puede editarse antes de confirmar la entrega.'});
-   if(!body.delivered_at||Number.isNaN(deliveredAt.getTime())||deliveredAt.getTime()<=Date.now())return res.status(400).json({error:'Indica una fecha y hora futura válida para la entrega prevista.'});
+   if(!body.delivered_at||Number.isNaN(deliveredAt.getTime()))return res.status(400).json({error:'Indica una fecha y hora válida para la entrega prevista.'});
    const updated=await sql.begin(async tx=>{
     const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null for update`;
     if(!locked||locked.delivered_at||!['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived'].includes(locked.status))throw Object.assign(new Error('El pedido ya inició la entrega o cambió de estado. Actualiza el expediente.'),{status:409});
