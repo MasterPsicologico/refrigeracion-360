@@ -121,6 +121,7 @@ export async function ensureRentalSchema(){
    await tx`alter table rental_customers alter column phone drop not null`;
    await tx`alter table rental_customers add column if not exists whatsapp_opt_in boolean not null default false`;
    await tx`alter table rental_customers add column if not exists whatsapp_consent_at timestamptz`;
+   await tx`alter table rental_customers add column if not exists archived_at timestamptz`;
    await tx`alter table rental_orders add column if not exists customer_id uuid references rental_customers(id) on delete set null`;
    await tx`insert into rental_customers(organization_id,rental_business_id,full_name,phone,address,city,first_rental_at,last_rental_at,rental_count)
     select r.organization_id,r.rental_business_id,max(r.customer_name),r.phone,max(r.address),max(r.city),min(r.created_at),max(r.created_at),count(*)::int
