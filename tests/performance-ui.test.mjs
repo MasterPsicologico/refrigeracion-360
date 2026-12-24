@@ -41,12 +41,14 @@ test('el botón Iniciar recogida abre el expediente en vez de enviar una salida 
  assert.doesNotMatch(card,/busy\?'Actualizando/);
 });
 
-test('al abrir órdenes de alquiler selecciona hoy y centra el día seleccionado',async()=>{
+test('al abrir órdenes de alquiler selecciona hoy y al navegar centra la fecha seleccionada',async()=>{
  const source=await read('../src/components/RentalOperations.jsx');
-  assert.match(source,/activePanel!=='orders'\|\|!data\.canManage/);
-  assert.match(source,/\[0,120,320,600,900\]\.forEach/);
-  assert.match(source,/classList\.contains\('is-today'\)/);
-  assert.match(source,/behavior:'instant'/);
+ assert.match(source,/activePanel==='orders'&&data\.canManage\)setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
+ assert.match(source,/activePanel!=='orders'\|\|!data\.canManage/);
+ assert.match(source,/const centerSelectedDay=\(\)=>/);
+ assert.match(source,/button\.getAttribute\('aria-pressed'\)==='true'/);
+ assert.match(source,/\[0,120,320\]\.forEach/);
+ assert.match(source,/behavior:'instant'/);
  assert.match(source,/strip\.scrollLeft=target/);
 });
 
