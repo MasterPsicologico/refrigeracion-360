@@ -101,7 +101,7 @@ test('el calendario de administración abre hoy, permite conservar otra fecha y 
  assert.match(source,/setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
  assert.match(source,/const centerSelectedDay=\(\)=>/);
  assert.match(source,/button\.getAttribute\('aria-pressed'\)==='true'/);
- assert.match(source,/\[0,120,320\]\.forEach/);
+ assert.match(source,/\[0,120,320(?:,\d+)+\]\.forEach/);
  assert.match(source,/strip\.clientWidth-dayRect\.width\)\/2/);
  assert.doesNotMatch(source,/if\(calendarDate!==today\)\{setCalendarDate\(today\);return\}/);
 });
