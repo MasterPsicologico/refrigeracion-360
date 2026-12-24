@@ -115,6 +115,7 @@ export async function expireStaleRentalAssignments(sql,{limit=100}={}){
     and not exists(
      select 1 from rental_orders r
      where r.machine_id=m.id and r.rental_business_id=m.rental_business_id
+      and r.archived_at is null
       and r.status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived')
     )
    order by m.updated_at asc,m.asset_code asc
