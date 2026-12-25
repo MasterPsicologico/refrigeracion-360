@@ -10,8 +10,12 @@ import {syncRentalPickupReminders,processRentalPickupReminder} from '../_lib/ren
 const rentalHandler=handler(async(req,res)=>{
  if(!['GET','POST','PATCH'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'})}
  await ensureSchema();await ensureRentalSchema();
- const expiryResult=await expireStaleRentalAssignments(db(),{limit:100});
- if(expiryResult.expired)await dispatchRentalNotificationOutbox(db(),{limit:100});
+ // La limpieza de asignaciones vencidas es mantenimiento, no debe bloquear
+ // acciones interactivas (aceptar/asignar) del panel. Se ejecuta en GET y cron.
+ if(req.method==='GET'){
+  const expiryResult=await expireStaleRentalAssignments(db(),{limit:100});
+  if(expiryResult.expired)await dispatchRentalNotificationOutbox(db(),{limit:100});
+ }
  const user=await requireUser(req),sql=db();
  const requestedId=cleanText(req.query?.business_id||req.body?.business_id,64);
  const access=await rentalBusinessAccess(user,requestedId),business=access.business,businessId=business.id,canManage=access.canManage;
