@@ -105,7 +105,7 @@ const rentalHandler=handler(async(req,res)=>{
       values(${business.organization_id},${businessId},${customer.id},'private',${request.customer_name},${phone},${request.address},${request.city},${hours},'fixed','fixed',${hours},${amount},${Number(settings.delivery_fee)||0},'Solicitud web aceptada · '||${request.id},${user.id},${worker?.id||null},null,${machine?.id||null},${machine?'washer_assigned':'confirmed'},${worker?'assigned':'pending'},case when ${Boolean(worker)} then null else now() end,${requestedDeliveryAt}) returning *`;
      if(machine){
       diagnosticStage='mark_machine_assigned';
-      if(current.machine_id&&current.machine_id!==machine.id){await tx`update rental_machines set status='available',updated_at=now() where id=${current.machine_id} and rental_business_id=${businessId} and status='assigned'`;}
+      // El pedido acaba de crearse; no hay una lavadora anterior que liberar.
    await tx`update rental_machines set status='assigned',updated_at=now() where id=${machine.id} and rental_business_id=${businessId}`;
       diagnosticStage='write_machine_event';
       await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
@@ -114,7 +114,7 @@ const rentalHandler=handler(async(req,res)=>{
      diagnosticStage='mark_request_accepted';
      await tx`update rental_public_requests set status='accepted',converted_order_id=${order.id},updated_at=now() where id=${request.id}`;
      diagnosticStage='write_confirm_event';
-     await sql`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+     await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
       values(${business.organization_id},${businessId},${order.id},${user.id},'confirm','received','confirmed',${tx.json({source:'public_request',request_id:request.id,whatsapp_opt_in:Boolean(request.whatsapp_opt_in),worker_id:worker?.id||null,worker_name:worker?.full_name||null,assignment_status:worker?'assigned':'pending',machine_id:machine?.id||null,estimated_delivery_at:order.estimated_delivery_at,estimated_delivery_minutes:etaMinutes,eta_basis:request.scheduled_delivery_at?'customer_selected_schedule':samples>=5?'median_of_recent_completed_deliveries_same_city':null})})`;
      if(worker){
       diagnosticStage='write_worker_assignment_event';
