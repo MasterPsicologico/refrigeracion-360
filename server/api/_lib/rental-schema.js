@@ -5,7 +5,8 @@ export async function ensureRentalSchema(){
  ready=(async()=>{
   const sql=db();
   await sql.begin(async tx=>{
-   await tx`select pg_advisory_xact_lock(36020261215)`;
+   const [schemaLock] = await tx`select pg_try_advisory_xact_lock(36020261215) as acquired`;
+   if (!schemaLock?.acquired) { console.warn('ensureRentalSchema: another instance is applying rental schema; skipping duplicate DDL for this request'); return; }
    await tx`create table if not exists rental_businesses(
     id uuid primary key default gen_random_uuid(),
     organization_id uuid not null references organizations(id) on delete cascade,
