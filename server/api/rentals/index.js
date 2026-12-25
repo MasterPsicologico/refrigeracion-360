@@ -64,6 +64,8 @@ const rentalHandler=handler(async(req,res)=>{
     let diagnosticStage='lock_public_request';
     try {
     const result=await sql.begin(async tx=>{
+     await tx`set local lock_timeout = '3s'`;
+     await tx`set local statement_timeout = '12000ms'`;
      diagnosticStage='lock_public_request';
      const [request]=await tx`select * from rental_public_requests where id=${requestId} and rental_business_id=${businessId} and organization_id=${business.organization_id} for update`;
      if(!request)throw Object.assign(new Error('No se encontró la solicitud en esta empresa.'),{status:404});
