@@ -1,5 +1,4 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {apiUrl} from '../lib/api-url.js';
 import {isPendingWorkerAssignment,hasWorkerAcceptedAssignment} from '../lib/rental-assignment.js';
 import {WashingMachine,Plus,Wallet,Truck,PackageCheck,Clock3,MapPin,Phone,CalendarDays,Search,X,Settings,CheckCircle2,AlertCircle,Pencil,Archive,CalendarClock,BookOpen,BellRing,Volume2,Users,ChevronRight,ClipboardList,Boxes,Building2,SlidersHorizontal,XCircle,Navigation,WalletCards,UserRound,AlertTriangle,History,MessageCircle,Trash2} from 'lucide-react';
 import './RentalOperations.css';
