@@ -3,9 +3,10 @@ import {handler,requireUser,only} from '../_lib/auth.js';
 import {rentalBusinessAccess} from '../_lib/rental-access.js';
 
 const TZ='America/Bogota';
-const dayKey=d=>d.toISOString().slice(0,10);
-const parseDay=s=>new Date(s+'T12:00:00Z');
+const dayKey=d=>{if(!(d instanceof Date)||Number.isNaN(d.getTime()))throw new Error('No fue posible calcular una fecha válida para las gráficas.');return d.toISOString().slice(0,10)};
+const parseDay=s=>{const d=new Date(String(s||'')+'T12:00:00Z');if(Number.isNaN(d.getTime()))throw new Error('La fecha de referencia de las gráficas no es válida.');return d};
 const shiftDay=(s,n)=>{const d=parseDay(s);d.setUTCDate(d.getUTCDate()+n);return dayKey(d)};
+const todayInBogota=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=t=>parts.find(p=>p.type===t)?.value;return get('year')+'-'+get('month')+'-'+get('day')};
 const money=n=>Number(n)||0;
 
 export default handler(async(req,res)=>{
@@ -25,10 +26,15 @@ export default handler(async(req,res)=>{
   count(*) filter(where status in ('rented','assigned') and archived_at is null)::int as in_use,
   count(*) filter(where status='maintenance' and archived_at is null)::int as maintenance
   from rental_machines where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
- const todayRow=await sql`select (now() at time zone 'America/Bogota')::date::text as today,
+ const todayRow=await sql`select to_char((now() at time zone 'America/Bogota')::date,'YYYY-MM-DD') as today,
   extract(dow from now() at time zone 'America/Bogota')::int as weekday,
   extract(hour from now() at time zone 'America/Bogota')::int as hour`;
- const today=todayRow.today,weekday=Number(todayRow.weekday),currentHour=Number(todayRow.hour);
+ const candidateToday=String(todayRow?.today||'');
+ const today=/^\d{4}-\d{2}-\d{2}$/.test(candidateToday)?candidateToday:todayInBogota();
+ parseDay(today);
+ const weekdayValue=Number(todayRow?.weekday),hourValue=Number(todayRow?.hour);
+ const weekday=Number.isInteger(weekdayValue)&&weekdayValue>=0&&weekdayValue<=6?weekdayValue:parseDay(today).getUTCDay();
+ const currentHour=Number.isInteger(hourValue)&&hourValue>=0&&hourValue<=23?hourValue:new Date().getUTCHours();
  const activeStatuses=['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','worker_en_route','worker_arrived'];
  const completedStatuses=['collected','inspected','available'];
  const validOrders=orders.filter(o=>o.created_at&&Number.isFinite(new Date(o.created_at).getTime()));

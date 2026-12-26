@@ -1,12 +1,13 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
 import { handler, requireUser, only } from '../_lib/auth.js';
+import { isPlatformSuperAdmin } from '../_lib/platform-access.js';
 
 export default handler(async(req,res)=>{
   await ensureSchema();
   const user=await requireUser(req);
   const sql=db();
-  if(req.method==='GET') return res.json({user});
+  if(req.method==='GET') return res.json({user:{...user,is_platform_super_admin:await isPlatformSuperAdmin(user)}});
   if(!only(req,res,'PATCH')) return;
   const body=req.body||{};
   const hasName=Object.prototype.hasOwnProperty.call(body,'full_name');
@@ -24,5 +25,5 @@ export default handler(async(req,res)=>{
   await sql`insert into user_activity(organization_id,user_id,actor_id,event_type,details)
     values(${user.organization_id},${user.id},${user.id},'profile_updated',${sql.json({fields:[...(hasName?['full_name']:[]),...(hasBirth?['date_of_birth']:[])]})})`;
   const [updated]=await sql`select id,username,full_name,role,organization_id,active,created_at,to_char(date_of_birth,'YYYY-MM-DD') as date_of_birth,to_char(employment_start_date,'YYYY-MM-DD') as employment_start_date,profile_image_updated_at from users where id=${user.id}`;
-  return res.json({user:updated,message:'Perfil actualizado correctamente.'});
+  return res.json({user:{...updated,is_platform_super_admin:await isPlatformSuperAdmin(updated)},message:'Perfil actualizado correctamente.'});
 });

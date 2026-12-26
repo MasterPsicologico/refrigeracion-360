@@ -51,7 +51,8 @@ test('WhatsApp presenta categorías activas y guarda la selección en la convers
 
 test('las tarjetas de órdenes distinguen las categorías y permiten filtrar',async()=>{
  const app=await read('src/App.jsx');
- assert.match(app,/order-service-/);
+ const orders=await read('src/components/orders/Orders.jsx');
+ assert.match(orders,/order-service-/);
  assert.match(app,/serviceFilter/);
- assert.match(app,/categoryLabel/);
+ assert.match(orders,/categoryLabel/);
 });

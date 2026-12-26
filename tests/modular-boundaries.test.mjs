@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const read=path=>readFile(new URL(path,import.meta.url),'utf8');
+test('App usa utilidades centralizadas sin cambiar los contratos',async()=>{const app=await read('../src/App.jsx'),runtime=await read('../src/lib/app-runtime.js');for(const n of ['api','showSafeNotification','imageToDataUrl','todayInBogota','dateOnly','timeInBogota','formatDateOnly','money'])assert.match(app,new RegExp('\\b'+n+'\\b'));assert.match(runtime,/credentials:'include'/);assert.ok(runtime.includes('America/Bogota'))});
+test('RentalOperations delega API y reglas de dominio',async()=>{const s=await read('../src/components/RentalOperations.jsx'),a=await read('../src/lib/rental-api.js'),d=await read('../src/lib/rental-domain.js');assert.match(s,/rentalApi as api/);assert.match(s,/rentalStatusLabels as labels/);assert.match(s,/rentalStatusActions as actions/);assert.match(a,/credentials:'include'/);assert.match(d,/rentalOperationalDate/);assert.match(d,/pickup_worker_assigned/);assert.doesNotMatch(s,/const api=async|const rentalDeliveryDate=/)});
+test('se conserva el montaje bajo demanda y los límites locales',async()=>{const app=await read('../src/App.jsx');assert.match(app,/tab==='orders'&&\(\['owner','admin'\]\.includes\(user\.role\)\)&&<ModuleBoundary><RentalOperations user=\{user\} openNewOrderRequest=/);assert.doesNotMatch(app,/rentalModuleMounted|worker-general-orders/)})

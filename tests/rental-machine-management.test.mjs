@@ -43,13 +43,15 @@ test('editar ficha valida código duplicado y protege equipos alquilados o asign
 
 test('la interfaz permite buscar, editar y retirar con confirmación y mantiene el historial',async()=>{
  const ui=await read('../src/components/RentalOperations.jsx');
+ const inventory=await read('../src/components/rentals/RentalInventoryPanel.jsx');
  assert.match(ui,/filteredMachines/);
  assert.match(ui,/openMachineEditor/);
  assert.match(ui,/archiveMachine/);
  assert.match(ui,/window\.confirm/);
- assert.match(ui,/Retirar equipo/);
- assert.match(ui,/Eliminar lavadora del inventario|Eliminar tarjeta/);
- assert.match(ui,/Historial/);
+ assert.match(ui,/RentalInventoryPanel/);
+ assert.match(inventory,/Retirar equipo del inventario/);
+ assert.match(inventory,/aria-label=\{'Eliminar '\+machine\.asset_code\}/);
+ assert.match(inventory,/Historial/);
 });
 
 

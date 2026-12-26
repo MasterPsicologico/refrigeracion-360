@@ -27,11 +27,10 @@ test('las acciones del trabajador actualizan el estado local antes de esperar a 
  assert.match(action,/refresh\(businessId,\{silent:true\}\)/);
 });
 
-test('el módulo de alquileres permanece montado al navegar después de abrir Pedidos',async()=>{
+test('el módulo de alquileres de administración se desmonta al salir de Pedidos',async()=>{
  const app=await read('../src/App.jsx');
- assert.match(app,/rentalModuleMounted/);
- assert.match(app,/setRentalModuleMounted\(true\)/);
- assert.match(app,/display:tab==='orders'\?'contents':'none'/);
+ assert.match(app,/tab==='orders'&&\(\['owner','admin'\]\.includes\(user\.role\)\)&&<ModuleBoundary><RentalOperations user=\{user\} openNewOrderRequest=/);
+ assert.doesNotMatch(app,/rentalModuleMounted|setRentalModuleMounted|display:tab==='orders'\?'contents':'none'/);
 });
 
 test('el botón Iniciar recogida abre el expediente en vez de enviar una salida sin ETA',async()=>{
