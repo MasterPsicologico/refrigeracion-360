@@ -108,7 +108,7 @@ test('appointment proposals accept precise time slots, validate technician hours
 });
 
 test('el selector de citas usa el reloj nativo del móvil y solo ofrece horarios libres',async()=>{
- const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8');
+ const app=await readFile(new URL('../src/components/orders/Orders.jsx',import.meta.url),'utf8');
  assert.match(app,/type="time" step="1800"/);
  assert.match(app,/\/availability\?date=/);
  assert.match(app,/scheduleSlots\.map/);
@@ -116,7 +116,7 @@ test('el selector de citas usa el reloj nativo del móvil y solo ofrece horarios
 });
 
 test('technician order cards can submit a proposal and accept a customer counterproposal',async()=>{
-  const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8');
+  const app=await readFile(new URL('../src/components/orders/Orders.jsx',import.meta.url),'utf8');
   assert.match(app,/Programar \/ revisar cita/);
   assert.match(app,/Enviar propuesta/);
   assert.match(app,/respondVisit\(p\.id,'accept'\)/);

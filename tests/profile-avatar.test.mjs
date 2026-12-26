@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const css = await readFile(new URL("../src/style.css", import.meta.url), "utf8");
-const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+const app = await readFile(new URL("../src/components/profile/MyProfile.jsx", import.meta.url), "utf8");
 
 test("el avatar del perfil recorta cualquier desbordamiento en un círculo", () => {
   const avatarRule = css.match(/\.profile-avatar\s*\{([^}]*)\}/)?.[1] ?? "";
