@@ -1,7 +1,6 @@
 import {useState} from 'react';
-import {ClipboardList,Wrench,Check,Star,Activity,Snowflake,Bell,Camera,ShieldCheck,UserRound,Pencil,LockKeyhole,CalendarDays,ArrowUpRight,Heart} from 'lucide-react';
+import {ClipboardList,Wrench,Check,Snowflake,ShieldCheck,Star,UserRound,Bell,CalendarDays,Pencil,LockKeyhole,Activity,Heart,ArrowUpRight,Camera} from 'lucide-react';
 import {api,imageToDataUrl,dateOnly,money,formatDateOnly} from '../../lib/app-runtime.js';
-
 export default function MyProfile({user,orders,alertsEnabled,onEnableAlerts,onLogout,onUserUpdate,onNavigate}){
  const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),[photoBusy,setPhotoBusy]=useState(false),[name,setName]=useState(user.full_name||''),[birth,setBirth]=useState(dateOnly(user.date_of_birth)),[localError,setLocalError]=useState('');
  const admin=['owner','admin'].includes(user.role),technician=user.role==='technician';

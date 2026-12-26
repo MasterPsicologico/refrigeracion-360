@@ -1,0 +1,9 @@
+# Cambios críticos: revisión del propietario. La obligatoriedad depende de reglas de rama en GitHub.
+ /.github/workflows/* @MasterPsicologico
+ /.github/CODEOWNERS @MasterPsicologico
+ /scripts/ci-audit.mjs @MasterPsicologico
+ /scripts/repair-assistant.mjs @MasterPsicologico
+ /tests/* @MasterPsicologico
+ /api/index.js @MasterPsicologico
+ /server/api/_lib/* @MasterPsicologico
+ /database/* @MasterPsicologico

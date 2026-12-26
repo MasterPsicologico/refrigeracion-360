@@ -1,6 +1,5 @@
 import {useState} from 'react';
 import {X} from 'lucide-react';
-
 export default function AssignmentModal({order,members,onClose,onAssign,onCreateWorker}){
  const [saving,setSaving]=useState(false),[assignmentError,setAssignmentError]=useState('');
  const activeWorkers=members.filter(m=>m.role==='technician'&&m.active),workers=activeWorkers.filter(m=>Number(m.active_orders||0)<=(m.id===order.assigned_to?1:0));

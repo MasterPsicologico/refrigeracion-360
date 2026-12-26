@@ -1,7 +1,6 @@
 import {useState} from 'react';
 import {Users,Wrench,Search,Clock,MapPin,Phone,Timer,ChevronRight,Activity} from 'lucide-react';
 import {api,imageToDataUrl,timeInBogota,formatDateOnly,money} from '../../lib/app-runtime.js';
-
 export default function Orders({orders,admin,technician,members,changeStatus,assignOrder,openAssignment,deleteOrder}){
  const states=['Pendiente','Asignado','Aceptado','En camino','En proceso','Terminado','Pagado','Cancelado'];
  return <div className="orders">{orders.map(o=><OrderCard key={o.id} o={o} admin={admin} technician={technician} members={members} states={states} changeStatus={changeStatus} assignOrder={assignOrder} openAssignment={openAssignment} deleteOrder={deleteOrder}/>)}{!orders.length&&<p className="empty">Todavía no hay órdenes registradas.</p>}</div>
@@ -61,3 +60,4 @@ function OrderCard({o,admin,technician,members,states,changeStatus,assignOrder,o
   {historyOpen&&<div className="order-history">{attachments.length>0&&<div className="evidence-gallery">{attachments.map(file=><a key={file.id} href={'/api/orders/'+o.id+'/attachments?attachment_id='+file.id} target="_blank" rel="noreferrer"><img src={'/api/orders/'+o.id+'/attachments?attachment_id='+file.id} alt={file.file_name}/><small>{file.source==='customer'?'Cliente':'Equipo'} · {new Date(file.created_at).toLocaleDateString('es-CO')}</small></a>)}</div>}{historyLoading?<small>Cargando historial…</small>:history.length?history.map(h=><div className="history-item" key={h.id}><i/><div><b>{h.event_type==='assignment'?'Asignación':h.event_type==='created'?'Solicitud creada':h.event_type==='note'?'Nota':h.event_type==='evidence'?'Evidencia fotográfica':h.event_type.startsWith('schedule_')?'Programación: '+h.event_type.replace('schedule_','').replaceAll('_',' '):'Estado: '+h.status}</b><small>{h.event_type==='assignment'?(h.details?.technician_name?'Técnico: '+h.details.technician_name:'Asignación actualizada'):h.event_type==='status'?(h.details?.from?'De '+h.details.from+' a '+h.details.to:h.status):h.details?.note||'Registro de actividad'} · {h.changed_by_name||'Cliente'} · {new Date(h.created_at).toLocaleString('es-CO')}</small></div></div>):<small>Sin eventos registrados.</small>}</div>}
  </article>
 }
+

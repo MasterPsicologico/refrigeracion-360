@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import MyProfile from './components/profile/MyProfile.jsx';
-import AssignmentModal from './components/orders/AssignmentModal.jsx';
 import Orders from './components/orders/Orders.jsx';
+import AssignmentModal from './components/orders/AssignmentModal.jsx';
 import { apiUrl } from './lib/api-url.js';
 const WhatsAppInbox=React.lazy(()=>import('./components/WhatsAppInbox.jsx'));
 const AIControlCenter=React.lazy(()=>import('./components/AIControlCenter.jsx'));
@@ -137,7 +137,6 @@ useEffect(()=>{if(!drawer)return;const onKey=e=>{if(e.key==='Escape')setDrawer(f
 function Brand(){return <div className="brand"><div className="brandicon"><Wrench/></div><div><strong>Refrigeración 360</strong><small>Centro de operaciones</small></div></div>}
 function MobileBrand(){return <div className="brand"><div className="brandicon"><Snowflake/></div><div><strong>Refrigeración <b>360</b></strong><small>Tus equipos en buenas manos</small></div></div>}
 function Stat({label,mobileLabel,value,mobileValue}){const Icon=label==='Órdenes registradas'?ClipboardList:label==='Servicios activos'?Check:label==='Terminados'?Clock:Snowflake;return <div className={'stat stat-'+label.toLowerCase().replace(/ /g,'-')}><span className="stat-icon"><Icon size={28}/></span><div className="stat-copy"><small data-mobile-label={mobileLabel||label}>{label}</small><strong data-mobile-value={mobileValue??value}>{value}</strong><span className="stat-trend"><Check size={13}/> Actualizado</span></div></div>}
-
 function PublicLanding({onLogin,onSubmitRequest,busy,trackingToken,tracked,trackingError,onRefreshTracking}){
  const [form,setForm]=useState({customer_name:'',phone:'',address:'',city:'',equipment:'Nevera',service_type:'Reparación',description:'',preferred_date:'',preferred_time_window:'08:00-12:00',whatsapp_service_consent:false});
  const [localError,setLocalError]=useState(''),[sent,setSent]=useState(false),[requestOpen,setRequestOpen]=useState(false),[trackingOpen,setTrackingOpen]=useState(Boolean(trackingToken)),[infoOpen,setInfoOpen]=useState(''),[reviewOpen,setReviewOpen]=useState(false),[reviewForm,setReviewForm]=useState({rating:5,quality:5,punctuality:5,communication:5,comment:''}),[reviewBusy,setReviewBusy]=useState(false),[reviewMessage,setReviewMessage]=useState(''),[publicTechnician,setPublicTechnician]=useState(null);
