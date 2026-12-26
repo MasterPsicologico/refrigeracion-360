@@ -71,6 +71,10 @@ export default function DashboardInsights({global=false}){
    <Card icon={TrendingUp} title="Este mes" subtitle={global?'Evolución diaria de solicitudes de toda la plataforma.':'Evolución diaria de servicios y alquileres registrados.'} items={periods.month||[]} type="line" tag="MES ACTUAL"/>
    <Card icon={BarChart3} title="Últimos 12 meses" subtitle={global?'Comportamiento mensual de todas las empresas y categorías.':'Comportamiento mensual del volumen de solicitudes de todas las categorías.'} items={periods.year||[]} empty={yearEmpty} tag="12 MESES"/>
   </div>
+  {global&&data?.companies?.length>0&&<section className="di-global-companies">
+   <div><span>ALCANCE GLOBAL</span><h3>Actividad por organización</h3><p>Comparación de solicitudes registradas en cada empresa.</p></div>
+   <div className="di-global-company-list">{data.companies.map(company=><article key={company.id}><b>{company.name}</b><span>Servicios <strong>{fmt(company.service_orders)}</strong></span><span>Alquileres <strong>{fmt(company.rental_orders)}</strong></span></article>)}</div>
+  </section>}
   <div className="di-model-note"><BrainCircuit size={16}/><span>{global?'Esta vista suma los pedidos de servicio y alquileres de todas las organizaciones. Los datos de cada empresa permanecen aislados para sus administradores; esta cuenta tiene permiso global independiente.':'El sistema guarda cada pronóstico horario, lo compara con los servicios que realmente entran y ajusta gradualmente la estimación. '+(Number(p.evaluatedForecasts)>0?'Ya hay resultados reales para evaluar el modelo.':'El modelo comenzará a evaluarse cuando se completen las primeras horas pronosticadas.')}</span></div>
  </section>
 }

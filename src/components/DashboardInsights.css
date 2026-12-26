@@ -8,6 +8,7 @@
 .di-spin{animation:di-rotate 1s linear infinite}
 @keyframes di-rotate{to{transform:rotate(360deg)}}
 .di-global-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.di-global-kpis article{display:flex;flex-direction:column;gap:5px;min-width:0;padding:14px 16px;border:1px solid rgba(115,161,180,.18);border-radius:15px;background:linear-gradient(145deg,#fff,#f5fbfd);box-shadow:0 8px 26px rgba(23,64,91,.045)}.di-global-kpis small{color:#8193a2;font-size:10px;font-weight:800}.di-global-kpis b{color:#142b40;font-size:22px;overflow-wrap:anywhere}
+.di-global-companies{padding:17px 18px;border:1px solid rgba(123,162,180,.2);border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(23,64,91,.045)}.di-global-companies>div:first-child>span{color:#0f9c94;font-size:9px;font-weight:900;letter-spacing:.15em}.di-global-companies h3{margin:5px 0 3px;color:#183148;font-size:16px}.di-global-companies p{margin:0;color:#8797a5;font-size:11px}.di-global-company-list{display:grid;gap:7px;margin-top:13px}.di-global-company-list article{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:9px 10px;border-radius:10px;background:#f6fafb;color:#6f8490;font-size:10px}.di-global-company-list article>b{color:#244355;font-size:11px;overflow-wrap:anywhere}.di-global-company-list article strong{color:#087f79}
 .di-insight-strip{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px}
 .di-insight-strip>article{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:17px;border:1px solid rgba(115,161,180,.18);border-radius:19px;background:linear-gradient(145deg,#fff,#f5fbfd);box-shadow:0 8px 26px rgba(23,64,91,.055);color:#0d928c}
 .di-insight-strip>article>small{color:#8193a2;font-size:10px;font-weight:800;letter-spacing:.08em}
@@ -56,6 +57,7 @@
  .di-refresh{min-height:36px;padding:0 10px;font-size:11px}
  .di-insight-strip{grid-template-columns:1fr 1fr;gap:8px}
  .di-global-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.di-global-kpis article{padding:12px}.di-global-kpis b{font-size:19px}
+ .di-global-companies{padding:14px 12px}.di-global-company-list article{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}.di-global-company-list article>b{grid-column:1/-1}
  .di-insight-strip .di-ai-insight{grid-column:1/-1;padding:14px}
  .di-insight-strip>article{padding:13px;border-radius:16px}
  .di-insight-strip>article>b{font-size:19px}

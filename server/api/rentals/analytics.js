@@ -30,7 +30,7 @@ export default handler(async(req,res)=>{
   extract(dow from now() at time zone 'America/Bogota')::int as weekday,
   extract(hour from now() at time zone 'America/Bogota')::int as hour`;
  const candidateToday=String(todayRow?.today||'');
- const today=/^\\d{4}-\\d{2}-\\d{2}$/.test(candidateToday)?candidateToday:todayInBogota();
+ const today=/^\d{4}-\d{2}-\d{2}$/.test(candidateToday)?candidateToday:todayInBogota();
  parseDay(today);
  const weekdayValue=Number(todayRow?.weekday),hourValue=Number(todayRow?.hour);
  const weekday=Number.isInteger(weekdayValue)&&weekdayValue>=0&&weekdayValue<=6?weekdayValue:parseDay(today).getUTCDay();

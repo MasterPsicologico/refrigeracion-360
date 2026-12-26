@@ -27,7 +27,7 @@ export default handler(async(req,res)=>{
  const [clock]=await sql`select to_char((now() at time zone 'America/Bogota')::date,'YYYY-MM-DD') as today,
   extract(dow from now() at time zone 'America/Bogota')::int as weekday,
   extract(hour from now() at time zone 'America/Bogota')::int as hour`;
- const rawToday=String(clock?.today||''),today=/^\\d{4}-\\d{2}-\\d{2}$/.test(rawToday)?rawToday:todayInBogota();
+ const rawToday=String(clock?.today||''),today=/^\d{4}-\d{2}-\d{2}$/.test(rawToday)?rawToday:todayInBogota();
  parseDay(today);
  const weekday=Number.isInteger(Number(clock?.weekday))?Number(clock.weekday):parseDay(today).getUTCDay();
  const hour=Number.isInteger(Number(clock?.hour))?Math.max(0,Math.min(23,Number(clock.hour))):new Date().getUTCHours();
