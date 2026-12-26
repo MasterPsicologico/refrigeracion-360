@@ -3,7 +3,6 @@ import { ensureSchema } from '../_lib/schema.js';
 import { handler, requireUser, admin, only } from '../_lib/auth.js';
 
 export default handler(async(req,res)=>{
-  await ensureSchema();
   const me=await requireUser(req);await admin(me);
   const sql=db();
   if(req.method==='GET'){
@@ -24,6 +23,7 @@ export default handler(async(req,res)=>{
     return res.json({counts,incidents,recent,whatsappConfigured:Boolean(process.env.WHATSAPP_ACCESS_TOKEN&&process.env.WHATSAPP_API_VERSION)});
   }
   if(!only(req,res,'POST'))return;
+  await ensureSchema();
   if(req.body?.action==='retry'){
     const id=String(req.body.id||'');
     const [row]=await sql`update notification_outbox set status='pending',attempts=0,available_at=now(),locked_at=null,last_error=null
