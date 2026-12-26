@@ -2,7 +2,7 @@ name: Build and Quality Gates
 
 on:
   push:
-    branches: [main, feature/whatsapp-inbox-crm, feature/whatsapp-cloud-api, feature/intelligent-ally-assignment, feature/omnichannel-customer-journey, feature/omnichannel-customer-journey-v2]
+    branches: [main, feature/whatsapp-inbox-crm, feature/whatsapp-cloud-api, feature/intelligent-ally-assignment, feature/omnichannel-customer-journey, feature/omnichannel-customer-journey-v2, feat/platform-super-admin-global-analytics-rental-insights-fix]
   pull_request:
     branches: [main, feature/whatsapp-cloud-api, feature/intelligent-ally-assignment]
 

@@ -17,6 +17,7 @@ const routes = [
   ["/api/ai/playground", () => import("../server/api/ai/playground.js")],
   ["/api/ai/meta-readiness", () => import("../server/api/ai/meta-readiness.js")],
   ["/api/analytics/dashboard", () => import("../server/api/analytics/dashboard.js")],
+  ["/api/platform/analytics/dashboard", () => import("../server/api/platform/analytics/dashboard.js")],
   ["/api/dashboard", () => import("../server/api/dashboard.js")],
   ["/api/orders", () => import("../server/api/orders/index.js")],
   ["/api/customers", () => import("../server/api/customers/index.js")],

@@ -58,7 +58,7 @@ export default function DashboardInsights({global=false}){
    <article><small>Pedidos de servicio</small><b>{fmt(data.summary.service_orders)}</b></article>
    <article><small>Alquileres registrados</small><b>{fmt(data.summary.rental_orders)}</b></article>
    <article><small>Total de solicitudes</small><b>{fmt(data.summary.total_orders)}</b></article>
-   <article><small>Organizaciones activas</small><b>{fmt(data.summary.organizations)}</b></article>
+   <article><small>Organizaciones registradas</small><b>{fmt(data.summary.organizations)}</b></article>
   </div>}
   <div className="di-insight-strip">
    <article className="di-ai-insight"><div className="di-ai-icon"><BrainCircuit size={20}/></div><div><small>LECTURA INTELIGENTE</small><b>{global?'Visión global de todas las organizaciones y sus solicitudes.':peakText}</b><span>{global?'Datos consolidados de toda la plataforma':'Modelo estacional adaptativo · '+(p.confidence==='media'?'confianza media':p.confidence==='inicial'?'confianza inicial':'confianza baja')}</span></div></article>

@@ -7,6 +7,7 @@
 .di-refresh:disabled{opacity:.65;cursor:wait}
 .di-spin{animation:di-rotate 1s linear infinite}
 @keyframes di-rotate{to{transform:rotate(360deg)}}
+.di-global-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.di-global-kpis article{display:flex;flex-direction:column;gap:5px;min-width:0;padding:14px 16px;border:1px solid rgba(115,161,180,.18);border-radius:15px;background:linear-gradient(145deg,#fff,#f5fbfd);box-shadow:0 8px 26px rgba(23,64,91,.045)}.di-global-kpis small{color:#8193a2;font-size:10px;font-weight:800}.di-global-kpis b{color:#142b40;font-size:22px;overflow-wrap:anywhere}
 .di-insight-strip{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px}
 .di-insight-strip>article{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:17px;border:1px solid rgba(115,161,180,.18);border-radius:19px;background:linear-gradient(145deg,#fff,#f5fbfd);box-shadow:0 8px 26px rgba(23,64,91,.055);color:#0d928c}
 .di-insight-strip>article>small{color:#8193a2;font-size:10px;font-weight:800;letter-spacing:.08em}
@@ -54,6 +55,7 @@
  .di-heading p{max-width:245px;font-size:11px;line-height:1.45}
  .di-refresh{min-height:36px;padding:0 10px;font-size:11px}
  .di-insight-strip{grid-template-columns:1fr 1fr;gap:8px}
+ .di-global-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.di-global-kpis article{padding:12px}.di-global-kpis b{font-size:19px}
  .di-insight-strip .di-ai-insight{grid-column:1/-1;padding:14px}
  .di-insight-strip>article{padding:13px;border-radius:16px}
  .di-insight-strip>article>b{font-size:19px}
