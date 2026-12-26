@@ -41,7 +41,7 @@ export default handler(async(req,res)=>{
  const names=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
  const current=parseDay(today.slice(0,7)+'-01');
  const year=Array.from({length:12},(_,i)=>{const d=new Date(current);d.setUTCMonth(d.getUTCMonth()-(11-i));const key=dayKey(d).slice(0,7);return {month:key,label:names[d.getUTCMonth()],actual:[...daily].filter(([day])=>day.startsWith(key)).reduce((sum,[,n])=>sum+n,0)}});
- const [companyRows]=await sql`with service as(
+ const companyRows=await sql`with service as(
   select organization_id,count(*)::int as total from service_orders group by organization_id
  ), rental as(
   select organization_id,count(*)::int as total from rental_orders where status<>'cancelled' group by organization_id

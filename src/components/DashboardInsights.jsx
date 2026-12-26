@@ -54,6 +54,12 @@ export default function DashboardInsights({global=false}){
  return <section className="dashboard-intelligence">
   <div className="di-heading"><div><span className="di-eyebrow"><BrainCircuit size={14}/> {global?'INTELIGENCIA GLOBAL · SÚPER ADMINISTRADOR':'INTELIGENCIA DE NEGOCIO'}</span><h2>{global?'Así se mueve Refrigeración 360°':'Así se mueve tu empresa'}</h2><p>{global?'Actividad consolidada de todas las empresas registradas, servicios y alquileres de la plataforma.':'Actividad real, tendencias y demanda estimada a partir de tus servicios y alquileres.'}</p></div><button type="button" className="di-refresh" onClick={refresh} disabled={busy}><RefreshCw size={15} className={busy?'di-spin':''}/> Actualizar</button></div>
   {error&&<div className="di-error">{error}</div>}
+  {global&&data?.summary&&<div className="di-global-kpis">
+   <article><small>Pedidos de servicio</small><b>{fmt(data.summary.service_orders)}</b></article>
+   <article><small>Alquileres registrados</small><b>{fmt(data.summary.rental_orders)}</b></article>
+   <article><small>Total de solicitudes</small><b>{fmt(data.summary.total_orders)}</b></article>
+   <article><small>Organizaciones activas</small><b>{fmt(data.summary.organizations)}</b></article>
+  </div>}
   <div className="di-insight-strip">
    <article className="di-ai-insight"><div className="di-ai-icon"><BrainCircuit size={20}/></div><div><small>LECTURA INTELIGENTE</small><b>{global?'Visión global de todas las organizaciones y sus solicitudes.':peakText}</b><span>{global?'Datos consolidados de toda la plataforma':'Modelo estacional adaptativo · '+(p.confidence==='media'?'confianza media':p.confidence==='inicial'?'confianza inicial':'confianza baja')}</span></div></article>
    <article><Target size={18}/><small>{global?'Organizaciones incluidas':'Ajuste observado'}</small><b>{accuracyLabel}</b><span>{global?'Empresas con datos dentro de la plataforma':fmt(p.evaluatedForecasts)+' predicciones evaluadas'}</span></article>
