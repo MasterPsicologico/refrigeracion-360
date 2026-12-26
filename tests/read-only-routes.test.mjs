@@ -10,12 +10,12 @@ test('las consultas GET de servicios y salud de notificaciones no ejecutan migra
   const servicesWriteSchema = services.indexOf('await ensureSchema();', servicesGetStart);
   assert.notEqual(servicesGetStart, -1);
   assert.notEqual(servicesWriteSchema, -1);
-  assert.doesNotMatch(services.slice(servicesGetStart, servicesWriteSchema), /ensureSchema\\s*\\(/);
+  assert.doesNotMatch(services.slice(servicesGetStart, servicesWriteSchema), /ensureSchema\s*\(/);
 
   const healthGetStart = health.indexOf("if(req.method==='GET')");
   const healthPostStart = health.indexOf("if(!only(req,res,'POST'))");
   assert.notEqual(healthGetStart, -1);
   assert.notEqual(healthPostStart, -1);
-  assert.doesNotMatch(health.slice(healthGetStart, healthPostStart), /ensureSchema\\s*\\(/);
-  assert.match(health.slice(healthPostStart), /if\\(!only\\(req,res,'POST'\\)\\)return;\\s*await ensureSchema\\(\\);/);
+  assert.doesNotMatch(health.slice(healthGetStart, healthPostStart), /ensureSchema\s*\(/);
+  assert.match(health.slice(healthPostStart), /if\(!only\(req,res,'POST'\)\)return;\s*await ensureSchema\(\);/);
 });
