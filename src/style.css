@@ -1475,3 +1475,6 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 
 /* Estado de carga local: evita reemplazar todo el panel al abrir un módulo diferido. */
 .module-loading{display:flex;align-items:center;justify-content:center;min-height:110px;padding:20px;color:#60777c;font-size:13px;font-weight:650;text-align:center;background:rgba(255,255,255,.72);border:1px solid #e3eded;border-radius:16px}
+
+/* Keep visited application sections mounted without occupying layout when inactive. */
+.persistent-tab-panel{display:contents}.persistent-tab-panel[hidden]{display:none!important}

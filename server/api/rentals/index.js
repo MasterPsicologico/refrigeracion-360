@@ -9,13 +9,7 @@ import {dispatchPendingRentalAssignments,expireStaleRentalAssignments} from '../
 import {syncRentalPickupReminders,processRentalPickupReminder} from '../_lib/rental-jobs.js';
 const rentalHandler=handler(async(req,res)=>{
  if(!['GET','POST','PATCH'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'})}
- await ensureSchema();await ensureRentalSchema();
- // La limpieza de asignaciones vencidas es mantenimiento, no debe bloquear
- // acciones interactivas (aceptar/asignar) del panel. Se ejecuta en GET y cron.
- if(req.method==='GET'){
-  const expiryResult=await expireStaleRentalAssignments(db(),{limit:100});
-  if(expiryResult.expired)await dispatchRentalNotificationOutbox(db(),{limit:100});
- }
+ if(req.method!=='GET'){await ensureSchema();await ensureRentalSchema();}
  const user=await requireUser(req),sql=db();
  const requestedId=cleanText(req.query?.business_id||req.body?.business_id,64);
  const access=await rentalBusinessAccess(user,requestedId),business=access.business,businessId=business.id,canManage=access.canManage;
@@ -668,8 +662,9 @@ export default async function(req,res){
   try{
    const businessId=String(req.query?.business_id||req.body?.business_id||'').trim();
    if(req.method==='GET'&&businessId){
-    await ensureSchema();await ensureRentalSchema();
     const sql=db();
+    const expiryResult=await expireStaleRentalAssignments(sql,{limit:100});
+    if(expiryResult.expired)await dispatchRentalNotificationOutbox(sql,{limit:100});
     const [queued]=await sql`select exists(select 1 from rental_orders where rental_business_id=${businessId}
      and delivery_worker_id is null and worker_assignment_status='pending' and archived_at is null
      and status in ('received','confirmed','washer_assigned','preparing')) as has_pending`;

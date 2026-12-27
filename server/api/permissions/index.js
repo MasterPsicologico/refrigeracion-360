@@ -4,7 +4,6 @@ import { handler, requireUser, only, requirePermission } from '../_lib/auth.js';
 import { PERMISSIONS, ROLES, ROLE_LABELS, DEFAULT_PERMISSIONS } from '../_lib/permissions.js';
 
 export default handler(async (req,res) => {
-  await ensureSchema();
   const me = await requireUser(req);
   const sql = db();
 
@@ -31,6 +30,8 @@ export default handler(async (req,res) => {
   }
 
   if (!only(req,res,'PATCH')) return;
+  // La consulta de permisos es de solo lectura; migrar únicamente al guardar cambios.
+  await ensureSchema();
   if (me.role !== 'owner') return res.status(403).json({error:'Solo el propietario puede guardar cambios de permisos.'});
   const body = req.body || {};
   const validKeys = new Set(PERMISSIONS.map(p=>p.key));

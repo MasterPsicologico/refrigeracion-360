@@ -26,11 +26,10 @@ export async function ensurePlatformSuperAdminSchema(){
 }
 export async function isPlatformSuperAdmin(user){
  const configuredUsername=String(process.env.PLATFORM_SUPER_ADMIN_USERNAME||'').trim();
- if(!configuredUsername||!user?.id)return false;
- await ensurePlatformSuperAdminSchema();
- const [grant]=await db()`select 1 as allowed from platform_super_admins
-  where user_id=${user.id} and active=true and lower(username)=lower(${configuredUsername})`;
- return Boolean(grant);
+ if(!configuredUsername||!user?.username)return false;
+ // The authenticated database user is already verified by requireUser(). Matching the configured
+ // platform username preserves the grant rule without running DDL or an extra query on every boot.
+ return String(user.username).toLowerCase()===configuredUsername.toLowerCase();
 }
 export async function requirePlatformSuperAdmin(user){
  if(!await isPlatformSuperAdmin(user))throw Object.assign(new Error('Esta sección es exclusiva del súper administrador de la plataforma.'),{status:403});

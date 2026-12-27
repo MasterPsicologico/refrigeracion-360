@@ -27,10 +27,23 @@ test('las acciones del trabajador actualizan el estado local antes de esperar a 
  assert.match(action,/refresh\(businessId,\{silent:true\}\)/);
 });
 
-test('el módulo de alquileres de administración se desmonta al salir de Pedidos',async()=>{
+test('la navegación conserva la posición de desplazamiento por sección',async()=>{
  const app=await read('../src/App.jsx');
- assert.match(app,/tab==='orders'&&\(\['owner','admin'\]\.includes\(user\.role\)\)&&<ModuleBoundary><RentalOperations user=\{user\} openNewOrderRequest=/);
- assert.doesNotMatch(app,/rentalModuleMounted|setRentalModuleMounted|display:tab==='orders'\?'contents':'none'/);
+ assert.match(app,/tabScrollPositions=useRef\(new Map\(\)\)/);
+ assert.match(app,/tabScrollPositions\.current\.set\(tab,window\.scrollY\|\|0\)/);
+ assert.match(app,/window\.scrollTo\(\{top:saved,behavior:'instant'\}\)/);
+});
+
+test('el módulo de alquileres conserva el estado y pausa su sincronización cuando está oculto',async()=>{
+ const app=await read('../src/App.jsx');
+ assert.match(app,/keepTab\('orders',\['owner','admin'\]\.includes\(user\.role\)&&<ModuleBoundary><RentalOperations user=\{user\} isVisible=\{tab==='orders'\} openNewOrderRequest=/);
+ assert.match(app,/const keepTab=\(id,content\)=>\(visitedTabs\.has\(id\)\|\|tab===id\)\?/);
+ assert.match(app,/persistent-tab-panel\" hidden=\{tab!==id\}/);
+ assert.match(app,/setVisitedTabs\(current=>current\.has\(tab\)\?current:new Set\(\[\.\.\.current,tab\]\)\)/);
+ const rental=await read('../src/components/RentalOperations.jsx');
+ assert.match(app,/RentalOperations user=\{user\} isVisible=\{tab==='orders'\}/);
+ assert.match(rental,/if\(!businessId\|\|!isVisible\)return/);
+ assert.match(rental,/if\(isVisible&&dataLoaded&&businessId\)refreshRef\.current/);
 });
 
 test('el botón Iniciar recogida abre el expediente en vez de enviar una salida sin ETA',async()=>{
@@ -106,9 +119,10 @@ test('el calendario de administración abre hoy, permite conservar otra fecha y 
 });
 
 
-test('Órdenes de servicio siempre abre en la fecha de hoy y centra el día seleccionado',async()=>{
+test('Órdenes de servicio conserva filtros y fecha al cambiar de sección',async()=>{
  const source=await read('../src/App.jsx');
- assert.match(source,/if\(tab==='orders'\)\{setSelectedOrderDate\(todayInBogota\(\)\);setOwnerServiceFilter\(''\)\}/);
+ assert.match(source,/useState\(\(\)=>todayInBogota\(\)\)/);
+ assert.doesNotMatch(source,/setSelectedOrderDate\(todayInBogota\(\)\);setOwnerServiceFilter\(''\)/);
  assert.match(source,/orderDaysTrackRef\.current/);
  assert.match(source,/selectedOrderDayRef\.current/);
  assert.match(source,/\[0,100,250,500,850(?:,\d+)+\]\.forEach/);
@@ -126,4 +140,77 @@ test('el recordatorio de recogida desaparece instantáneamente antes de sincroni
  assert.match(source,/!dismissedPickupReminders\.current\.has\(o\.id\+':due'\)/);
  assert.match(source,/!dismissedPickupReminders\.current\.has\(o\.id\+':15m'\)/);
  assert.doesNotMatch(reminder,/await refresh\(businessId\)/);
+});
+
+test('todos los hooks de navegación se declaran antes de las salidas anticipadas de autenticación',async()=>{
+ const app=await read('../src/App.jsx');
+ const hook=app.indexOf('const tabScrollPositions=useRef(new Map())');
+ const authReturn=app.indexOf('if(!authChecked)return');
+ const publicReturn=app.indexOf('if(!user)return');
+ assert.ok(hook>=0&&authReturn>=0&&publicReturn>=0);
+ assert.ok(hook<authReturn&&hook<publicReturn);
+});
+
+
+
+
+test('los tres textos del encabezado de Inteligencia Global contrastan sobre fondo claro',async()=>{
+ const jsx=await read('../src/components/DashboardInsights.jsx');
+ const css=await read('../src/components/DashboardInsights.css');
+ assert.match(jsx,/global\?'INTELIGENCIA GLOBAL · SÚPER ADMINISTRADOR'/);
+ assert.match(jsx,/global\?'Así se mueve Refrigeración 360°'/);
+ assert.match(jsx,/global\?'Actividad consolidada de todas las empresas registradas, servicios y alquileres de la plataforma\.'/);
+ assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading \.di-eyebrow\{color:#087f79!important\}/);
+ assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading h2\{color:#102338!important\}/);
+ assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading p\{color:#526477!important\}/);
+});
+
+
+test('GET de equipo y permisos no ejecuta migraciones de esquema',async()=>{
+ const users=await read('../server/api/users/index.js');
+ const permissions=await read('../server/api/permissions/index.js');
+ const usersGet=users.slice(users.indexOf("if (req.method === 'GET')"),users.indexOf("if (req.method === 'POST')"));
+ const permissionsGet=permissions.slice(permissions.indexOf("if (req.method === 'GET')"),permissions.indexOf("// La consulta de permisos"));
+ assert.doesNotMatch(usersGet,/ensureSchema\(/);
+ assert.doesNotMatch(permissionsGet,/ensureSchema\(/);
+ assert.match(users,/\/\/ Las lecturas no deben ejecutar migraciones DDL/);
+ assert.match(permissions,/\/\/ La consulta de permisos es de solo lectura/);
+});
+
+
+test('rediseño visual de unidad de negocio queda limitado a la tarjeta del administrador',async()=>{
+ const css=await read('../src/components/RentalOperations.css');
+ const jsx=await read('../src/components/RentalOperations.jsx');
+ assert.match(css,/\.rental-admin:not\(\.rental-worker-view\)>\.rental-admin-hero/);
+ assert.match(css,/\.rental-admin:not\(\.rental-worker-view\)>\.rental-admin-hero \.rental-business-tools select/);
+ assert.match(jsx,/onChange=\{e=>\{setSelected\(null\);refresh\(e\.target\.value\)\}\}/);
+ assert.match(jsx,/onClick=\{\(\)=>setShowBusinessCreate\(true\)\}/);
+ assert.match(jsx,/onClick=\{onMenuClick\}/);
+});
+
+
+test('el canal SSE de solo lectura nunca ejecuta migraciones DDL',async()=>{
+ const source=await read('../server/api/events.js');
+ assert.doesNotMatch(source,/ensureSchema|ensureRentalSchema/);
+ assert.match(source,/requireUser\(req\)/);
+ assert.match(source,/listener\.listen\('r360_events'/);
+});
+
+test('la consulta de alquileres no ejecuta migraciones ni vencimientos en GET',async()=>{
+ const source=await read('../server/api/rentals/index.js');
+ assert.match(source,/if\(req\.method!=='GET'\)\{await ensureSchema\(\);await ensureRentalSchema\(\);\}/);
+ assert.match(source,/expireStaleRentalAssignments\(sql,\{limit:100\}\)/);
+ const wrapper=source.slice(source.indexOf('export default async function'));
+ const getBranch=wrapper.slice(wrapper.indexOf("if(req.method==='GET'"),wrapper.indexOf("if(['POST','PATCH'].includes(req.method))"));
+ assert.doesNotMatch(getBranch,/ensureSchema|ensureRentalSchema/);
+ assert.match(getBranch,/dispatchPendingRentalAssignments/);
+ assert.match(wrapper,/await rentalHandler\(req,res\);[\s\S]*?if\(req\.method==='GET'&&businessId\)[\s\S]*?expireStaleRentalAssignments/);
+});
+test('la lista de solicitudes de lavadora se mantiene dentro de la respuesta de refresco del panel',async()=>{
+ const source=await read('../server/api/rentals/index.js');
+ assert.match(source,/const publicRequests=canManage\?/);
+ assert.match(source,/workers,publicRequests\}\);/);
+ const ui=await read('../src/components/RentalOperations.jsx');
+ assert.match(ui,/<RentalPublicRequests requests=\{data\.publicRequests\|\|\[\]\}/);
+ assert.match(ui,/realtimeRefreshTimer\.current=window\.setTimeout/);
 });

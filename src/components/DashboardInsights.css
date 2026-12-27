@@ -70,3 +70,11 @@
  .di-card-foot{font-size:9px}
  .di-card-foot b{font-size:11px}
 }
+
+
+
+
+/* Encabezado global sobre el fondo claro de la página: tipografía oscura y alto contraste. */
+.dashboard-intelligence.dashboard-intelligence--global .di-heading .di-eyebrow{color:#087f79!important}
+.dashboard-intelligence.dashboard-intelligence--global .di-heading h2{color:#102338!important}
+.dashboard-intelligence.dashboard-intelligence--global .di-heading p{color:#526477!important}

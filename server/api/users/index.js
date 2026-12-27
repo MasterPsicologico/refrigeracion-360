@@ -16,7 +16,6 @@ const validDate = value => {
 };
 
 export default handler(async (req, res) => {
-  await ensureSchema();
   const me = await requireUser(req);
   const sql = db();
 
@@ -102,6 +101,8 @@ export default handler(async (req, res) => {
   }
 
   if (req.method === 'POST') {
+    // Las lecturas no deben ejecutar migraciones DDL; reservarlas para escrituras.
+    await ensureSchema();
     await requirePermission(me,'team.manage');
     const normalizedUsername = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
