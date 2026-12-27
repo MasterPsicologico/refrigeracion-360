@@ -74,3 +74,9 @@
 /* El panel global se monta sobre fondo azul oscuro: asegurar contraste del encabezado. */
 .dashboard-intelligence--global .di-heading h2{color:#f3f7ff}
 .dashboard-intelligence--global .di-heading p{color:#c2cfdd}
+
+
+/* Encabezado de Inteligencia Global: texto legible sobre el fondo azul oscuro del panel. */
+.dashboard-intelligence.dashboard-intelligence--global .di-heading .di-eyebrow{color:#8de8e3!important}
+.dashboard-intelligence.dashboard-intelligence--global .di-heading h2{color:#f7fbff!important}
+.dashboard-intelligence.dashboard-intelligence--global .di-heading p{color:#d4e0ee!important}

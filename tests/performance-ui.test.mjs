@@ -151,10 +151,16 @@ test('todos los hooks de navegación se declaran antes de las salidas anticipada
  assert.ok(hook<authReturn&&hook<publicReturn);
 });
 
-test('el encabezado de inteligencia global conserva contraste alto sobre el fondo oscuro',async()=>{
+
+
+
+test('los tres textos del encabezado de Inteligencia Global tienen contraste claro sobre fondo oscuro',async()=>{
  const jsx=await read('../src/components/DashboardInsights.jsx');
  const css=await read('../src/components/DashboardInsights.css');
- assert.match(jsx,/dashboard-intelligence--global/);
- assert.match(css,/\.dashboard-intelligence--global \.di-heading h2\{color:#f3f7ff\}/);
- assert.match(css,/\.dashboard-intelligence--global \.di-heading p\{color:#c2cfdd\}/);
+ assert.match(jsx,/global\?'INTELIGENCIA GLOBAL · SÚPER ADMINISTRADOR'/);
+ assert.match(jsx,/global\?'Así se mueve Refrigeración 360°'/);
+ assert.match(jsx,/global\?'Actividad consolidada de todas las empresas registradas, servicios y alquileres de la plataforma\.'/);
+ assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading \.di-eyebrow\{color:#8de8e3!important\}/);
+ assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading h2\{color:#f7fbff!important\}/);
+ assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading p\{color:#d4e0ee!important\}/);
 });
