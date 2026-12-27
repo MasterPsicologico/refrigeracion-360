@@ -164,3 +164,15 @@ test('los tres textos del encabezado de Inteligencia Global contrastan sobre fon
  assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading h2\{color:#102338!important\}/);
  assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading p\{color:#526477!important\}/);
 });
+
+
+test('GET de equipo y permisos no ejecuta migraciones de esquema',async()=>{
+ const users=await read('../server/api/users/index.js');
+ const permissions=await read('../server/api/permissions/index.js');
+ const usersGet=users.slice(users.indexOf("if (req.method === 'GET')"),users.indexOf("if (req.method === 'POST')"));
+ const permissionsGet=permissions.slice(permissions.indexOf("if (req.method === 'GET')"),permissions.indexOf("// La consulta de permisos"));
+ assert.doesNotMatch(usersGet,/ensureSchema\(/);
+ assert.doesNotMatch(permissionsGet,/ensureSchema\(/);
+ assert.match(users,/\/\/ Las lecturas no deben ejecutar migraciones DDL/);
+ assert.match(permissions,/\/\/ La consulta de permisos es de solo lectura/);
+});

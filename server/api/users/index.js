@@ -16,7 +16,6 @@ const validDate = value => {
 };
 
 export default handler(async (req, res) => {
-  await ensureSchema();
   const me = await requireUser(req);
   const sql = db();
 
@@ -100,6 +99,9 @@ export default handler(async (req, res) => {
     `;
     return res.json({ user: member, performance, monthly, activity, assignments });
   }
+
+  // Las lecturas no deben ejecutar migraciones DDL; reservarlas para escrituras.
+  await ensureSchema();
 
   if (req.method === 'POST') {
     await requirePermission(me,'team.manage');
