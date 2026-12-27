@@ -27,6 +27,13 @@ test('las acciones del trabajador actualizan el estado local antes de esperar a 
  assert.match(action,/refresh\(businessId,\{silent:true\}\)/);
 });
 
+test('la navegación conserva la posición de desplazamiento por sección',async()=>{
+ const app=await read('../src/App.jsx');
+ assert.match(app,/tabScrollPositions=useRef\(new Map\(\)\)/);
+ assert.match(app,/tabScrollPositions\.current\.set\(tab,window\.scrollY\|\|0\)/);
+ assert.match(app,/window\.scrollTo\(\{top:saved,behavior:'instant'\}\)/);
+});
+
 test('el módulo de alquileres conserva el estado y pausa su sincronización cuando está oculto',async()=>{
  const app=await read('../src/App.jsx');
  assert.match(app,/keepTab\('orders',\['owner','admin'\]\.includes\(user\.role\)&&<ModuleBoundary><RentalOperations user=\{user\} isVisible=\{tab==='orders'\} openNewOrderRequest=/);
