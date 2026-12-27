@@ -1,0 +1,49 @@
+import {WashingMachine,ClipboardList,WalletCards,UserRound,ChevronRight,X,Users} from 'lucide-react';
+import {money,rentalStatusLabels as labels} from '../../lib/rental-domain.js';
+
+/**
+ * Espacio de trabajo del trabajador: servicios, historial, recaudos y cuenta.
+ * Las aperturas de expedientes se delegan al padre; no hay acceso a la API aquí.
+ */
+export default function RentalWorkerWorkspace({
+ user={},data={},realtimeStatus='connecting',workerPanel='home',setWorkerPanel=()=>{},
+ workerOpenTasks=[],workerHistoryTasks=[],workerPaymentSummary={pending:0,paid:0,pendingCount:0,paidCount:0},
+ workerOrders=[],onOpenOrder=()=>{},onRegisterPayment=()=>{},
+}) {
+ if(data.canManage||workerPanel==='home')return null;
+ return <>
+  <nav className="rental-worker-bottom-nav" aria-label="Navegación del trabajador">
+   <button type="button" className={workerPanel==='home'?'active':''} onClick={()=>setWorkerPanel('home')}><WashingMachine size={20}/><span>Inicio</span></button>
+   <button type="button" className={workerPanel==='services'?'active':''} onClick={()=>setWorkerPanel('services')}><ClipboardList size={20}/><span>Servicios</span><i>{workerOpenTasks.length||''}</i></button>
+   <button type="button" className={workerPanel==='payments'?'active':''} onClick={()=>setWorkerPanel('payments')}><WalletCards size={20}/><span>Recaudos</span><i>{workerPaymentSummary.pendingCount||''}</i></button>
+   <button type="button" className={workerPanel==='account'?'active':''} onClick={()=>setWorkerPanel('account')}><UserRound size={20}/><span>Mi cuenta</span></button>
+  </nav>
+  <div className="rental-fullscreen rental-worker-panel-backdrop" role="dialog" aria-modal="true" aria-label="Panel del trabajador">
+   <section className="rental-dashboard-panel rental-worker-panel">
+    <header><div><span>REFRIGERACIÓN 360 · MI JORNADA</span><h2>{workerPanel==='services'?'Mis servicios':workerPanel==='payments'?'Mis recaudos':'Mi cuenta'}</h2><small>{workerPanel==='services'?'Entregas, alquileres activos y recogidas asignadas.':workerPanel==='payments'?'Seguimiento de los pagos asociados a tus servicios.':'Información de tu perfil y disponibilidad.'}</small></div><button type="button" onClick={()=>setWorkerPanel('home')} aria-label="Volver al inicio"><X/></button></header>
+    {workerPanel==='services'&&<div className="rental-dashboard-panel-content rental-worker-services-panel">
+     <div className="rental-worker-panel-metrics"><article><b>{workerOpenTasks.length}</b><span>Por atender</span></article><article><b>{workerHistoryTasks.length}</b><span>Finalizados</span></article></div>
+     <h3>Servicios pendientes y activos</h3>
+     {workerOpenTasks.length?workerOpenTasks.map(({order,kind})=><article className="rental-worker-service-row" key={order.id+'-'+kind}><div><b>{kind==='pickup'?'Recogida':'Entrega / alquiler'}</b><small>{order.customer_name||'Cliente'} · {order.machine_code||'Lavadora pendiente'}</small><small>{[order.address,order.city].filter(Boolean).join(', ')}</small><span className="rental-worker-task-status">{labels[order.status]||order.status}</span></div><button type="button" onClick={()=>onOpenOrder(order)}>Abrir <ChevronRight size={15}/></button></article>):<div className="rental-worker-empty"><ClipboardList/><b>No tienes servicios pendientes</b><p>Las nuevas asignaciones aparecerán aquí automáticamente.</p></div>}
+     <h3>Historial de servicios</h3>
+     {workerHistoryTasks.length?workerHistoryTasks.map(({order,kind})=><article className="rental-worker-service-row completed" key={order.id+'-'+kind}><div><b>{kind==='pickup'?'Recogida':'Entrega'}</b><small>{order.customer_name||'Cliente'} · {order.machine_code||'Lavadora'}</small><small>{new Date(order.collected_at||order.delivered_at||order.created_at).toLocaleString('es-CO')}</small><span className="rental-worker-task-status">{labels[order.status]||order.status}</span></div><button type="button" onClick={()=>onOpenOrder(order)}>Expediente <ChevronRight size={15}/></button></article>):<p className="rental-worker-panel-muted">Los servicios finalizados aparecerán aquí.</p>}
+    </div>}
+    {workerPanel==='payments'&&<div className="rental-dashboard-panel-content rental-worker-payments-panel">
+     <div className="rental-worker-panel-metrics"><article><span>Por confirmar</span><b>{money(workerPaymentSummary.pending)}</b><small>{workerPaymentSummary.pendingCount} servicios</small></article><article><span>Pagos confirmados</span><b>{money(workerPaymentSummary.paid)}</b><small>{workerPaymentSummary.paidCount} servicios</small></article></div>
+     <p className="rental-worker-panel-muted">Los valores se calculan únicamente con alquileres asignados a tu cuenta. Confirmar el pago significa registrar que recibiste el dinero; entregar el recaudo a administración es un proceso distinto.</p>
+     {workerOrders.filter(order=>order.payment_status!=='paid'&&order.status!=='cancelled').map(order=><article className="rental-worker-service-row" key={order.id}><div><b>{order.customer_name||'Cliente'}</b><small>{order.machine_code||'Lavadora'} · {money(Number(order.amount||0)+Number(order.delivery_fee||0))}</small><span className="rental-worker-task-status">Pago pendiente</span></div><button type="button" onClick={()=>onRegisterPayment(order)}>Registrar pago <ChevronRight size={15}/></button></article>)}
+     {workerOrders.filter(order=>order.payment_status==='paid').map(order=><article className="rental-worker-service-row completed" key={order.id}><div><b>{order.customer_name||'Cliente'}</b><small>{order.machine_code||'Lavadora'} · {money(Number(order.amount||0)+Number(order.delivery_fee||0))}</small><span className="rental-worker-task-status">Pagado {order.paid_at?'· '+new Date(order.paid_at).toLocaleDateString('es-CO'):''}</span></div><button type="button" onClick={()=>onOpenOrder(order)}>Ver expediente <ChevronRight size={15}/></button></article>)}
+     {!workerOrders.length&&<div className="rental-worker-empty"><WalletCards/><b>Aún no hay recaudos</b><p>Los pagos de tus servicios aparecerán aquí.</p></div>}
+    </div>}
+    {workerPanel==='account'&&<div className="rental-dashboard-panel-content rental-worker-account-panel">
+     <div className="rental-worker-profile"><span><UserRound size={30}/></span><div><b>{user?.full_name||user?.name||'Trabajador'}</b><small>{user?.username?'@'+user.username:'Cuenta de trabajador'}</small></div></div>
+     <div className="rental-worker-account-row"><span>Empresa vinculada</span><b>{data.business?.name||'Sin empresa'}</b></div>
+     <div className="rental-worker-account-row"><span>Estado de conexión</span><b>{realtimeStatus==='connected'?'Sincronización en tiempo real':'Conectando'}</b></div>
+     <div className="rental-worker-account-row"><span>Servicios asignados</span><b>{workerOrders.length}</b></div>
+     <div className="rental-worker-account-row"><span>Disponibilidad</span><b>{data.workers?.find(worker=>worker.id===user?.id)?.delivery_available===false?'No disponible':'Disponible'}</b></div>
+     <p className="rental-worker-panel-muted">La disponibilidad se controla desde el interruptor de la pantalla principal. Las asignaciones y los estados se sincronizan con la empresa.</p>
+    </div>}
+   </section>
+  </div>
+ </>;
+}
