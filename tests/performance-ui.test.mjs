@@ -150,3 +150,11 @@ test('todos los hooks de navegación se declaran antes de las salidas anticipada
  assert.ok(hook>=0&&authReturn>=0&&publicReturn>=0);
  assert.ok(hook<authReturn&&hook<publicReturn);
 });
+
+test('el encabezado de inteligencia global conserva contraste alto sobre el fondo oscuro',async()=>{
+ const jsx=await read('../src/components/DashboardInsights.jsx');
+ const css=await read('../src/components/DashboardInsights.css');
+ assert.match(jsx,/dashboard-intelligence--global/);
+ assert.match(css,/\.dashboard-intelligence--global \.di-heading h2\{color:#f3f7ff\}/);
+ assert.match(css,/\.dashboard-intelligence--global \.di-heading p\{color:#c2cfdd\}/);
+});

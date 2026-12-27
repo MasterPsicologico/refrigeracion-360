@@ -51,7 +51,7 @@ export default function DashboardInsights({global=false}){
  const peakText=p.peakHour? `Mayor demanda prevista alrededor de las ${p.peakHour}.`:'Aún no hay historial suficiente para estimar la demanda.';
  const accuracyLabel=global?fmt(data?.summary?.organizations):Number(p.evaluatedForecasts)>0?`${Number(p.accuracy).toFixed(1)}%`:'En aprendizaje';
  const yearEmpty=!data?.data?.hasYearHistory;
- return <section className="dashboard-intelligence">
+ return <section className={`dashboard-intelligence${global?' dashboard-intelligence--global':''}`}>
   <div className="di-heading"><div><span className="di-eyebrow"><BrainCircuit size={14}/> {global?'INTELIGENCIA GLOBAL · SÚPER ADMINISTRADOR':'INTELIGENCIA DE NEGOCIO'}</span><h2>{global?'Así se mueve Refrigeración 360°':'Así se mueve tu empresa'}</h2><p>{global?'Actividad consolidada de todas las empresas registradas, servicios y alquileres de la plataforma.':'Actividad real, tendencias y demanda estimada a partir de tus servicios y alquileres.'}</p></div><button type="button" className="di-refresh" onClick={refresh} disabled={busy}><RefreshCw size={15} className={busy?'di-spin':''}/> Actualizar</button></div>
   {error&&<div className="di-error">{error}</div>}
   {global&&data?.summary&&<div className="di-global-kpis">

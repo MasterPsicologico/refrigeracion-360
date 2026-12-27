@@ -70,3 +70,7 @@
  .di-card-foot{font-size:9px}
  .di-card-foot b{font-size:11px}
 }
+
+/* El panel global se monta sobre fondo azul oscuro: asegurar contraste del encabezado. */
+.dashboard-intelligence--global .di-heading h2{color:#f3f7ff}
+.dashboard-intelligence--global .di-heading p{color:#c2cfdd}
