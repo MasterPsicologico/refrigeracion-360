@@ -108,7 +108,7 @@ test('el calendario de administración abre hoy, permite conservar otra fecha y 
 
 test('Órdenes de servicio siempre abre en la fecha de hoy y centra el día seleccionado',async()=>{
  const source=await read('../src/App.jsx');
- assert.match(source,/if\(tab==='orders'\)setSelectedOrderDate\(todayInBogota\(\)\)/);
+ assert.match(source,/if\(tab==='orders'\)\{setSelectedOrderDate\(todayInBogota\(\)\);setOwnerServiceFilter\(''\)\}/);
  assert.match(source,/orderDaysTrackRef\.current/);
  assert.match(source,/selectedOrderDayRef\.current/);
  assert.match(source,/\[0,100,250,500,850(?:,\d+)+\]\.forEach/);
