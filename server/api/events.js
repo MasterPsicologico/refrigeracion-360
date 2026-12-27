@@ -1,7 +1,5 @@
 import postgres from 'postgres';
 import {requireUser,requirePermission} from './_lib/auth.js';
-import {ensureSchema} from './_lib/schema.js';
-import {ensureRentalSchema} from './_lib/rental-schema.js';
 
 export const config={maxDuration:60};
 
@@ -17,7 +15,6 @@ export default async function events(req,res){
  };
  res.on('close',cleanup);
  try{
-  await ensureSchema();await ensureRentalSchema();
   const user=await requireUser(req);await requirePermission(user,'orders.view');
   res.statusCode=200;
   res.setHeader('Content-Type','text/event-stream; charset=utf-8');

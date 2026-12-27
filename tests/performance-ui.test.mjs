@@ -187,3 +187,29 @@ test('rediseño visual de unidad de negocio queda limitado a la tarjeta del admi
  assert.match(jsx,/onClick=\{\(\)=>setShowBusinessCreate\(true\)\}/);
  assert.match(jsx,/onClick=\{onMenuClick\}/);
 });
+
+
+test('el canal SSE de solo lectura nunca ejecuta migraciones DDL',async()=>{
+ const source=await read('../server/api/events.js');
+ assert.doesNotMatch(source,/ensureSchema|ensureRentalSchema/);
+ assert.match(source,/requireUser\(req\)/);
+ assert.match(source,/listener\.listen\('r360_events'/);
+});
+
+test('la consulta de alquileres no ejecuta migraciones ni vencimientos en GET',async()=>{
+ const source=await read('../server/api/rentals/index.js');
+ assert.match(source,/if\(req\.method!=='GET'\)\{await ensureSchema\(\);await ensureRentalSchema\(\);\}/);
+ assert.doesNotMatch(source,/expireStaleRentalAssignments/);
+ const wrapper=source.slice(source.indexOf('export default async function'));
+ const getBranch=wrapper.slice(wrapper.indexOf("if(req.method==='GET'"),wrapper.indexOf("if(['POST','PATCH'].includes(req.method))"));
+ assert.doesNotMatch(getBranch,/ensureSchema|ensureRentalSchema/);
+ assert.match(getBranch,/dispatchPendingRentalAssignments/);
+});
+test('la lista de solicitudes de lavadora se mantiene dentro de la respuesta de refresco del panel',async()=>{
+ const source=await read('../server/api/rentals/index.js');
+ assert.match(source,/const publicRequests=canManage\?/);
+ assert.match(source,/publicRequests,.*business:/s);
+ const ui=await read('../src/components/RentalOperations.jsx');
+ assert.match(ui,/<RentalPublicRequests requests=\{data\.publicRequests\|\|\[\]\}/);
+ assert.match(ui,/realtimeRefreshTimer\.current=window\.setTimeout/);
+});
