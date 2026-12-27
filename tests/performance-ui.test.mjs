@@ -154,13 +154,13 @@ test('todos los hooks de navegación se declaran antes de las salidas anticipada
 
 
 
-test('los tres textos del encabezado de Inteligencia Global tienen contraste claro sobre fondo oscuro',async()=>{
+test('los tres textos del encabezado de Inteligencia Global contrastan sobre fondo claro',async()=>{
  const jsx=await read('../src/components/DashboardInsights.jsx');
  const css=await read('../src/components/DashboardInsights.css');
  assert.match(jsx,/global\?'INTELIGENCIA GLOBAL · SÚPER ADMINISTRADOR'/);
  assert.match(jsx,/global\?'Así se mueve Refrigeración 360°'/);
  assert.match(jsx,/global\?'Actividad consolidada de todas las empresas registradas, servicios y alquileres de la plataforma\.'/);
- assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading \.di-eyebrow\{color:#8de8e3!important\}/);
- assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading h2\{color:#f7fbff!important\}/);
- assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading p\{color:#d4e0ee!important\}/);
+ assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading \.di-eyebrow\{color:#087f79!important\}/);
+ assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading h2\{color:#102338!important\}/);
+ assert.match(css,/dashboard-intelligence\.dashboard-intelligence--global \.di-heading p\{color:#526477!important\}/);
 });
