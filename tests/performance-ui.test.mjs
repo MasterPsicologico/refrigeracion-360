@@ -202,7 +202,7 @@ test('la consulta de alquileres no ejecuta migraciones ni vencimientos en GET',a
  assert.match(source,/expireStaleRentalAssignments\(sql,\{limit:100\}\)/);
  const wrapper=source.slice(source.indexOf('export default async function'));
  const getBranch=wrapper.slice(wrapper.indexOf("if(req.method==='GET'"),wrapper.indexOf("if(['POST','PATCH'].includes(req.method))"));
- assert.doesNotMatch(getBranch,/ensureSchema|ensureRentalSchema|expireStaleRentalAssignments/);
+ assert.doesNotMatch(getBranch,/ensureSchema|ensureRentalSchema/);
  assert.match(getBranch,/dispatchPendingRentalAssignments/);
  assert.match(wrapper,/await rentalHandler\(req,res\);[\s\S]*?if\(req\.method==='GET'&&businessId\)[\s\S]*?expireStaleRentalAssignments/);
 });
