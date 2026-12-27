@@ -27,10 +27,12 @@ test('las acciones del trabajador actualizan el estado local antes de esperar a 
  assert.match(action,/refresh\(businessId,\{silent:true\}\)/);
 });
 
-test('el módulo de alquileres de administración se desmonta al salir de Pedidos',async()=>{
+test('el módulo de alquileres permanece montado después de visitar Pedidos',async()=>{
  const app=await read('../src/App.jsx');
- assert.match(app,/tab==='orders'&&\(\['owner','admin'\]\.includes\(user\.role\)\)&&<ModuleBoundary><RentalOperations user=\{user\} openNewOrderRequest=/);
- assert.doesNotMatch(app,/rentalModuleMounted|setRentalModuleMounted|display:tab==='orders'\?'contents':'none'/);
+ assert.match(app,/keepTab\('orders',\['owner','admin'\]\.includes\(user\.role\)&&<ModuleBoundary><RentalOperations user=\{user\} openNewOrderRequest=/);
+ assert.match(app,/const keepTab=\(id,content\)=>\(visitedTabs\.has\(id\)\|\|tab===id\)\?/);
+ assert.match(app,/persistent-tab-panel\" hidden=\{tab!==id\}/);
+ assert.match(app,/setVisitedTabs\(current=>current\.has\(tab\)\?current:new Set\(\[\.\.\.current,tab\]\)\)/);
 });
 
 test('el botón Iniciar recogida abre el expediente en vez de enviar una salida sin ETA',async()=>{
@@ -106,9 +108,10 @@ test('el calendario de administración abre hoy, permite conservar otra fecha y 
 });
 
 
-test('Órdenes de servicio siempre abre en la fecha de hoy y centra el día seleccionado',async()=>{
+test('Órdenes de servicio conserva filtros y fecha al cambiar de sección',async()=>{
  const source=await read('../src/App.jsx');
- assert.match(source,/if\(tab==='orders'\)\{setSelectedOrderDate\(todayInBogota\(\)\);setOwnerServiceFilter\(''\)\}/);
+ assert.match(source,/useState\(\)=>todayInBogota\(\)/);
+ assert.doesNotMatch(source,/setSelectedOrderDate\(todayInBogota\(\)\);setOwnerServiceFilter\(''\)/);
  assert.match(source,/orderDaysTrackRef\.current/);
  assert.match(source,/selectedOrderDayRef\.current/);
  assert.match(source,/\[0,100,250,500,850(?:,\d+)+\]\.forEach/);
