@@ -6,7 +6,7 @@ const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 test('cartera de alquileres conserva alcance por empresa y delega confirmación de pagos',async()=>{
  const parent=await read('../src/components/RentalOperations.jsx');
  const panel=await read('../src/components/rentals/RentalDebtsPanel.jsx');
- assert.ok(parent.includes("import RentalDebtsPanel from './rentals/RentalDebtsPanel.jsx'"));
+ assert.ok(parent.includes("React.lazy(()=>import('./rentals/RentalDebtsPanel.jsx'))"));
  assert.match(parent,/<RentalDebtsPanel canManage=\{data\.canManage\}/);
  assert.match(parent,/pendingOrders=\{pendingRentalOrders\}/);
  assert.match(parent,/onReviewPayment=\{order=>\{setPaymentMethod\('cash'\);setSelected\(order\)\}\}/);

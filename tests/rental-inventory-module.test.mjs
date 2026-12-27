@@ -6,7 +6,7 @@ const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 test('el panel de inventario conserva el límite de permisos y delega mutaciones',async()=>{
  const parent=await read('../src/components/RentalOperations.jsx');
  const panel=await read('../src/components/rentals/RentalInventoryPanel.jsx');
- assert.ok(parent.includes("import RentalInventoryPanel from './rentals/RentalInventoryPanel.jsx'"));
+ assert.ok(parent.includes("React.lazy(()=>import('./rentals/RentalInventoryPanel.jsx'))"));
  assert.ok(parent.includes('<RentalInventoryPanel canManage={data.canManage}'));
  assert.match(panel,/if\(!canManage\)return null/);
  for(const prop of ['machines','filteredMachines','inventoryTotals','busy','onUpdateMachine','onEditMachine','onArchiveMachine'])assert.ok(panel.includes(prop));

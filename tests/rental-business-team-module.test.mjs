@@ -5,7 +5,7 @@ const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 test('equipo de alquiler conserva permisos por empresa y delega cambios al servidor',async()=>{
  const parent=await read('../src/components/RentalOperations.jsx');
  const panel=await read('../src/components/rentals/RentalBusinessTeamPanel.jsx');
- assert.match(parent,/RentalBusinessTeamPanel canManage=\{data\.canManage\}/);
+ assert.match(parent,/<RentalBusinessTeamPanel canManage=\{data\.canManage\}/);
  assert.match(parent,/onRoleChange=\{updateMemberRole\}/);
  assert.match(parent,/onAvailabilityChange=\{setWorkerAvailability\}/);
  assert.match(parent,/onRemove=\{removeMember\}/);
