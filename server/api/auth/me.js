@@ -4,11 +4,11 @@ import { handler, requireUser, only } from '../_lib/auth.js';
 import { isPlatformSuperAdmin } from '../_lib/platform-access.js';
 
 export default handler(async(req,res)=>{
-  await ensureSchema();
   const user=await requireUser(req);
-  const sql=db();
   if(req.method==='GET') return res.json({user:{...user,is_platform_super_admin:await isPlatformSuperAdmin(user)}});
   if(!only(req,res,'PATCH')) return;
+  await ensureSchema();
+  const sql=db();
   const body=req.body||{};
   const hasName=Object.prototype.hasOwnProperty.call(body,'full_name');
   const hasBirth=Object.prototype.hasOwnProperty.call(body,'date_of_birth');
