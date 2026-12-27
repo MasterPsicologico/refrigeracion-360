@@ -8,6 +8,7 @@ import RentalBusinessLocation from './RentalBusinessLocation.jsx';
 import RentalPublicRequests from './RentalPublicRequests.jsx';
 
 import {rentalApi as api} from '../lib/rental-api.js';
+import {apiUrl} from '../lib/api-url.js';
 const RentalInventoryPanel=React.lazy(()=>import('./rentals/RentalInventoryPanel.jsx'));
 const RentalDebtsPanel=React.lazy(()=>import('./rentals/RentalDebtsPanel.jsx'));
 const RentalBusinessTeamPanel=React.lazy(()=>import('./rentals/RentalBusinessTeamPanel.jsx'));
