@@ -3,7 +3,7 @@ import {Users} from 'lucide-react';
 /**
  * Miembros y permisos de la empresa seleccionada.
  * Los cambios se delegan al controlador, que aplica autorización y alcance
- * por business_id en el servidor.
+ * en el servidor.
  */
 export default function RentalBusinessTeamPanel({
  canManage=false,members=[],business=null,busy=false,

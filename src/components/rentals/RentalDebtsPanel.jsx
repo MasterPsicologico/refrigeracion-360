@@ -3,7 +3,7 @@ import {money} from '../../lib/rental-domain.js';
 
 /**
  * Cartera de la empresa activa.
- * Solo presenta órdenes que el controlador ya filtró por business_id y permisos.
+ * Solo presenta órdenes que el controlador ya filtró por empresa y permisos.
  * La confirmación del pago se delega al expediente principal.
  */
 export default function RentalDebtsPanel({
