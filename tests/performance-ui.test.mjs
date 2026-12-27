@@ -209,7 +209,7 @@ test('la consulta de alquileres no ejecuta migraciones ni vencimientos en GET',a
 test('la lista de solicitudes de lavadora se mantiene dentro de la respuesta de refresco del panel',async()=>{
  const source=await read('../server/api/rentals/index.js');
  assert.match(source,/const publicRequests=canManage\?/);
- assert.match(source,/publicRequests,.*business:/s);
+ assert.match(source,/workers,publicRequests\}\);/);
  const ui=await read('../src/components/RentalOperations.jsx');
  assert.match(ui,/<RentalPublicRequests requests=\{data\.publicRequests\|\|\[\]\}/);
  assert.match(ui,/realtimeRefreshTimer\.current=window\.setTimeout/);
