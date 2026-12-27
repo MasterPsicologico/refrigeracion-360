@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 test('RentalOperations de administración solo se monta dentro de Pedidos', async () => {
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
-  assert.match(app, /tab==='orders'&&\(\['owner','admin'\]\.includes\(user\.role\)\)&&<ModuleBoundary><RentalOperations user=\{user\} openNewOrderRequest=/);
+  assert.match(app, /keepTab\('orders',\['owner','admin'\]\.includes\(user\.role\)&&<ModuleBoundary><RentalOperations user=\{user\} isVisible=\{tab==='orders'\} openNewOrderRequest=/);
   assert.doesNotMatch(app, /rentalModuleMounted|display:tab==='orders'\?'contents':'none'/);
 });
 
