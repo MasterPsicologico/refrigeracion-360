@@ -110,7 +110,7 @@ test('el calendario de administración abre hoy, permite conservar otra fecha y 
 
 test('Órdenes de servicio conserva filtros y fecha al cambiar de sección',async()=>{
  const source=await read('../src/App.jsx');
- assert.match(source,/useState\(\)=>todayInBogota\(\)/);
+ assert.match(source,/useState\(\(\)=>todayInBogota\(\)\)/);
  assert.doesNotMatch(source,/setSelectedOrderDate\(todayInBogota\(\)\);setOwnerServiceFilter\(''\)/);
  assert.match(source,/orderDaysTrackRef\.current/);
  assert.match(source,/selectedOrderDayRef\.current/);
