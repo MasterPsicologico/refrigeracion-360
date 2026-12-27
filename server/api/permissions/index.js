@@ -29,10 +29,9 @@ export default handler(async (req,res) => {
     return res.json({permissions:PERMISSIONS,roles:ROLES.map(role=>({key:role,label:ROLE_LABELS[role]})),rolePermissions,userOverrides,users});
   }
 
+  if (!only(req,res,'PATCH')) return;
   // La consulta de permisos es de solo lectura; migrar únicamente al guardar cambios.
   await ensureSchema();
-
-  if (!only(req,res,'PATCH')) return;
   if (me.role !== 'owner') return res.status(403).json({error:'Solo el propietario puede guardar cambios de permisos.'});
   const body = req.body || {};
   const validKeys = new Set(PERMISSIONS.map(p=>p.key));
