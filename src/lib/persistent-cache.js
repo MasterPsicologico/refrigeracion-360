@@ -1,0 +1,7 @@
+const PREFIX='r360:ui-cache:v1:';
+const DEFAULT_MAX_AGE=7*24*60*60*1000;
+export function cacheKeyForUser(user,resource){if(!user?.id||!resource)return '';return PREFIX+encodeURIComponent(String(user.id))+':'+encodeURIComponent(String(user.role||'unknown'))+':'+encodeURIComponent(String(resource))}
+export function readPersistentCache(key,{maxAgeMs=DEFAULT_MAX_AGE}={}){if(!key||typeof localStorage==='undefined')return null;try{const raw=localStorage.getItem(key);if(!raw)return null;const entry=JSON.parse(raw);if(!entry||!Number.isFinite(entry.savedAt)||!Object.prototype.hasOwnProperty.call(entry,'value')){localStorage.removeItem(key);return null}if(Date.now()-entry.savedAt>maxAgeMs){localStorage.removeItem(key);return null}return entry.value}catch{return null}}
+export function writePersistentCache(key,value){if(!key||typeof localStorage==='undefined')return false;try{localStorage.setItem(key,JSON.stringify({savedAt:Date.now(),value}));return true}catch{return false}}
+export function removePersistentCache(key){if(!key||typeof localStorage==='undefined')return;try{localStorage.removeItem(key)}catch{}}
+export function clearPersistentCacheForUser(user){if(!user?.id||typeof localStorage==='undefined')return;const prefix=PREFIX+encodeURIComponent(String(user.id))+':';try{const keys=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key?.startsWith(prefix))keys.push(key)}keys.forEach(key=>localStorage.removeItem(key))}catch{}}
