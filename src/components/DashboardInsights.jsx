@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import {apiUrl} from '../lib/api-url.js';
+import {cacheKeyForUser,readPersistentCache,writePersistentCache} from '../lib/persistent-cache.js';
 import {Activity,CalendarDays,Clock3,RefreshCw,TrendingUp,BrainCircuit,Target,BarChart3} from 'lucide-react';
 import './DashboardInsights.css';
 
@@ -43,9 +44,11 @@ function Card({icon:Icon,title,subtitle,items,type='bars',forecast=false,empty=f
  </section>
 }
 
-export default function DashboardInsights({global=false}){
- const [data,setData]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState('');
- const refresh=useCallback(async()=>{setBusy(true);try{const d=await fetchData(global);setData(d);setError('')}catch(e){setError(e.message)}finally{setBusy(false)}},[global]);
+export default function DashboardInsights({global=false,user}){
+ const cacheKey=cacheKeyForUser(user,global?'dashboard-insights-global':'dashboard-insights');
+ const [cacheSeed]=useState(()=>readPersistentCache(cacheKey));
+ const [data,setData]=useState(()=>cacheSeed?.data||null),[busy,setBusy]=useState(()=>!cacheSeed?.data),[error,setError]=useState('');
+ const refresh=useCallback(async()=>{const cached=readPersistentCache(cacheKey);if(cached?.data)setData(cached.data);setBusy(!cached?.data);try{const d=await fetchData(global);setData(d);writePersistentCache(cacheKey,{data:d,savedAt:Date.now()});setError('')}catch(e){setError(e.message)}finally{setBusy(false)}},[global,cacheKey]);
  useEffect(()=>{refresh();const id=setInterval(refresh,60000);return()=>clearInterval(id)},[refresh]);
  const p=data?.prediction||{},periods=data?.periods||{};
  const peakText=p.peakHour? `Mayor demanda prevista alrededor de las ${p.peakHour}.`:'Aún no hay historial suficiente para estimar la demanda.';

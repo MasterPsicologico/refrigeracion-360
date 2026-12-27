@@ -2,15 +2,16 @@ import { apiUrl } from '../lib/api-url.js';
 import React,{useEffect,useState} from 'react';
 import {Wallet,QrCode,Upload,RefreshCw,CheckCircle2,Clock,ShieldCheck,ClipboardList,Receipt,Users,AlertCircle,Save,CalendarDays} from 'lucide-react';
 import './PaymentsCenter.css';
+import {cacheKeyForUser,readPersistentCache,writePersistentCache} from '../lib/persistent-cache.js';
 const api=async(path,options={})=>{const r=await fetch(apiUrl('/api'+path),{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible completar la operación');return d};
 const money=v=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(v)||0);
 const date=v=>v?new Date(v).toLocaleDateString('es-CO'):'—';
 const imageData=file=>new Promise((resolve,reject)=>{if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>1024*1024)return reject(new Error('El QR debe ser PNG, JPG o WEBP y pesar máximo 1 MB.'));const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('No se pudo leer el QR.'));reader.readAsDataURL(file)});
 export default function PaymentsCenter({user}){
- const admin=['owner','admin'].includes(user.role),[data,setData]=useState(null),[selected,setSelected]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const admin=['owner','admin'].includes(user.role),[selected,setSelected]=useState(''),[cacheSeed]=useState(()=>readPersistentCache(cacheKeyForUser(user,'payments:'))),[data,setData]=useState(()=>cacheSeed||null),[loading,setLoading]=useState(()=>!cacheSeed),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [profileForm,setProfileForm]=useState({holder_name:'',nequi_phone:'',qr_data_url:''}),[paymentForm,setPaymentForm]=useState({order_id:'',labor_amount:'',parts_amount:'0',reference:''});
  const [settlement,setSettlement]=useState({period_start:'',period_end:'',payment_reference:''});
- async function load(id=''){setLoading(true);setError('');try{const d=await api('/payments'+(admin&&id?'?technician_id='+encodeURIComponent(id):''));setData(d);if(d.profile)setProfileForm({holder_name:d.profile.holder_name||'',nequi_phone:d.profile.nequi_phone||'',qr_data_url:d.profile.qr_data_url||''});else if(!admin)setProfileForm({holder_name:'',nequi_phone:'',qr_data_url:''})}catch(e){setError(e.message)}finally{setLoading(false)}}
+ async function load(id=''){const key=cacheKeyForUser(user,'payments:'+String(id||'')),cached=readPersistentCache(key);if(cached){setData(cached);setLoading(false);if(cached.profile)setProfileForm({holder_name:cached.profile.holder_name||'',nequi_phone:cached.profile.nequi_phone||'',qr_data_url:cached.profile.qr_data_url||''})}else setLoading(true);setError('');try{const fresh=await api('/payments'+(admin&&id?'?technician_id='+encodeURIComponent(id):''));setData(fresh);writePersistentCache(key,fresh);if(fresh.profile)setProfileForm({holder_name:fresh.profile.holder_name||'',nequi_phone:fresh.profile.nequi_phone||'',qr_data_url:fresh.profile.qr_data_url||''});else if(!admin)setProfileForm({holder_name:'',nequi_phone:'',qr_data_url:''})}catch(e){setError(e.message)}finally{setLoading(false)}}
  useEffect(()=>{load('')},[]);
  useEffect(()=>{if(admin&&selected)load(selected)},[selected]);
  const technicians=data?.technicians||[],orders=data?.orders||[],payments=data?.payments||[],recent=data?.recent||[],summary=data?.summary||data?.totals||{},current=data?.technician||technicians.find(t=>t.id===selected);

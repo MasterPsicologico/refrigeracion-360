@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {apiUrl} from '../lib/api-url.js';
+import {cacheKeyForUser,readPersistentCache,writePersistentCache} from '../lib/persistent-cache.js';
 import {Activity,ArrowDownRight,ArrowUpRight,BarChart3,CalendarDays,CheckCircle2,Clock3,Coins,Download,RefreshCw,Target,TrendingUp,Users,Wallet,BriefcaseBusiness,AlertTriangle} from 'lucide-react';
 import './OwnerBusinessDashboard.css';
 const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
@@ -8,9 +9,11 @@ const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString('es-CO',{day:'2-di
 const api=async path=>{const r=await fetch(apiUrl('/api'+path),{credentials:'include'});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No fue posible cargar los indicadores.');return d};
 function LineChart({data}){const max=Math.max(1,...data.map(x=>Number(x.value)||0)),points=data.map((x,i)=>({x:32+i*(536/Math.max(1,data.length-1)),y:160-(Number(x.value)||0)/max*125}));return <div className="obd-chart"><svg viewBox="0 0 600 190" role="img" aria-label="Tendencia mensual del valor cotizado en servicios cerrados"><defs><linearGradient id="obd-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#19b7c5" stopOpacity=".3"/><stop offset="100%" stopColor="#19b7c5" stopOpacity="0"/></linearGradient></defs>{[35,75,115,155].map(y=><line key={y} x1="28" x2="572" y1={y} y2={y} stroke="#dce8ee" strokeDasharray="4 5"/>)}<polygon points={`28,160 ${points.map(p=>p.x+','+p.y).join(' ')} 568,160`} fill="url(#obd-area)"/><polyline points={points.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke="#079aa8" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>{points.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="4" fill="#fff" stroke="#079aa8" strokeWidth="2.5"/>)}{data.map((x,i)=><text key={x.month} x={points[i]?.x||30} y="182" textAnchor="middle" fill="#718793" fontSize="10">{x.label}</text>)}</svg></div>}
 function Bars({items}){const max=Math.max(1,...items.map(x=>x.count));return <div className="obd-bars">{items.length?items.map((x,i)=><div className="obd-bar-row" key={x.name}><span title={x.name}>{x.name}</span><div><i style={{width:Math.max(3,x.count/max*100)+'%'}}/></div><b>{x.count}</b></div>):<p className="obd-empty">Aún no hay datos suficientes.</p>}</div>}
-export default function OwnerBusinessDashboard({orders=[],members=[],onRefresh,busy=false}){
- const [data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[period,setPeriod]=useState('30'),[lastUpdated,setLastUpdated]=useState(null);
- const refresh=async()=>{setLoading(true);setError('');try{const d=await api('/dashboard');setData(d);setLastUpdated(new Date())}catch(e){setError(e.message)}finally{setLoading(false)}};
+export default function OwnerBusinessDashboard({user,orders=[],members=[],onRefresh,busy=false}){
+ const cacheKey=cacheKeyForUser(user,'owner-dashboard');
+ const [cacheSeed]=useState(()=>readPersistentCache(cacheKey));
+ const [data,setData]=useState(()=>cacheSeed?.data||null),[loading,setLoading]=useState(()=>!cacheSeed?.data),[error,setError]=useState(''),[period,setPeriod]=useState('30'),[lastUpdated,setLastUpdated]=useState(()=>cacheSeed?.savedAt?new Date(cacheSeed.savedAt):null);
+ const refresh=async()=>{const cached=readPersistentCache(cacheKey);if(cached?.data)setData(cached.data);setLoading(!cached?.data);setError('');try{const d=await api('/dashboard');setData(d);writePersistentCache(cacheKey,{data:d,savedAt:Date.now()});setLastUpdated(new Date())}catch(e){setError(e.message)}finally{setLoading(false)}};
  useEffect(()=>{refresh();const t=setInterval(refresh,30000);return()=>clearInterval(t)},[]);
  const rentalOrders=useMemo(()=>((data?.rental_orders)||[]).map(r=>({...r,status:r.status==='cancelled'?'Cancelado':(['collected','inspected','available'].includes(r.status)?'Terminado':'En proceso'),service_type:'Alquiler de lavadora',equipment:'Lavadora'})),[data?.rental_orders]);
  const allOrders=useMemo(()=>[...orders,...rentalOrders],[orders,rentalOrders]);

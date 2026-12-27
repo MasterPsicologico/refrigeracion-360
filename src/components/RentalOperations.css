@@ -1832,3 +1832,5 @@
  .rental-admin:not(.rental-worker-view)>.rental-admin-hero .rental-admin-business-copy{grid-row:3}
  .rental-admin:not(.rental-worker-view)>.rental-admin-hero .rental-admin-date{grid-row:4}
 }
+/* Evita interacciones antes de confirmar permisos; la vista de administrador se muestra desde el primer render. */
+.rental-permission-pending{pointer-events:none;user-select:none}
