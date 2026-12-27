@@ -5,7 +5,7 @@ import {handler,requireUser,only} from '../_lib/auth.js';
 import {rentalBusinessAccess} from '../_lib/rental-access.js';
 import {validateRentalOrder,cleanText,nextRentalStatus,canChangeRentalPricing} from '../_lib/rental-domain.js';
 import {dispatchRentalNotificationOutbox} from '../_lib/rental-notification-service.js';
-import {dispatchPendingRentalAssignments} from '../_lib/rental-assignment-service.js';
+import {dispatchPendingRentalAssignments,expireStaleRentalAssignments} from '../_lib/rental-assignment-service.js';
 import {syncRentalPickupReminders,processRentalPickupReminder} from '../_lib/rental-jobs.js';
 const rentalHandler=handler(async(req,res)=>{
  if(!['GET','POST','PATCH'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'})}
@@ -663,6 +663,8 @@ export default async function(req,res){
    const businessId=String(req.query?.business_id||req.body?.business_id||'').trim();
    if(req.method==='GET'&&businessId){
     const sql=db();
+    const expiryResult=await expireStaleRentalAssignments(sql,{limit:100});
+    if(expiryResult.expired)await dispatchRentalNotificationOutbox(sql,{limit:100});
     const [queued]=await sql`select exists(select 1 from rental_orders where rental_business_id=${businessId}
      and delivery_worker_id is null and worker_assignment_status='pending' and archived_at is null
      and status in ('received','confirmed','washer_assigned','preparing')) as has_pending`;

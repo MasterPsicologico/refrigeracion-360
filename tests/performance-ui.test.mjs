@@ -199,11 +199,12 @@ test('el canal SSE de solo lectura nunca ejecuta migraciones DDL',async()=>{
 test('la consulta de alquileres no ejecuta migraciones ni vencimientos en GET',async()=>{
  const source=await read('../server/api/rentals/index.js');
  assert.match(source,/if\(req\.method!=='GET'\)\{await ensureSchema\(\);await ensureRentalSchema\(\);\}/);
- assert.doesNotMatch(source,/expireStaleRentalAssignments/);
+ assert.match(source,/expireStaleRentalAssignments\(sql,\{limit:100\}\)/);
  const wrapper=source.slice(source.indexOf('export default async function'));
  const getBranch=wrapper.slice(wrapper.indexOf("if(req.method==='GET'"),wrapper.indexOf("if(['POST','PATCH'].includes(req.method))"));
- assert.doesNotMatch(getBranch,/ensureSchema|ensureRentalSchema/);
+ assert.doesNotMatch(getBranch,/ensureSchema|ensureRentalSchema|expireStaleRentalAssignments/);
  assert.match(getBranch,/dispatchPendingRentalAssignments/);
+ assert.match(wrapper,/await rentalHandler\(req,res\);[\s\S]*?if\(req\.method==='GET'&&businessId\)[\s\S]*?expireStaleRentalAssignments/);
 });
 test('la lista de solicitudes de lavadora se mantiene dentro de la respuesta de refresco del panel',async()=>{
  const source=await read('../server/api/rentals/index.js');
