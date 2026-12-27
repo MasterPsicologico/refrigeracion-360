@@ -141,3 +141,12 @@ test('el recordatorio de recogida desaparece instantáneamente antes de sincroni
  assert.match(source,/!dismissedPickupReminders\.current\.has\(o\.id\+':15m'\)/);
  assert.doesNotMatch(reminder,/await refresh\(businessId\)/);
 });
+
+test('todos los hooks de navegación se declaran antes de las salidas anticipadas de autenticación',async()=>{
+ const app=await read('../src/App.jsx');
+ const hook=app.indexOf('const tabScrollPositions=useRef(new Map())');
+ const authReturn=app.indexOf('if(!authChecked)return');
+ const publicReturn=app.indexOf('if(!user)return');
+ assert.ok(hook>=0&&authReturn>=0&&publicReturn>=0);
+ assert.ok(hook<authReturn&&hook<publicReturn);
+});
