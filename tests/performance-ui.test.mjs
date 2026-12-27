@@ -29,7 +29,7 @@ test('las acciones del trabajador actualizan el estado local antes de esperar a 
 
 test('el módulo de alquileres conserva el estado y pausa su sincronización cuando está oculto',async()=>{
  const app=await read('../src/App.jsx');
- assert.match(app,/keepTab\('orders',\['owner','admin'\]\.includes\(user\.role\)&&<ModuleBoundary><RentalOperations user=\{user\} openNewOrderRequest=/);
+ assert.match(app,/keepTab\('orders',\['owner','admin'\]\.includes\(user\.role\)&&<ModuleBoundary><RentalOperations user=\{user\} isVisible=\{tab==='orders'\} openNewOrderRequest=/);
  assert.match(app,/const keepTab=\(id,content\)=>\(visitedTabs\.has\(id\)\|\|tab===id\)\?/);
  assert.match(app,/persistent-tab-panel\" hidden=\{tab!==id\}/);
  assert.match(app,/setVisitedTabs\(current=>current\.has\(tab\)\?current:new Set\(\[\.\.\.current,tab\]\)\)/);
