@@ -12,3 +12,12 @@ test('espacio del trabajador mantiene vistas y delega acciones sin consultar la 
  assert.match(panel,/if\(data\.canManage\|\|workerPanel==='home'\)return null/);
  assert.doesNotMatch(panel,/fetch\(|rentalApi|business_id/);
 });
+
+
+test('la agenda del trabajador reserva espacio lateral para centrar también el primer y último día del mes',async()=>{
+ const css=await read('../src/components/RentalOperations.css');
+ const parent=await read('../src/components/RentalOperations.jsx');
+ assert.match(css,/\.rental-worker-calendar-strip\{[^}]*padding:2px max\(2px,calc\(50% - 29\.5px\)\) 8px;scroll-padding-inline:50%/);
+ assert.match(parent,/const centerWorkerSelectedDay=\(\)=>/);
+ assert.match(parent,/setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
+});

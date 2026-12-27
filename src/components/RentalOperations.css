@@ -954,7 +954,7 @@
 .rental-worker-calendar-title>b{color:#244951;font-size:13px}
 .rental-worker-calendar-title>span{margin-left:auto;color:#71858b;font-size:11px;text-transform:capitalize}
 .rental-worker-calendar-title>button{padding:6px 10px;border:1px solid #cce5e2;border-radius:9px;background:#e8f6f3;color:#087e75;font-size:11px;font-weight:800}
-.rental-worker-calendar-strip{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;padding:2px 2px 8px;scrollbar-width:thin}
+.rental-worker-calendar-strip{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;padding:2px max(2px,calc(50% - 29.5px)) 8px;scroll-padding-inline:50%;scrollbar-width:thin}
 .rental-worker-calendar-strip .rental-calendar-day{flex:0 0 59px;min-width:59px;scroll-snap-align:center;padding:8px 4px;border-radius:11px}
 .rental-worker-calendar-strip .rental-calendar-day b{font-size:17px}
 .rental-worker-calendar-strip .rental-calendar-day i{font-size:8px;white-space:nowrap}
