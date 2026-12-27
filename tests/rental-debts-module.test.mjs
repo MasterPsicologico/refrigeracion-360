@@ -11,7 +11,7 @@ test('cartera de alquileres conserva alcance por empresa y delega confirmación 
  assert.match(parent,/pendingOrders=\{pendingRentalOrders\}/);
  assert.match(parent,/onReviewPayment=\{order=>\{setPaymentMethod\('cash'\);setSelected\(order\)\}\}/);
  assert.match(panel,/if\(!canManage\)return null/);
- assert.match(panel,/payment_status/); // La selección de órdenes pendientes la realiza el padre.
+ assert.match(parent,/payment_status==='pending'/); // La selección de órdenes pendientes la realiza el padre.
  assert.match(panel,/onReviewPayment\(order\)/);
  assert.match(panel,/businessName/);
  assert.doesNotMatch(panel,/fetch\(|rentalApi|business_id/);
