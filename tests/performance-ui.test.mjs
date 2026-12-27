@@ -176,3 +176,14 @@ test('GET de equipo y permisos no ejecuta migraciones de esquema',async()=>{
  assert.match(users,/\/\/ Las lecturas no deben ejecutar migraciones DDL/);
  assert.match(permissions,/\/\/ La consulta de permisos es de solo lectura/);
 });
+
+
+test('rediseño visual de unidad de negocio queda limitado a la tarjeta del administrador',async()=>{
+ const css=await read('../src/components/RentalOperations.css');
+ const jsx=await read('../src/components/RentalOperations.jsx');
+ assert.match(css,/\.rental-admin:not\(\.rental-worker-view\)>\.rental-admin-hero/);
+ assert.match(css,/\.rental-admin:not\(\.rental-worker-view\)>\.rental-admin-hero \.rental-business-tools select/);
+ assert.match(jsx,/onChange=\{e=>\{setSelected\(null\);refresh\(e\.target\.value\)\}\}/);
+ assert.match(jsx,/onClick=\{\(\)=>setShowBusinessCreate\(true\)\}/);
+ assert.match(jsx,/onClick=\{onMenuClick\}/);
+});
