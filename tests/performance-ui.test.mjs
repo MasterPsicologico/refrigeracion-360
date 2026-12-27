@@ -27,12 +27,16 @@ test('las acciones del trabajador actualizan el estado local antes de esperar a 
  assert.match(action,/refresh\(businessId,\{silent:true\}\)/);
 });
 
-test('el módulo de alquileres permanece montado después de visitar Pedidos',async()=>{
+test('el módulo de alquileres conserva el estado y pausa su sincronización cuando está oculto',async()=>{
  const app=await read('../src/App.jsx');
  assert.match(app,/keepTab\('orders',\['owner','admin'\]\.includes\(user\.role\)&&<ModuleBoundary><RentalOperations user=\{user\} openNewOrderRequest=/);
  assert.match(app,/const keepTab=\(id,content\)=>\(visitedTabs\.has\(id\)\|\|tab===id\)\?/);
  assert.match(app,/persistent-tab-panel\" hidden=\{tab!==id\}/);
  assert.match(app,/setVisitedTabs\(current=>current\.has\(tab\)\?current:new Set\(\[\.\.\.current,tab\]\)\)/);
+ const rental=await read('../src/components/RentalOperations.jsx');
+ assert.match(app,/RentalOperations user=\{user\} isVisible=\{tab==='orders'\}/);
+ assert.match(rental,/if\(!businessId\|\|!isVisible\)return/);
+ assert.match(rental,/if\(isVisible&&dataLoaded&&businessId\)refreshRef\.current/);
 });
 
 test('el botón Iniciar recogida abre el expediente en vez de enviar una salida sin ETA',async()=>{
