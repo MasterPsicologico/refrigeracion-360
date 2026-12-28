@@ -10,36 +10,14 @@ export default handler(async(req,res)=>{
   res.setHeader('Allow','GET, POST');
   return res.status(405).json({error:'Método no permitido.'});
  }
- await ensureSchema();
  const me=await requireUser(req);
  if(!['owner','admin'].includes(me.role))return res.status(403).json({error:'Solo el propietario o administrador puede acceder al Cuaderno Digital.'});
  const sql=db();
  if(req.method==='GET'){
   await requirePermission(me,'orders.view');
-  // Importa de forma idempotente los clientes históricos que solo existían en órdenes.
-  await sql`
-   insert into customers(organization_id,full_name,phone_e164,address,city,source)
-   select distinct on(regexp_replace(o.phone,'[^0-9+]','','g'))
-    o.organization_id,left(o.customer_name,120),left(regexp_replace(o.phone,'[^0-9+]','','g'),30),
-    left(coalesce(o.address,''),300),left(coalesce(o.city,''),100),'legacy_order'
-   from service_orders o
-   where o.organization_id=${me.organization_id}
-    and length(regexp_replace(o.phone,'[^0-9]','','g'))>=7
-   order by regexp_replace(o.phone,'[^0-9+]','','g'),o.created_at desc
-   on conflict(organization_id,phone_e164) do update set
-    full_name=case when customers.full_name='' then excluded.full_name else customers.full_name end,
-    address=case when customers.address='' then excluded.address else customers.address end,
-    city=case when customers.city='' then excluded.city else customers.city end,
-    updated_at=now()
-  `;
-  await sql`
-   update service_orders o set customer_id=c.id
-   from customers c
-   where o.organization_id=${me.organization_id} and c.organization_id=o.organization_id
-    and o.customer_id is null
-    and regexp_replace(o.phone,'[^0-9+]','','g')=c.phone_e164
-  `;
-  const q=clean(req.query?.q,100);
+  // La apertura del cuaderno es estrictamente de lectura. La importación histórica
+  // no debe ejecutarse en cada GET porque compite con las escrituras de órdenes.
+ const q=clean(req.query?.q,100);
   const rows=await sql`
    select c.id,c.full_name,c.phone_e164,c.address,c.city,c.notes,c.created_at,
     count(o.id)::int as orders_count,max(o.created_at) as last_service_at,
@@ -55,6 +33,7 @@ export default handler(async(req,res)=>{
   `;
   return res.status(200).json({customers:rows});
  }
+ await ensureSchema();
  await requirePermission(me,'orders.create');
  const fullName=clean(req.body?.full_name,120),phone=phoneOf(req.body?.phone);
  if(fullName.length<2||phone.replace(/\D/g,'').length<7)return res.status(400).json({error:'El nombre y un teléfono válido son obligatorios.'});

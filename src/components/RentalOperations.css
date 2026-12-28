@@ -1874,3 +1874,9 @@
 .rental-worker-main-actions.has-two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .rental-worker-main-actions>a,.rental-worker-main-actions>button,.rental-worker-main-actions>.rental-worker-gps-compact,.rental-worker-main-actions>.rental-worker-task-primary,.rental-worker-main-actions>.rental-worker-pickup-primary{width:100%;min-width:0;min-height:54px;margin:0;padding:10px 8px;box-sizing:border-box;white-space:normal;text-align:center}
 .rental-worker-main-actions>.rental-worker-task-primary,.rental-worker-main-actions>.rental-worker-pickup-primary{font-size:clamp(11px,2.8vw,13px)}
+
+/* El editor financiero debe quedar por encima del expediente que lo abre (z-index 160). */
+.rental-fullscreen.rental-financial-correction-overlay{z-index:180!important}
+
+.rental-financial-correction-error{display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border:1px solid #e5a0a0;border-radius:12px;background:#fff0f0;color:#9f2525;font-size:14px;line-height:1.45}
+.rental-financial-correction-error svg{flex:0 0 auto;margin-top:1px}

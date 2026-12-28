@@ -40,3 +40,20 @@ test('la sincronización del panel es automática, silenciosa y respeta pestaña
  assert.match(app,/document\.visibilityState==='visible'/);
  assert.match(app,/addEventListener\('online'/);
 });
+
+
+test('abrir el Cuaderno Digital no ejecuta escrituras ni sincronizaciones históricas',async()=>{
+ const api=await read('../server/api/customers/index.js');
+ const getBlock=api.slice(api.indexOf("if(req.method==='GET')"),api.indexOf(" await ensureSchema();",api.indexOf("if(req.method==='GET')"))>0?api.indexOf(" await ensureSchema();",api.indexOf("if(req.method==='GET')")):api.indexOf(" await requirePermission(me,'orders.create')"));
+ assert.doesNotMatch(getBlock,/insert into customers|update service_orders/i);
+ assert.match(api,/await ensureSchema\(\);\s*await requirePermission\(me,'orders.create'\)/);
+ assert.match(getBlock,/orders\.view/);
+});
+
+test('el Cuaderno Digital consulta inmediatamente al abrir y cancela búsquedas anteriores',async()=>{
+ const book=await read('../src/components/CustomerBook.jsx');
+ assert.match(book,/const controller=new AbortController\(\)/);
+ assert.match(book,/signal:controller\.signal/);
+ assert.match(book,/const delay=query\.trim\(\)\?180:0/);
+ assert.match(book,/controller\.abort\(\)/);
+});

@@ -41,3 +41,24 @@ test('el cuaderno no suma servicios reembolsados en su valor acumulado',async()=
  const ui=await read('../src/components/RentalCustomerBook.jsx');
  assert.match(ui,/payment_status!=='refunded'/);
 });
+
+
+test('el editor financiero queda por encima del expediente abierto',async()=>{
+ const ui=await read('../src/components/RentalOperations.jsx');
+ const css=await read('../src/components/RentalOperations.css');
+ assert.match(ui,/rental-fullscreen rental-financial-correction-overlay/);
+ assert.match(css,/\.rental-fullscreen\.rental-financial-correction-overlay\s*\{\s*z-index:\s*180!important\s*\}/);
+ assert.match(css,/\.rental-order-detail-backdrop\s*\{[^}]*z-index:\s*160/s);
+});
+
+
+test('el editor muestra dentro del modal los errores al guardar y permite fechas pasadas',async()=>{
+ const ui=await read('../src/components/RentalOperations.jsx');
+ const api=await read('../server/api/rentals/index.js');
+ assert.match(ui,/role="alert" aria-live="assertive"/);
+ assert.match(ui,/Puedes registrar una fecha pasada/);
+ assert.match(ui,/No se pudo corregir el precio y la fecha:/);
+ const action=api.slice(api.indexOf("if(action==='adjust_financials')"),api.indexOf("if(action==='confirm'||action==='cancel')"));
+ assert.match(action,/new Date\(rawDate\)/);
+ assert.doesNotMatch(action,/serviceDate\s*[<>]=?\s*new Date|serviceDate\.getTime\(\)\s*[<>]=?/);
+});
