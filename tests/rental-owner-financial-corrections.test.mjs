@@ -41,3 +41,12 @@ test('el cuaderno no suma servicios reembolsados en su valor acumulado',async()=
  const ui=await read('../src/components/RentalCustomerBook.jsx');
  assert.match(ui,/payment_status!=='refunded'/);
 });
+
+
+test('el editor financiero queda por encima del expediente abierto',async()=>{
+ const ui=await read('../src/components/RentalOperations.jsx');
+ const css=await read('../src/components/RentalOperations.css');
+ assert.match(ui,/rental-fullscreen rental-financial-correction-overlay/);
+ assert.match(css,/\.rental-fullscreen\.rental-financial-correction-overlay\s*\{\s*z-index:\s*180!important\s*\}/);
+ assert.match(css,/\.rental-order-detail-backdrop\s*\{[^}]*z-index:\s*160/s);
+});
