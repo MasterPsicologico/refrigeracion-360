@@ -12,8 +12,8 @@ test('la agenda muestra la entrega antes de entregar y la recogida cuando el alq
  assert.deepEqual(rentalOperationalDates(order),['2026-12-27']);
 });
 
-test('un alquiler recogido permanece únicamente en la fecha real de recogida, aunque se haya registrado después',()=>{
- const order={status:'collected',estimated_delivery_at:'2026-12-26T15:00:00.000Z',delivered_at:'2026-12-26T16:00:00.000Z',pickup_at:'2026-12-27T05:00:00.000Z',collected_at:'2026-12-27T18:00:00.000Z',created_at:'2026-12-28T15:00:00.000Z'};
+test('un alquiler recogido permanece únicamente en la fecha real de recogida, aunque se haya registrado al día siguiente',()=>{
+ const order={status:'collected',estimated_delivery_at:'2026-12-26T15:00:00.000Z',delivered_at:'2026-12-26T16:00:00.000Z',pickup_at:'2026-12-27T05:00:00.000Z',collected_at:'2026-12-28T18:00:00.000Z',created_at:'2026-12-28T15:00:00.000Z'};
  assert.equal(rentalOperationalDate(order),'2026-12-27');
  assert.deepEqual(rentalOperationalDates(order),['2026-12-27']);
 });
