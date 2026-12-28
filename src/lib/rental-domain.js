@@ -1,7 +1,7 @@
 export const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
 export const localDateKey=value=>{if(!value)return '';if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value))return value;const d=value instanceof Date?value:new Date(value);if(Number.isNaN(d.getTime()))return '';const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const part=type=>parts.find(item=>item.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day')};
 export const rentalDeliveryDate=order=>localDateKey(order.estimated_delivery_at||order.delivered_at||order.start_at||order.created_at);
-export const rentalPickupDate=order=>localDateKey(order.collected_at||order.pickup_at||order.delivered_at||order.start_at||order.created_at);
+export const rentalPickupDate=order=>localDateKey(order.pickup_at||order.collected_at||order.delivered_at||order.start_at||order.created_at);
 export const rentalOperationalDate=order=>['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available'].includes(order.status)&& (order.pickup_at||order.collected_at)?rentalPickupDate(order):rentalDeliveryDate(order);
 // Una tarjeta representa el próximo evento pendiente del alquiler, no todos sus hitos a la vez.
 export const rentalOperationalDates=order=>[rentalOperationalDate(order)].filter(Boolean);
