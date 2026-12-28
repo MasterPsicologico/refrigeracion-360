@@ -83,7 +83,7 @@ export default function RentalOperations({user,isVisible=true,onMenuClick=()=>{}
   // Si no se designó a otra persona, quien entregó conserva la recogida.
   const isPickup=(order.pickup_worker_id===user.id||(!order.pickup_worker_id&&order.delivery_worker_id===user.id))&&pickupStatuses.includes(order.status);
   const isDelivery=order.delivery_worker_id===user.id&&deliveryStatuses.includes(order.status);
-  if(isPickup)return [{order,kind:'pickup',date:rentalPickupDate(order),dates:[...new Set([...(order.delivery_worker_id===user.id?[rentalDeliveryDate(order)]:[]),rentalPickupDate(order)].filter(Boolean))]}];
+  if(isPickup)return [{order,kind:'pickup',date:rentalPickupDate(order),dates:[rentalPickupDate(order)].filter(Boolean)}];
   if(isDelivery)return [{order,kind:'delivery',date:rentalDeliveryDate(order),dates:[...new Set([rentalDeliveryDate(order)].filter(Boolean))]}];
   return [];
  }).sort((a,b)=>new Date(a.order.estimated_delivery_at||a.order.pickup_at||a.order.delivered_at||a.order.created_at)-new Date(b.order.estimated_delivery_at||b.order.pickup_at||b.order.delivered_at||b.order.created_at)),[data.orders,user.id]);
