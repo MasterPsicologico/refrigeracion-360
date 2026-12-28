@@ -1877,3 +1877,6 @@
 
 /* El editor financiero debe quedar por encima del expediente que lo abre (z-index 160). */
 .rental-fullscreen.rental-financial-correction-overlay{z-index:180!important}
+
+.rental-financial-correction-error{display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border:1px solid #e5a0a0;border-radius:12px;background:#fff0f0;color:#9f2525;font-size:14px;line-height:1.45}
+.rental-financial-correction-error svg{flex:0 0 auto;margin-top:1px}
