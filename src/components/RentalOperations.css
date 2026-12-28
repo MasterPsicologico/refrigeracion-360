@@ -1834,3 +1834,43 @@
 }
 /* Evita interacciones antes de confirmar permisos; la vista de administrador se muestra desde el primer render. */
 .rental-permission-pending{pointer-events:none;user-select:none}
+
+/* Resumen visual de entrega y recogida en las tarjetas de asignaciones. */
+.rental-admin.rental-worker-view .rental-worker-summary-links{display:grid;grid-template-columns:1fr;align-items:stretch;gap:10px;padding-left:54px}
+.rental-admin.rental-worker-view .rental-worker-summary-links>a{justify-self:start}
+.rental-worker-rental-summary{display:grid;gap:10px;width:100%;min-width:0}
+.rental-worker-time-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.rental-worker-time-card{display:grid;align-content:start;gap:7px;min-width:0;padding:13px;border:1px solid;border-radius:16px}
+.rental-worker-time-card.delivery{border-color:#b9e3d0;background:#eaf8f0;color:#176f4c}
+.rental-worker-time-card.pickup{border-color:#f0c4c8;background:#fff0f1;color:#a93643}
+.rental-worker-time-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800}
+.rental-worker-time-card strong{font:850 clamp(19px,3.8vw,27px) Manrope,system-ui,sans-serif;line-height:1.15;letter-spacing:-.025em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rental-worker-time-card small{font-size:12px;font-weight:650;line-height:1.3;opacity:.82}
+.rental-worker-rental-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 14px;border:1px solid #dfeae7;border-radius:15px;background:#fff}
+.rental-worker-rental-facts>div{display:grid;gap:5px;min-width:0}
+.rental-worker-rental-facts>div+div{padding-left:12px;border-left:1px solid #e8efed}
+.rental-worker-rental-facts span{font-size:11px;color:#71817f}
+.rental-worker-rental-facts b{font:850 16px Manrope,system-ui,sans-serif;color:#183f43;overflow-wrap:anywhere}
+.rental-worker-rental-facts>div:last-child b{color:#078a50;font-size:clamp(17px,3.8vw,23px);white-space:nowrap}
+@media(max-width:520px){
+ .rental-admin.rental-worker-view .rental-worker-summary-links{padding-left:0;gap:9px}
+ .rental-worker-time-panels{gap:8px}
+ .rental-worker-time-card{padding:11px 9px;border-radius:14px;gap:6px}
+ .rental-worker-time-label{font-size:11px}
+ .rental-worker-time-card strong{font-size:clamp(18px,5vw,23px)}
+ .rental-worker-time-card small{font-size:11px}
+ .rental-worker-rental-facts{gap:7px;padding:11px 10px}
+ .rental-worker-rental-facts>div+div{padding-left:9px}
+ .rental-worker-rental-facts span{font-size:10px}
+ .rental-worker-rental-facts b{font-size:14px}
+ .rental-worker-rental-facts>div:last-child b{font-size:clamp(16px,4.5vw,20px)}
+}
+
+/* Conserva el selector histórico usado por pruebas y estilos externos sin recuperar el chip compacto. */
+.rental-worker-rental-facts .rental-worker-duration-chip{display:grid;align-content:start;gap:5px;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font-size:inherit;font-weight:inherit;line-height:normal;white-space:normal}
+
+/* GPS y acción principal comparten una sola fila con dos columnas iguales. */
+.rental-worker-main-actions{display:grid;grid-template-columns:1fr;gap:9px;width:100%;min-width:0}
+.rental-worker-main-actions.has-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rental-worker-main-actions>a,.rental-worker-main-actions>button,.rental-worker-main-actions>.rental-worker-gps-compact,.rental-worker-main-actions>.rental-worker-task-primary,.rental-worker-main-actions>.rental-worker-pickup-primary{width:100%;min-width:0;min-height:54px;margin:0;padding:10px 8px;box-sizing:border-box;white-space:normal;text-align:center}
+.rental-worker-main-actions>.rental-worker-task-primary,.rental-worker-main-actions>.rental-worker-pickup-primary{font-size:clamp(11px,2.8vw,13px)}
