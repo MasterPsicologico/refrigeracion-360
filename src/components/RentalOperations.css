@@ -1868,3 +1868,9 @@
 
 /* Conserva el selector histórico usado por pruebas y estilos externos sin recuperar el chip compacto. */
 .rental-worker-rental-facts .rental-worker-duration-chip{display:grid;align-content:start;gap:5px;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font-size:inherit;font-weight:inherit;line-height:normal;white-space:normal}
+
+/* GPS y acción principal comparten una sola fila con dos columnas iguales. */
+.rental-worker-main-actions{display:grid;grid-template-columns:1fr;gap:9px;width:100%;min-width:0}
+.rental-worker-main-actions.has-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rental-worker-main-actions>a,.rental-worker-main-actions>button,.rental-worker-main-actions>.rental-worker-gps-compact,.rental-worker-main-actions>.rental-worker-task-primary,.rental-worker-main-actions>.rental-worker-pickup-primary{width:100%;min-width:0;min-height:54px;margin:0;padding:10px 8px;box-sizing:border-box;white-space:normal;text-align:center}
+.rental-worker-main-actions>.rental-worker-task-primary,.rental-worker-main-actions>.rental-worker-pickup-primary{font-size:clamp(11px,2.8vw,13px)}
