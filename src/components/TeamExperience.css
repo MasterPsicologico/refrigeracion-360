@@ -14,16 +14,16 @@
 
 /* Match the full-screen team workspace, including the app shell and mobile dock */
 @media(max-width:800px){
- .app:has(.team-premium-screen){background:#030e20}
- .app:has(.team-premium-screen) .main{margin-left:0;width:100%;max-width:none;min-height:100vh;padding:12px 14px 122px;background:linear-gradient(180deg,#06162e,#020b1b);color:#eaf4ff}
- .app:has(.team-premium-screen) .main>header,.app:has(.team-premium-screen) .mobile-admin-topbar{display:none}
- .app:has(.team-premium-screen) .mobile-bottom-nav{border:1px solid #245c8e;background:rgba(4,20,43,.96);box-shadow:0 5px 30px #0009;backdrop-filter:blur(18px)}
- .app:has(.team-premium-screen) .mobile-bottom-nav button{color:#a9c8eb}
- .app:has(.team-premium-screen) .mobile-bottom-nav button.active{color:#ffd04c}
- .app:has(.team-premium-screen) .mobile-bottom-nav button.active:after{background:#ffc43d;box-shadow:0 0 12px #ffc43d}
- .app:has(.team-premium-screen) .mobile-bottom-nav .mobile-create-order-circle{border:2px solid #29baff;background:radial-gradient(circle,#0b4d83,#061a35);color:#55d5ff;box-shadow:0 0 20px #1aabff88}
+ .app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen){background:#030e20}
+ .app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .main{margin-left:0;width:100%;max-width:none;min-height:100vh;padding:12px 14px 122px;background:linear-gradient(180deg,#06162e,#020b1b);color:#eaf4ff}
+ .app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .main>header,.app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .mobile-admin-topbar{display:none}
+ .app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .mobile-bottom-nav{border:1px solid #245c8e;background:rgba(4,20,43,.96);box-shadow:0 5px 30px #0009;backdrop-filter:blur(18px)}
+ .app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .mobile-bottom-nav button{color:#a9c8eb}
+ .app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .mobile-bottom-nav button.active{color:#ffd04c}
+ .app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .mobile-bottom-nav button.active:after{background:#ffc43d;box-shadow:0 0 12px #ffc43d}
+ .app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .mobile-bottom-nav .mobile-create-order-circle{border:2px solid #29baff;background:radial-gradient(circle,#0b4d83,#061a35);color:#55d5ff;box-shadow:0 0 20px #1aabff88}
 }
-@media(min-width:801px){.app:has(.team-premium-screen) .main{background:linear-gradient(180deg,#06162e,#020b1b);color:#eaf4ff}.app:has(.team-premium-screen) .main>header{color:#eaf4ff}.app:has(.team-premium-screen) .main>header p{color:#9db9d9}}
+@media(min-width:801px){.app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .main{background:linear-gradient(180deg,#06162e,#020b1b);color:#eaf4ff}.app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .main>header{color:#eaf4ff}.app:has(.persistent-tab-panel:not([hidden]) .team-premium-screen) .main>header p{color:#9db9d9}}
 
 
 /* Team activity history: explicit layout and themed icon-only close control */
