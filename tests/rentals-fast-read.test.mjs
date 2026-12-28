@@ -20,5 +20,5 @@ test('la conexión realtime vuelve a intentar después de fallback o cierre y la
  assert.match(component,/const scheduleReconnect=\(\)=>/);
  assert.match(component,/scheduleReconnect\(\)/);
  assert.match(component,/readyState===EventSource\.CLOSED/);
- assert.match(component,/En línea · sincronización automática/);
+ assert.match(component,/Sincronización automática/);
 });
