@@ -1865,3 +1865,6 @@
  .rental-worker-rental-facts b{font-size:14px}
  .rental-worker-rental-facts>div:last-child b{font-size:clamp(16px,4.5vw,20px)}
 }
+
+/* Conserva el selector histórico usado por pruebas y estilos externos sin recuperar el chip compacto. */
+.rental-worker-rental-facts .rental-worker-duration-chip{display:grid;align-content:start;gap:5px;padding:0;border:0;border-radius:0;background:transparent;color:inherit;font-size:inherit;font-weight:inherit;line-height:normal;white-space:normal}
