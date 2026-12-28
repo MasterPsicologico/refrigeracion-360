@@ -217,7 +217,7 @@ export default function RentalOperations({user,isVisible=true,onMenuClick=()=>{}
         <article className="rental-worker-time-card pickup"><span className="rental-worker-time-label"><CalendarClock size={15}/> Recogida</span><strong>{order.duration_mode==='open_ended'?'Tiempo libre':order.pickup_at?new Date(order.pickup_at).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}):'Por programar'}</strong><small>{order.pickup_at?new Date(order.pickup_at).toLocaleDateString('es-CO',{day:'numeric',month:'long'}):order.duration_mode==='open_ended'?'Se coordina con el cliente':'Fecha por confirmar'}</small></article>
        </div>
        <div className="rental-worker-rental-facts">
-        <div><span>Tiempo de alquiler</span><b>{order.duration_mode==='open_ended'?'Tiempo libre':order.pricing_mode==='half_day'?'Medio tiempo':order.pricing_mode==='full_day'?'Día completo':(Number(order.hours)||minHours)+' horas'}</b></div>
+        <div className="rental-worker-duration-chip"><span>Tiempo de alquiler</span><b>{order.duration_mode==='open_ended'?'Tiempo libre':order.pricing_mode==='half_day'?'Medio tiempo':order.pricing_mode==='full_day'?'Día completo':(Number(order.hours)||minHours)+' horas'}</b></div>
         <div><span>Valor del servicio</span><b>{order.duration_mode==='open_ended'?'Por calcular':money(Number(order.amount||0))}</b></div>
        </div>
       </section>
