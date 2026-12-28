@@ -9,7 +9,7 @@ test('las actualizaciones silenciosas no bloquean la interfaz ni recargan direct
  assert.match(source,/refresh=async\(nextId=businessId,\{silent=false\}=\{\}\)/);
  assert.match(source,/if\(!silent\)setBusy\(true\)/);
  assert.match(source,/managementLoadedBusiness\.current!==chosen\.id/);
- assert.match(source,/setInterval\(tick,45000\)/);
+ assert.match(source,/setInterval\(tick,realtimeStatus==='connected'\?45000:10000\)/);
 });
 
 test('los eventos SSE se agrupan y no provocan una recarga completa por cada evento',async()=>{
