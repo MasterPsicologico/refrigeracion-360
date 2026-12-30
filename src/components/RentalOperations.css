@@ -1197,7 +1197,7 @@
 .rental-ledger-day>header h4{font-size:12px!important}
 .rental-ledger-entry{padding:10px!important;margin-bottom:7px!important}
 .rental-ledger-customers-toggle{flex:0 0 auto;margin-top:6px!important;padding:9px 11px!important}
-.rental-ledger .rental-customer-list{flex:0 1 30vh;max-height:30vh!important;overflow-y:auto;min-height:0}
+.rental-ledger .rental-customer-list{flex:1 1 auto!important;height:auto!important;max-height:none!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 @media(max-width:600px){
   .rental-fullscreen:has(.rental-ledger)>.rental-customer-book.rental-ledger{padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom)) 10px!important}
   .rental-ledger>header{padding-bottom:6px!important;margin-bottom:5px!important}
