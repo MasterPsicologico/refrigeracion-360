@@ -1,12 +1,15 @@
 import {db} from './db.js';
+import {ensureSchema} from './schema.js';
 let ready;
 export async function ensureRentalSchema(){
+ // Rental tables depend on organizations/users; always finish the base schema first.
+ await ensureSchema();
  if(ready)return ready;
  ready=(async()=>{
   const sql=db();
   await sql.begin(async tx=>{
-   const [schemaLock] = await tx`select pg_try_advisory_xact_lock(36020261215) as acquired`;
-   if (!schemaLock?.acquired) { console.warn('ensureRentalSchema: another instance is applying rental schema; skipping duplicate DDL for this request'); return; }
+   // Use the same transaction-scoped lock as ensureSchema to prevent cross-migration deadlocks.
+   await tx`select pg_advisory_xact_lock(36020261123)`;
    await tx`create table if not exists rental_businesses(
     id uuid primary key default gen_random_uuid(),
     organization_id uuid not null references organizations(id) on delete cascade,

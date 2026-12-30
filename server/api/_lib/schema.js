@@ -8,8 +8,9 @@ export async function ensureSchema() {
   schemaReady = (async () => {
     const sql = db();
     await sql.begin(async (tx) => {
-      const [schemaLock] = await tx`select pg_try_advisory_xact_lock(36020261123) as acquired`;
-      if (!schemaLock?.acquired) { console.warn('ensureSchema: another instance is applying schema; skipping duplicate DDL for this request'); return; }
+      // Serialize every runtime schema initializer across serverless instances.
+      // Waiting is essential: skipping DDL lets the request query half-initialized tables.
+      await tx`select pg_advisory_xact_lock(36020261123)`;
 
 
 
