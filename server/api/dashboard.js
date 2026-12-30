@@ -7,7 +7,8 @@ export default handler(async(req,res)=>{
  await ensureSchema();
  await ensureRentalSchema();
  const me=await requireUser(req);
- if(!['owner','admin'].includes(me.role))return res.status(403).json({error:'Este tablero está disponible para propietarios y administradores.'});
+ if(me.role==='admin')return res.status(403).json({error:'El Centro de Control Empresarial de organización no está disponible para administradores de una empresa de alquiler. Consulta las gráficas de tus empresas vinculadas.'});
+ if(me.role!=='owner')return res.status(403).json({error:'Este tablero está disponible para el propietario de la organización.'});
  await requirePermission(me,'orders.view');
  const sql=db(),org=me.organization_id;
  const [summary]=await sql`select

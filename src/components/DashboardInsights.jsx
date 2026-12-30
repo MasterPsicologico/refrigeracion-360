@@ -45,17 +45,17 @@ function Card({icon:Icon,title,subtitle,items,type='bars',forecast=false,empty=f
 }
 
 export default function DashboardInsights({global=false,user}){
- const cacheKey=cacheKeyForUser(user,global?'dashboard-insights-global':'dashboard-insights');
+ const cacheKey=cacheKeyForUser(user,global?'dashboard-insights-global':'dashboard-insights-business-scoped-v2');
  const [cacheSeed]=useState(()=>readPersistentCache(cacheKey));
  const [data,setData]=useState(()=>cacheSeed?.data||null),[busy,setBusy]=useState(()=>!cacheSeed?.data),[error,setError]=useState('');
  const refresh=useCallback(async()=>{const cached=readPersistentCache(cacheKey);if(cached?.data)setData(cached.data);setBusy(!cached?.data);try{const d=await fetchData(global);setData(d);writePersistentCache(cacheKey,{data:d,savedAt:Date.now()});setError('')}catch(e){setError(e.message)}finally{setBusy(false)}},[global,cacheKey]);
  useEffect(()=>{refresh();const id=setInterval(refresh,60000);return()=>clearInterval(id)},[refresh]);
  const p=data?.prediction||{},periods=data?.periods||{};
- const peakText=p.peakHour? `Mayor demanda prevista alrededor de las ${p.peakHour}.`:'Aún no hay historial suficiente para estimar la demanda.';
- const accuracyLabel=global?fmt(data?.summary?.organizations):Number(p.evaluatedForecasts)>0?`${Number(p.accuracy).toFixed(1)}%`:'En aprendizaje';
+ const peakText=global?(p.peakHour? `Mayor demanda prevista alrededor de las ${p.peakHour}.`:'Aún no hay historial suficiente para estimar la demanda.'):'Consulta el comportamiento real de los alquileres de las empresas que administras.';
+ const accuracyLabel=global?fmt(data?.summary?.organizations):fmt(data?.summary?.businesses);
  const yearEmpty=!data?.data?.hasYearHistory;
  return <section className={`dashboard-intelligence${global?' dashboard-intelligence--global':''}`}>
-  <div className="di-heading"><div><span className="di-eyebrow"><BrainCircuit size={14}/> {global?'INTELIGENCIA GLOBAL · SÚPER ADMINISTRADOR':'INTELIGENCIA DE NEGOCIO'}</span><h2>{global?'Así se mueve Refrigeración 360°':'Así se mueve tu empresa'}</h2><p>{global?'Actividad consolidada de todas las empresas registradas, servicios y alquileres de la plataforma.':'Actividad real, tendencias y demanda estimada a partir de tus servicios y alquileres.'}</p></div><button type="button" className="di-refresh" onClick={refresh} disabled={busy}><RefreshCw size={15} className={busy?'di-spin':''}/> Actualizar</button></div>
+  <div className="di-heading"><div><span className="di-eyebrow"><BrainCircuit size={14}/> {global?'INTELIGENCIA GLOBAL · SÚPER ADMINISTRADOR':'INTELIGENCIA DE NEGOCIO'}</span><h2>{global?'Así se mueve Refrigeración 360°':'Así se mueve tu empresa'}</h2><p>{global?'Actividad consolidada de todas las empresas registradas, servicios y alquileres de la plataforma.':'Actividad de alquileres pertenecientes exclusivamente a las empresas que tienes autorizadas.'}</p></div><button type="button" className="di-refresh" onClick={refresh} disabled={busy}><RefreshCw size={15} className={busy?'di-spin':''}/> Actualizar</button></div>
   {error&&<div className="di-error">{error}</div>}
   {global&&data?.summary&&<div className="di-global-kpis">
    <article><small>Pedidos de servicio</small><b>{fmt(data.summary.service_orders)}</b></article>
@@ -64,20 +64,20 @@ export default function DashboardInsights({global=false,user}){
    <article><small>Organizaciones registradas</small><b>{fmt(data.summary.organizations)}</b></article>
   </div>}
   <div className="di-insight-strip">
-   <article className="di-ai-insight"><div className="di-ai-icon"><BrainCircuit size={20}/></div><div><small>LECTURA INTELIGENTE</small><b>{global?'Visión global de todas las organizaciones y sus solicitudes.':peakText}</b><span>{global?'Datos consolidados de toda la plataforma':'Modelo estacional adaptativo · '+(p.confidence==='media'?'confianza media':p.confidence==='inicial'?'confianza inicial':'confianza baja')}</span></div></article>
-   <article><Target size={18}/><small>{global?'Organizaciones incluidas':'Ajuste observado'}</small><b>{accuracyLabel}</b><span>{global?'Empresas con datos dentro de la plataforma':fmt(p.evaluatedForecasts)+' predicciones evaluadas'}</span></article>
-   <article><Activity size={18}/><small>{global?'Empresas de alquiler activas':'Error medio'}</small><b>{global?fmt(data?.summary?.rental_businesses):Number(p.evaluatedForecasts)>0?Number(p.mae).toFixed(2):'—'}</b><span>{global?'Unidades de negocio registradas': 'Solicitudes de diferencia por hora'}</span></article>
+   <article className="di-ai-insight"><div className="di-ai-icon"><BrainCircuit size={20}/></div><div><small>LECTURA INTELIGENTE</small><b>{global?'Visión global de todas las organizaciones y sus solicitudes.':peakText}</b><span>{global?'Datos consolidados de toda la plataforma':'Análisis exclusivo de tus empresas vinculadas; sin datos de otros negocios'}</span></div></article>
+   <article><Target size={18}/><small>{global?'Organizaciones incluidas':'Empresas vinculadas'}</small><b>{accuracyLabel}</b><span>{global?'Empresas con datos dentro de la plataforma':'Empresas de alquiler a las que tienes acceso'}</span></article>
+   <article><Activity size={18}/><small>{global?'Empresas de alquiler activas':'Alcance autorizado'}</small><b>{global?fmt(data?.summary?.rental_businesses):fmt(data?.summary?.businesses)}</b><span>{global?'Unidades de negocio registradas': 'Empresas incluidas en tus estadísticas'}</span></article>
   </div>
   <div className="di-card-list">
-   <Card icon={Clock3} title="Hoy · Evolución por hora" subtitle={global?'Solicitudes recibidas hoy en todas las empresas.':'Servicios y alquileres recibidos, con demanda prevista para las horas restantes.'} items={periods.today||[]} forecast={!global} tag="HOY"/>
-   <Card icon={CalendarDays} title="Esta semana" subtitle={global?'Comparación de solicitudes de todas las empresas, de lunes a domingo.':'Comparación de servicios y alquileres de lunes a domingo.'} items={periods.week||[]} tag="7 DÍAS"/>
-   <Card icon={TrendingUp} title="Este mes" subtitle={global?'Evolución diaria de solicitudes de toda la plataforma.':'Evolución diaria de servicios y alquileres registrados.'} items={periods.month||[]} type="line" tag="MES ACTUAL"/>
-   <Card icon={BarChart3} title="Últimos 12 meses" subtitle={global?'Comportamiento mensual de todas las empresas y categorías.':'Comportamiento mensual del volumen de solicitudes de todas las categorías.'} items={periods.year||[]} empty={yearEmpty} tag="12 MESES"/>
+   <Card icon={Clock3} title="Hoy · Evolución por hora" subtitle={global?'Solicitudes recibidas hoy en todas las empresas.':'Alquileres recibidos en tus empresas vinculadas.'} items={periods.today||[]} forecast={false} tag="HOY"/>
+   <Card icon={CalendarDays} title="Esta semana" subtitle={global?'Comparación de solicitudes de todas las empresas, de lunes a domingo.':'Comparación de alquileres de tus empresas autorizadas, de lunes a domingo.'} items={periods.week||[]} tag="7 DÍAS"/>
+   <Card icon={TrendingUp} title="Este mes" subtitle={global?'Evolución diaria de solicitudes de toda la plataforma.':'Evolución diaria de los alquileres de tus empresas vinculadas.'} items={periods.month||[]} type="line" tag="MES ACTUAL"/>
+   <Card icon={BarChart3} title="Últimos 12 meses" subtitle={global?'Comportamiento mensual de todas las empresas y categorías.':'Comportamiento mensual de los alquileres de tus empresas autorizadas.'} items={periods.year||[]} empty={yearEmpty} tag="12 MESES"/>
   </div>
   {global&&data?.companies?.length>0&&<section className="di-global-companies">
    <div><span>ALCANCE GLOBAL</span><h3>Actividad por organización</h3><p>Comparación de solicitudes registradas en cada empresa.</p></div>
    <div className="di-global-company-list">{data.companies.map(company=><article key={company.id}><b>{company.name}</b><span>Servicios <strong>{fmt(company.service_orders)}</strong></span><span>Alquileres <strong>{fmt(company.rental_orders)}</strong></span></article>)}</div>
   </section>}
-  <div className="di-model-note"><BrainCircuit size={16}/><span>{global?'Esta vista suma los pedidos de servicio y alquileres de todas las organizaciones. Los datos de cada empresa permanecen aislados para sus administradores; esta cuenta tiene permiso global independiente.':'El sistema guarda cada pronóstico horario, lo compara con los servicios que realmente entran y ajusta gradualmente la estimación. '+(Number(p.evaluatedForecasts)>0?'Ya hay resultados reales para evaluar el modelo.':'El modelo comenzará a evaluarse cuando se completen las primeras horas pronosticadas.')}</span></div>
+  <div className="di-model-note"><BrainCircuit size={16}/><span>{global?'Esta vista suma los pedidos de servicio y alquileres de todas las organizaciones. Los datos de cada empresa permanecen aislados para sus administradores; esta cuenta tiene permiso global independiente.':'Esta vista reúne únicamente los alquileres de las empresas a las que tienes acceso administrativo. No incorpora pedidos de otros negocios ni datos generales de la organización.'}</span></div>
  </section>
 }
