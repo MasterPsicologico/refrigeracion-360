@@ -114,8 +114,11 @@
 .rental-ledger-note{margin:9px 0 0;padding:8px 10px;border-radius:8px;background:#f7faf9;color:#718286;font-size:10px}
 .rental-ledger-customers-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px;margin-top:12px;border:1px solid #dbe9e6;border-radius:12px;background:#fff;color:#1b4a50;font-size:12px;font-weight:800}
 .rental-ledger-customers-toggle span{display:flex;align-items:center;gap:8px}
-.rental-ledger .rental-customer-list{max-height:220px;overflow:auto;padding:4px 10px;background:#fff;border:1px solid #e1ece9;border-radius:0 0 12px 12px}
-@media(max-width:600px){.rental-customer-book.rental-ledger{padding:13px;height:95vh;max-height:95vh}.rental-ledger-tools{flex-wrap:wrap}.rental-ledger-tools .rental-customer-search{flex-basis:100%}.rental-ledger-tools button{flex:1}.rental-ledger-heading{align-items:flex-start;flex-direction:column}.rental-ledger-facts{grid-template-columns:1fr}.rental-ledger-client>strong{font-size:14px}.rental-ledger-summary article{padding:9px 7px}.rental-ledger-summary span{font-size:9px}.rental-ledger-summary b{font-size:16px}}
+.rental-ledger .rental-customer-list{min-height:0;max-height:220px;overflow-y:auto;overscroll-behavior:contain;padding:4px 10px;background:#fff;border:1px solid #e1ece9;border-radius:0 0 12px 12px}
+.rental-ledger .rental-ledger-customers-toggle[aria-expanded="true"]{margin-top:12px;border-radius:12px 12px 0 0;background:#eaf6f2;border-color:#cfe7df}
+.rental-ledger .rental-customer-list:has(article){flex:1;max-height:none;min-height:0;-webkit-overflow-scrolling:touch}
+.rental-ledger .rental-customer-list:has(.rental-customer-empty){flex:1;display:grid;place-items:center;max-height:none}
+@media(max-width:600px){.rental-fullscreen:has(.rental-ledger){padding:0;place-items:stretch;background:#f6faf9}.rental-customer-book.rental-ledger{width:100%;height:100dvh;min-height:100dvh;max-height:100dvh;padding:max(13px,env(safe-area-inset-top)) 13px max(12px,env(safe-area-inset-bottom));border-radius:0}.rental-ledger-tools{flex-wrap:wrap}.rental-ledger-tools .rental-customer-search{flex-basis:100%}.rental-ledger-tools button{flex:1}.rental-ledger-heading{align-items:flex-start;flex-direction:column}.rental-ledger-facts{grid-template-columns:1fr}.rental-ledger-client>strong{font-size:14px}.rental-ledger-summary article{padding:9px 7px}.rental-ledger-summary span{font-size:9px}.rental-ledger-summary b{font-size:16px}.rental-ledger .rental-customer-list{min-height:0;max-height:none;flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.rental-ledger .rental-customer-list article{flex-direction:column;align-items:stretch;gap:10px;padding:14px 4px}.rental-ledger .rental-customer-followup{align-items:flex-start;flex-wrap:wrap}.rental-ledger .rental-customer-followup button{width:100%;justify-content:center}}
 
 /* Vista inmersiva de alquileres */
 .app.rentals-fullscreen{display:block;min-height:100dvh}
@@ -1194,7 +1197,7 @@
 .rental-ledger-day>header h4{font-size:12px!important}
 .rental-ledger-entry{padding:10px!important;margin-bottom:7px!important}
 .rental-ledger-customers-toggle{flex:0 0 auto;margin-top:6px!important;padding:9px 11px!important}
-.rental-ledger .rental-customer-list{flex:0 1 30vh;max-height:30vh!important;overflow-y:auto;min-height:0}
+.rental-ledger .rental-customer-list{flex:1 1 auto!important;height:auto!important;max-height:none!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
 @media(max-width:600px){
   .rental-fullscreen:has(.rental-ledger)>.rental-customer-book.rental-ledger{padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom)) 10px!important}
   .rental-ledger>header{padding-bottom:6px!important;margin-bottom:5px!important}
