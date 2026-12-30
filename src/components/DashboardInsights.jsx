@@ -45,7 +45,7 @@ function Card({icon:Icon,title,subtitle,items,type='bars',forecast=false,empty=f
 }
 
 export default function DashboardInsights({global=false,user}){
- const cacheKey=cacheKeyForUser(user,global?'dashboard-insights-global':'dashboard-insights');
+ const cacheKey=cacheKeyForUser(user,global?'dashboard-insights-global':'dashboard-insights-business-scoped-v2');
  const [cacheSeed]=useState(()=>readPersistentCache(cacheKey));
  const [data,setData]=useState(()=>cacheSeed?.data||null),[busy,setBusy]=useState(()=>!cacheSeed?.data),[error,setError]=useState('');
  const refresh=useCallback(async()=>{const cached=readPersistentCache(cacheKey);if(cached?.data)setData(cached.data);setBusy(!cached?.data);try{const d=await fetchData(global);setData(d);writePersistentCache(cacheKey,{data:d,savedAt:Date.now()});setError('')}catch(e){setError(e.message)}finally{setBusy(false)}},[global,cacheKey]);
