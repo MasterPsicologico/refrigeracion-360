@@ -398,6 +398,9 @@ export async function ensureRentalSchema(){
     source text not null default 'public_landing',created_at timestamptz not null default now(),updated_at timestamptz not null default now()
    )`;
    await tx`alter table rental_public_requests add column if not exists whatsapp_opt_in boolean not null default false`;
+   await tx`alter table rental_public_requests add column if not exists pricing_mode text not null default 'fixed'`;
+   await tx`alter table rental_public_requests add column if not exists requested_hours integer not null default 4`;
+   await tx`alter table rental_public_requests add column if not exists quoted_amount numeric(14,2) not null default 12000`;
    await tx`alter table rental_public_requests add column if not exists scheduled_delivery_at timestamptz`;
    await tx`alter table rental_public_requests add column if not exists edit_token_hash text`;
    await tx`create table if not exists rental_public_request_events(id bigserial primary key,organization_id uuid not null references organizations(id) on delete cascade,rental_business_id uuid not null references rental_businesses(id) on delete cascade,request_id uuid not null references rental_public_requests(id) on delete cascade,actor_source text not null,event_type text not null,details jsonb not null default '{}'::jsonb,created_at timestamptz not null default now())`;
