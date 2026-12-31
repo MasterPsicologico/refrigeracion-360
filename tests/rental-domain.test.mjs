@@ -132,7 +132,7 @@ test('la solicitud pública conserva modalidad, horas y cotización hasta crear 
  const rentalApi=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
  const schema=await readFile(new URL('../server/api/_lib/rental-schema.js',import.meta.url),'utf8');
  assert.match(form,/pricing_mode:form\.pricing_mode/);assert.match(form,/hours:form\.hours/);
- assert.match(publicApi,/add column if not exists/);assert.match(publicApi,/pricing_mode,requested_hours,quoted_amount/);
+ assert.match(publicApi,/pricing_mode,requested_hours,quoted_amount/);
  assert.match(rentalApi,/request\.pricing_mode/);assert.match(rentalApi,/request\.requested_hours/);
  assert.match(schema,/add column if not exists pricing_mode text/);assert.match(schema,/add column if not exists quoted_amount numeric/);
 });
