@@ -2,7 +2,7 @@ import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 import { queueAppointmentNotice, dispatchPendingNotifications } from '../_lib/appointment-service.js';
-import { requirePlatformSuperAdmin } from '../_lib/platform-access.js';
+import { requirePlatformSuperAdmin, isPlatformSuperAdmin } from '../_lib/platform-access.js';
 
 const states = ['Pendiente','Asignado','Aceptado','En camino','En proceso','Terminado','Pagado','Cancelado'];
 
@@ -43,7 +43,7 @@ export default handler(async (req, res) => {
     return res.json({deleted:true,message:'Tarjeta retirada de las listas activas. El historial se conserva.'});
   }
   if (!only(req, res, 'PATCH')) return;
-  const isAdmin = me.role==='owner' && me.is_platform_super_admin===true;
+  const isAdmin = await isPlatformSuperAdmin(me);
   if (!isAdmin && me.role !== 'technician') {
     return res.status(403).json({ error: 'No tienes permisos para modificar esta orden.' });
   }
