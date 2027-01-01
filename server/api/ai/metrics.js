@@ -1,11 +1,12 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 export default handler(async(req,res)=>{
  if(!only(req,res,'GET'))return;
  await ensureSchema();
- const me=await requireUser(req);await admin(me);
+ const me=await requireUser(req);await requirePlatformSuperAdmin(me);
  const sql=db();
  const [summary]=await sql`select count(*)::int as total,
   count(*) filter(where success)::int as successful,
