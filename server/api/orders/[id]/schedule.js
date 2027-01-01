@@ -1,11 +1,13 @@
 import { db } from '../../_lib/db.js';
 import { ensureSchema } from '../../_lib/schema.js';
 import { handler, requireUser, admin, only, requirePermission } from '../../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../../_lib/platform-access.js';
 import { proposeAppointment, respondAppointment, dispatchPendingNotifications } from '../../_lib/appointment-service.js';
 
 export default handler(async (req,res)=>{
   await ensureSchema();
   const me=await requireUser(req);
+  if(me.role!=='technician')await requirePlatformSuperAdmin(me);
   const sql=db();
   const orderId=String(req.query?.id||'');
   if(req.method==='GET'){
