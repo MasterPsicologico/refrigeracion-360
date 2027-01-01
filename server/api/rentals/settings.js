@@ -13,9 +13,9 @@ export default handler(async(req,res)=>{
   return res.status(200).json({settings});
  }
  if(!access.canManage)return res.status(403).json({error:'Solo el administrador de esta empresa puede modificar sus tarifas.'});
- const b=req.body||{},hourly=Number(b.hourly_rate),minimum=Number(b.minimum_hours),delivery=Number(b.delivery_fee);
- if(!Number.isFinite(hourly)||hourly<0||hourly>1000000||!Number.isInteger(minimum)||minimum<1||minimum>720||!Number.isFinite(delivery)||delivery<0||delivery>100000000)return res.status(400).json({error:'Tarifas o duración mínima no válidas.'});
- const [settings]=await sql`update rental_settings set hourly_rate=${hourly},minimum_hours=${minimum},delivery_fee=${delivery},updated_at=now()
+ const b=req.body||{},hourly=Number(b.hourly_rate),minimum=Number(b.minimum_hours),delivery=Number(b.delivery_fee),halfDay=Number(b.half_day_rate),fullDay=Number(b.full_day_rate),commission=Number(b.worker_commission_percent);
+ if(!Number.isFinite(hourly)||hourly<1||hourly>1000000||!Number.isInteger(minimum)||minimum<1||minimum>720||!Number.isFinite(delivery)||delivery<0||delivery>100000000||!Number.isFinite(halfDay)||halfDay<1||halfDay>100000000||!Number.isFinite(fullDay)||fullDay<1||fullDay>100000000||!Number.isFinite(commission)||commission<0||commission>100)return res.status(400).json({error:'Revisa las tarifas, la duración mínima y el porcentaje del trabajador. El porcentaje debe estar entre 0 y 100.'});
+ const [settings]=await sql`update rental_settings set hourly_rate=${hourly},minimum_hours=${minimum},delivery_fee=${delivery},half_day_rate=${halfDay},full_day_rate=${fullDay},worker_commission_percent=${commission},updated_at=now()
   where organization_id=${access.business.organization_id} and rental_business_id=${access.business.id} returning *`;
  return res.status(200).json({settings});
 });
