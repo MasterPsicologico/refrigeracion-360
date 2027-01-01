@@ -1,6 +1,7 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { handler, requireUser, admin } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 export default handler(async (req, res) => {
   if (!['GET','POST','PATCH'].includes(req.method)) {
@@ -9,7 +10,7 @@ export default handler(async (req, res) => {
   }
   await ensureSchema();
   const user = await requireUser(req);
-  await admin(user);
+  await requirePlatformSuperAdmin(user);
   const sql = db();
 
   if (req.method === 'GET') {
