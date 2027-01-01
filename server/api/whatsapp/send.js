@@ -1,11 +1,13 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 export default handler(async (req, res) => {
   if (!only(req, res, 'POST')) return;
   await ensureSchema();
   const user = await requireUser(req);
+  await requirePlatformSuperAdmin(user);
   await requirePermission(user,'whatsapp.reply');
 
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
