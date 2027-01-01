@@ -1,13 +1,14 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
 import { handler, requireUser, admin } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 const MAX_BYTES=2*1024*1024;
 export default handler(async(req,res)=>{
  await ensureSchema();
  const me=await requireUser(req),sql=db();
  const userId=typeof req.query.user_id==='string'?req.query.user_id:me.id;
- if(userId!==me.id) await admin(me);
+ if(userId!==me.id) await requirePlatformSuperAdmin(me);
  const [target]=await sql`select id,organization_id from users where id=${userId} and organization_id=${me.organization_id}`;
  if(!target)return res.status(404).json({error:'Usuario no encontrado o inactivo.'});
  if(req.method==='GET'){
