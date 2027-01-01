@@ -1,6 +1,7 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
 import { handler, requireUser, requirePermission } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 const serviceRules = {
  'alquiler-lavadoras': { required:['washer_diagnostics'], bonus:['washer_mechanical','preventive_maintenance'] },
@@ -20,6 +21,7 @@ const norm=v=>String(v||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').tr
 export default handler(async(req,res)=>{
  await ensureSchema();
  const me=await requireUser(req);
+ await requirePlatformSuperAdmin(me);
  await requirePermission(me,'orders.assign');
  const orderId=typeof req.query.order_id==='string'?req.query.order_id:'';
  if(!orderId)return res.status(400).json({error:'Falta order_id.'});
