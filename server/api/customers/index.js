@@ -1,6 +1,7 @@
 import {db} from '../_lib/db.js';
 import {ensureSchema} from '../_lib/schema.js';
 import {handler,requireUser,requirePermission} from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 const clean=(value,max=180)=>String(value??'').replace(/[<>]/g,'').trim().slice(0,max);
 const phoneOf=value=>String(value||'').replace(/[^0-9+]/g,'').slice(0,30);
@@ -11,7 +12,7 @@ export default handler(async(req,res)=>{
   return res.status(405).json({error:'Método no permitido.'});
  }
  const me=await requireUser(req);
- if(!['owner','admin'].includes(me.role))return res.status(403).json({error:'Solo el propietario o administrador puede acceder al Cuaderno Digital.'});
+ await requirePlatformSuperAdmin(me);
  const sql=db();
  if(req.method==='GET'){
   await requirePermission(me,'orders.view');
