@@ -1,4 +1,5 @@
 import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
 const NVIDIA_CHAT_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
@@ -19,7 +20,7 @@ export default handler(async (req, res) => {
   if (!only(req, res, 'GET')) return;
 
   const user = await requireUser(req);
-  await admin(user);
+  await requirePlatformSuperAdmin(user);
 
   const apiKey = process.env.NVIDIA_API_KEY;
   if (!apiKey || !apiKey.trim()) {
