@@ -2,6 +2,7 @@ import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 import bcrypt from 'bcryptjs';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 const validDate = value => {
   if (value === null || value === '') return true;
@@ -17,6 +18,7 @@ const validDate = value => {
 
 export default handler(async (req, res) => {
   const me = await requireUser(req);
+  await requirePlatformSuperAdmin(me);
   const sql = db();
 
   if (req.method === 'GET') {

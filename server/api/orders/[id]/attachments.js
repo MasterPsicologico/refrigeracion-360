@@ -1,6 +1,7 @@
 import { db } from '../../_lib/db.js';
 import { ensureSchema } from '../../_lib/schema.js';
 import { handler, requireUser } from '../../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../../_lib/platform-access.js';
 
 const MAX_BYTES = 1200 * 1024;
 const allowed = new Set(['image/jpeg','image/png','image/webp']);
@@ -15,7 +16,8 @@ function decodeImage(dataUrl) {
 export default handler(async(req,res)=>{
   await ensureSchema();
   const me=await requireUser(req);
-  if(!['owner','admin','technician'].includes(me.role))return res.status(403).json({error:'No tienes permisos.'});
+  if(me.role!=='technician')await requirePlatformSuperAdmin(me);
+  if(me.role!=='technician'&&me.role!=='owner')return res.status(403).json({error:'No tienes permisos.'});
   const orderId=req.query.id;
   const [order]=await db()`select id,assigned_to from service_orders where id=${orderId} and organization_id=${me.organization_id}`;
   if(!order)return res.status(404).json({error:'Orden no encontrada.'});

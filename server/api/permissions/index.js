@@ -2,9 +2,11 @@ import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
 import { handler, requireUser, only, requirePermission } from '../_lib/auth.js';
 import { PERMISSIONS, ROLES, ROLE_LABELS, DEFAULT_PERMISSIONS } from '../_lib/permissions.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 export default handler(async (req,res) => {
   const me = await requireUser(req);
+  await requirePlatformSuperAdmin(me);
   const sql = db();
 
   if (req.method === 'GET') {

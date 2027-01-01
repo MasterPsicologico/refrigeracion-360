@@ -3,6 +3,7 @@ import { ensureSchema } from '../_lib/schema.js';
 import { ensureRentalSchema } from '../_lib/rental-schema.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
 import { ordersScopeFor } from '../_lib/orders-scope.js';
+import { requirePlatformSuperAdmin } from '../_lib/platform-access.js';
 
 export default handler(async (req, res) => {
   await ensureSchema();
@@ -110,6 +111,7 @@ export default handler(async (req, res) => {
     return res.json({ orders: [...rows, ...rentalRows].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)), businesses, scope });
   }
   if (!only(req, res, 'POST')) return;
+  await requirePlatformSuperAdmin(me);
   await requirePermission(me,'orders.create');
   const { customer_name, phone, address, city, equipment, service_type, description, scheduled_at, quoted_amount, service_slug } = req.body || {};
   const fullName=String(customer_name||'').trim().slice(0,120);

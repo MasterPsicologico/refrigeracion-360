@@ -1,6 +1,7 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 const levels=['basic','intermediate','advanced','expert'];
 const validText=(v,max=500)=>typeof v==='string'&&v.trim().length<=max;
@@ -9,11 +10,12 @@ export default handler(async(req,res)=>{
  const me=await requireUser(req),sql=db();
  if(req.method==='GET'){
   if(req.query.catalog==='1'){
+   if(me.role!=='technician')await requirePlatformSuperAdmin(me);
    const skills=await sql`select id,code,category,name,description,min_level from technician_skill_catalog where active=true order by category,name`;
    return res.json({skills});
   }
   const requested=typeof req.query.user_id==='string'?req.query.user_id:me.id;
-  if(requested!==me.id) await requirePermission(me,'allies.view');
+  if(requested!==me.id) await requirePlatformSuperAdmin(me);
   const [target]=await sql`select id,full_name,role,active from users where id=${requested} and organization_id=${me.organization_id} and role='technician'`;
   if(!target)return res.status(404).json({error:'Técnico aliado no encontrado.'});
   const [profile]=await sql`select * from technician_profiles where user_id=${requested} and organization_id=${me.organization_id}`;
@@ -39,6 +41,7 @@ export default handler(async(req,res)=>{
   return res.json({user:target,profile:profile||{relationship_type:'ally',city:'',department:'',service_radius_km:25,public_bio:'',onboarding_status:'incomplete',profile_visible:false,availability_status:'available',max_active_orders:3},skills,certifications,coverage_zones,performance});
  }
  if(req.method==='POST'){
+  if(me.role!=='technician')await requirePlatformSuperAdmin(me);
   const body=req.body||{},action=body.action;
   if(action==='profile'){
    if(me.role!=='technician') await requirePermission(me,'allies.manage');

@@ -1,13 +1,14 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 const URL='https://integrate.api.nvidia.com/v1/chat/completions';
 const DEFAULTS=['z-ai/glm-5.3-flash','minimaxai/minimax-m3.1-flash','nvidia/nemotron-3.5-lightning-30b-a3b'];
 const clean=(v,n=1000)=>typeof v==='string'?v.trim().slice(0,n):'';
 export default handler(async(req,res)=>{
  if(!only(req,res,'POST'))return;
- await ensureSchema();const me=await requireUser(req);await admin(me);
+ await ensureSchema();const me=await requireUser(req);await requirePlatformSuperAdmin(me);
  const apiKey=process.env.NVIDIA_API_KEY;if(!apiKey)return res.status(503).json({ok:false,code:'NVIDIA_API_KEY_MISSING',error:'NVIDIA_API_KEY no está configurada en este entorno.'});
  if(process.env.VERCEL_ENV==='production'&&process.env.NVIDIA_AI_LIVE_ENABLED!=='true')return res.status(409).json({ok:false,code:'NVIDIA_PRODUCTION_GATED',error:'La prueba NVIDIA está habilitada en Preview/Development. Producción permanece protegida hasta autorizar el proveedor para datos operativos.'});
  const sql=db();

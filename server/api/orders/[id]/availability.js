@@ -1,6 +1,7 @@
 import { db } from '../../_lib/db.js';
 import { ensureSchema } from '../../_lib/schema.js';
 import { handler, requireUser, requirePermission } from '../../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../../_lib/platform-access.js';
 
 const TIME_ZONE='America/Bogota';
 const validDate=value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(value||''))&&
@@ -11,6 +12,7 @@ export default handler(async(req,res)=>{
   if(req.method!=='GET')return res.status(405).json({error:'Método no permitido.'});
   await ensureSchema();
   const me=await requireUser(req);
+  if(me.role!=='technician')await requirePlatformSuperAdmin(me);
   await requirePermission(me,'orders.view');
   const orderId=String(req.query?.id||'');
   const date=String(req.query?.date||'');

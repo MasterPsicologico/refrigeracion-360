@@ -1,6 +1,7 @@
 import { ensureSchema } from '../_lib/schema.js';
 import { db } from '../_lib/db.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 const roundMoney = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
 const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
@@ -17,6 +18,7 @@ export default handler(async (req, res) => {
   const me = await requireUser(req), sql = db();
 
   if (req.method === 'GET') {
+    if(me.role!=='technician')await requirePlatformSuperAdmin(me);
     await requirePermission(me,'payments.view');
     const requested = req.query.technician_id;
     const targetId = me.role === 'technician' ? me.id : (uuid(requested) ? requested : null);
@@ -60,6 +62,7 @@ export default handler(async (req, res) => {
 
   if (!only(req, res, 'POST')) return;
   const body = req.body || {};
+  if(me.role!=='technician'&&body.action!=='report_payment')await requirePlatformSuperAdmin(me);
 
   if (body.action === 'save_profile') {
     const targetId = me.role === 'technician' ? me.id : body.technician_id;

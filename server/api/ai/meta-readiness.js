@@ -1,10 +1,11 @@
 import { handler, requireUser, admin, only } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 export default handler(async(req,res)=>{
  if(!only(req,res,'GET'))return;
  await ensureSchema();
- const me=await requireUser(req);await admin(me);
+ const me=await requireUser(req);await requirePlatformSuperAdmin(me);
  if(req.query?.mode==='verify-inbound'){
   const recipient=String(req.query.recipient||'').replace(/\D/g,'');
   const allowed=String(process.env.META_TEST_RECIPIENT||'').replace(/\D/g,'');
