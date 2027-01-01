@@ -63,10 +63,16 @@ export async function ensureRentalSchema(){
     hourly_rate numeric(14,2) not null default 3000 check(hourly_rate>=0),
     minimum_hours integer not null default 4 check(minimum_hours between 1 and 720),
     delivery_fee numeric(14,2) not null default 0 check(delivery_fee>=0),
+    half_day_rate numeric(14,2) not null default 15000 check(half_day_rate>=0),
+    full_day_rate numeric(14,2) not null default 30000 check(full_day_rate>=0),
+    worker_commission_percent numeric(5,2) not null default 30 check(worker_commission_percent between 0 and 100),
     currency text not null default 'COP',updated_at timestamptz not null default now()
    )`;
    await tx`alter table rental_settings add column if not exists id uuid default gen_random_uuid()`;
    await tx`alter table rental_settings add column if not exists rental_business_id uuid references rental_businesses(id) on delete cascade`;
+   await tx`alter table rental_settings add column if not exists half_day_rate numeric(14,2) not null default 15000 check(half_day_rate>=0)`;
+   await tx`alter table rental_settings add column if not exists full_day_rate numeric(14,2) not null default 30000 check(full_day_rate>=0)`;
+   await tx`alter table rental_settings add column if not exists worker_commission_percent numeric(5,2) not null default 30 check(worker_commission_percent between 0 and 100)`;
    await tx`alter table rental_settings alter column id set not null`;
    await tx`alter table rental_settings drop constraint if exists rental_settings_pkey`;
    await tx`alter table rental_settings add constraint rental_settings_pkey primary key(id)`;
@@ -93,6 +99,7 @@ export async function ensureRentalSchema(){
    await tx`alter table rental_orders add column if not exists payment_method text`;
    await tx`alter table rental_orders add column if not exists paid_at timestamptz`;
    await tx`alter table rental_orders add column if not exists payment_confirmed_by uuid references users(id) on delete set null`;
+   await tx`alter table rental_orders add column if not exists worker_commission_percent numeric(5,2) not null default 30 check(worker_commission_percent between 0 and 100)`;
     await tx`alter table rental_orders drop constraint if exists rental_orders_status_check`
     await tx`alter table rental_orders add constraint rental_orders_status_check check(status in ('received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available','cancelled'))`
     await tx`alter table rental_orders add column if not exists manager_acknowledged_at timestamptz`
