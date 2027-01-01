@@ -1,11 +1,13 @@
 import { db } from '../_lib/db.js';
 import { ensureSchema } from '../_lib/schema.js';
 import { handler, requireUser, admin, only, requirePermission } from '../_lib/auth.js';
+import {requirePlatformSuperAdmin} from '../_lib/platform-access.js';
 
 export default handler(async (req, res) => {
   if (!only(req, res, 'GET')) return;
   await ensureSchema();
   const user = await requireUser(req);
+  await requirePlatformSuperAdmin(user);
   await requirePermission(user,'whatsapp.view');
 
   const search = typeof req.query?.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
