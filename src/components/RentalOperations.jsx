@@ -18,7 +18,7 @@ const RentalScheduleEditor=React.lazy(()=>import('./rentals/RentalScheduleEditor
 const RentalWorkerWorkspace=React.lazy(()=>import('./rentals/RentalWorkerWorkspace.jsx'));
 const RentalModuleFallback=()=> <div className="rental-empty compact" role="status">Cargando módulo…</div>;
 
-import {money,localDateKey,rentalDeliveryDate,rentalPickupDate,rentalOperationalDate,rentalOperationalDates,rentalStatusLabels as labels,rentalStatusActions as actions} from '../lib/rental-domain.js';
+import {money,rentalWorkerCommission,localDateKey,rentalDeliveryDate,rentalPickupDate,rentalOperationalDate,rentalOperationalDates,rentalStatusLabels as labels,rentalStatusActions as actions} from '../lib/rental-domain.js';
 export default function RentalOperations({user,isVisible=true,onMenuClick=()=>{},menuOpen=false,openNewOrderOnMount=false,openNewOrderRequest=0,mobileGlobalOrdersPanel=null}){
  const managerRole=['owner','admin'].includes(user?.role);
  const cacheKey=cacheKeyForUser(user,'rental-dashboard');
@@ -89,7 +89,7 @@ export default function RentalOperations({user,isVisible=true,onMenuClick=()=>{}
  }).sort((a,b)=>new Date(a.order.estimated_delivery_at||a.order.pickup_at||a.order.delivered_at||a.order.created_at)-new Date(b.order.estimated_delivery_at||b.order.pickup_at||b.order.delivered_at||b.order.created_at)),[data.orders,user.id]);
  const workerTasksForDate=useMemo(()=>workerTasks.filter(task=>(task.dates||[task.date]).includes(calendarDate)),[workerTasks,calendarDate]);
  const workerOrders=useMemo(()=>data.orders.filter(order=>order.delivery_worker_id===user.id||order.pickup_worker_id===user.id),[data.orders,user.id]);
- const workerCommissionForOrder=o=>{const assigned=[o.delivery_worker_id,o.pickup_worker_id].filter(Boolean),distinct=new Set(assigned).size,share=distinct>1?0.5:assigned.includes(user.id)?1:0;return (Number(o.amount||0)+Number(o.delivery_fee||0))*Number(o.worker_commission_percent??data.settings?.worker_commission_percent??30)/100*share};
+ const workerCommissionForOrder=o=>rentalWorkerCommission({...o,worker_commission_percent:o.worker_commission_percent??data.settings?.worker_commission_percent??30},user.id);
  const workerPaymentSummary=useMemo(()=>({pendingCount:workerOrders.filter(o=>o.payment_status!=='paid'&&o.status!=='cancelled').length,paidCount:workerOrders.filter(o=>o.payment_status==='paid').length,earningsPending:workerOrders.filter(o=>o.payment_status!=='paid'&&o.status!=='cancelled').reduce((n,o)=>n+workerCommissionForOrder(o),0),earningsPaid:workerOrders.filter(o=>o.payment_status==='paid').reduce((n,o)=>n+workerCommissionForOrder(o),0),commissionPercent:Number(data.settings?.worker_commission_percent??30)}),[workerOrders,data.settings?.worker_commission_percent,user.id]);
  const workerOpenTasks=useMemo(()=>workerTasks.filter(({order})=>!['inspected','available','cancelled'].includes(order.status)),[workerTasks]);
  const workerHistoryTasks=useMemo(()=>workerTasks.filter(({order})=>['inspected','available','cancelled'].includes(order.status)),[workerTasks]);
