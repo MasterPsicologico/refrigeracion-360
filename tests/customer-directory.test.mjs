@@ -5,7 +5,7 @@ const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 
 test('directorio de clientes exige propietario o administrador y limita datos por organización',async()=>{
  const api=await read('../server/api/customers/index.js');
- assert.match(api,/\['owner','admin'\]\.includes\(me\.role\)/);
+ assert.match(api,/await requirePlatformSuperAdmin\(me\)/);
  assert.match(api,/organization_id=\$\{me\.organization_id\}/);
  assert.match(api,/orders\.view/);
  assert.match(api,/orders\.create/);
