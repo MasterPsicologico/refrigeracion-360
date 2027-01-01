@@ -9,7 +9,8 @@ test('the application exposes platform-wide sections only to the configured supe
   assert.match(app, /platformAdmin=user\.is_platform_super_admin===true/);
   assert.match(app, /\['owner-dashboard','orders','whatsapp','allies','team','payments','ai','catalog','customers'\]\.includes\(id\)\|\|platformAdmin/);
   assert.match(app, /keepTab\('orders',platformAdmin&&<section className="panel">/);
-  assert.match(app, /\{\(platformAdmin\|\|admin\)&&<button className="mobile-create-order"/);\n  assert.match(app, /if\(platformAdmin\)\{setShowServicePicker\(true\);return;\}setRentalCreateRequest\(v=>v\+1\);setTab\('orders'\)/);
+  assert.match(app, /\{\(platformAdmin\|\|admin\)&&<button className="mobile-create-order"/);
+  assert.match(app, /if\(platformAdmin\)\{setShowServicePicker\(true\);return;\}setRentalCreateRequest\(v=>v\+1\);setTab\('orders'\)/);
 });
 
 test('organization-wide order creation and detail operations require platform super admin', () => {
