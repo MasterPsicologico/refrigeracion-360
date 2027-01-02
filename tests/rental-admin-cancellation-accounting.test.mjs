@@ -34,6 +34,6 @@ test('deleting a card also cancels its task, reverses paid income and records ad
 
 test('washer status opens the latest associated order instead of routing to inventory',()=>{
  assert.match(ui,/activeOrder:related\.find\([\s\S]*?\)\|\|related\[0\]\|\|null/);
- assert.match(ui,/setSelected\(machine\.activeOrder\)/);
+ assert.match(ui,/setSelected\(machine\.activeOrder\)/);\n assert.match(ui,/onClick=\{\(\)=>cancelRentalOrder\(o\)\}/);
  assert.doesNotMatch(ui,/onClick=\{\(\)=>setActivePanel\('inventory'\)\}>Revisar equipo/);
 });
