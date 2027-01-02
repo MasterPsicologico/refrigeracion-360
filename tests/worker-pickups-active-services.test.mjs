@@ -35,3 +35,9 @@ test('manager order calendar renders ten cards per page',()=>{
  assert.match(operations,/ordersForSelectedDate\.slice\(\(ordersPage-1\)\*10,ordersPage\*10\)/);
  assert.match(operations,/Paginación de órdenes/);
 });
+
+test('manager pagination declares selected-date orders before deriving the visible page',()=>{
+ const dateOrders=operations.indexOf('const ordersForSelectedDate=useMemo');
+ const paginatedOrders=operations.indexOf('const ordersForSelectedDatePage=useMemo');
+ assert.ok(dateOrders>=0&&paginatedOrders>dateOrders,'selected-date orders must be initialized before pagination reads them');
+});
