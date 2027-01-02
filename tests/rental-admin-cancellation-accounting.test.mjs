@@ -13,7 +13,7 @@ test('administrative cancellation is available for active and completed rental s
 });
 
 test('cancelling a paid order reverses its accounting value and keeps a complete audit trail',()=>{
- const block=api.slice(api.indexOf("if(action==='confirm'||action==='cancel')"),api.indexOf("if(action==='adjust_financials')"));
+ const block=api.slice(api.indexOf("if(action==='confirm'||action==='cancel')"),api.indexOf('// Legacy rentals'));
  assert.match(block,/payment_status=case when payment_status='paid' then 'refunded' else payment_status end/);
  assert.match(block,/'payment_reversed'/);
  assert.match(block,/'administrator_order_cancelled'/);
