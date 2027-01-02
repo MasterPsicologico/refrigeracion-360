@@ -45,7 +45,7 @@ const rentalHandler=handler(async(req,res)=>{
   return res.status(200).json({business:{id:business.id,name:business.name,created_by:business.created_by,membership_role:access.role,owner_delivery_enabled:Boolean(business.owner_delivery_enabled),service_city:business.service_city,service_department:business.service_department,service_address:business.service_address,service_latitude:business.service_latitude,service_longitude:business.service_longitude,service_area_enabled:business.service_area_enabled},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers,publicRequests});
  }
  if(req.method==='POST'){
-  if(!canManage&&access.role!=='worker')return res.status(403).json({error:'No tienes permiso para registrar alquileres en esta empresa.'});
+  if(!canManage)return res.status(403).json({error:'Solo el dueño o administrador puede crear alquileres desde el panel interno. El trabajador puede gestionar únicamente los servicios que le fueron asignados.'});
   const body=req.body||{};
   if(body.action==='public_request_status'){
    if(!canManage)return res.status(403).json({error:'Solo el administrador puede gestionar solicitudes públicas.'});

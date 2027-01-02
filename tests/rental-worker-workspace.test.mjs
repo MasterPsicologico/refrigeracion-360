@@ -61,3 +61,5 @@ test('la agenda del administrador pagina pedidos en bloques de diez y usa contro
  assert.match(parent,/className="rental-history-pagination"/);
  assert.match(parent,/className="rental-pagination-button primary"/);
 });
+
+test('commission reporting does not equate customer payment with worker commission settlement',async()=>{ const panel=await read('../src/components/rentals/RentalWorkerWorkspace.jsx'); assert.match(panel,/El pago del cliente no significa que la comisión ya se haya liquidado al trabajador/); assert.match(panel,/no equivale a comisión liquidada al trabajador/); });
