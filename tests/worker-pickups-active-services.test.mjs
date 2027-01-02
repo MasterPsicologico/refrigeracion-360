@@ -41,3 +41,8 @@ test('manager pagination declares selected-date orders before deriving the visib
  const paginatedOrders=operations.indexOf('const ordersForSelectedDatePage=useMemo');
  assert.ok(dateOrders>=0&&paginatedOrders>dateOrders,'selected-date orders must be initialized before pagination reads them');
 });
+
+test('delivery and pickup are preserved as separate worker tasks when assigned to the same person',()=>{ assert.match(operations,/if\(isDelivery\)tasks\.push/); assert.match(operations,/if\(isPickup\)tasks\.push/); });
+test('cancelled assignments remain eligible for worker history',()=>{ assert.match(operations,/pickupStatuses=\['delivered',[^;]*'cancelled'\]/); assert.match(operations,/deliveryStatuses=\['received',[^;]*'cancelled'\]/); });
+test('worker history supports server pagination beyond the first 250 records',()=>{ assert.match(operations,/loadMoreWorkerHistory=async/); assert.match(operations,/&offset=\x27\+offset/); assert.match(operations,/hasMoreHistory=\{Boolean\(data\.hasMoreOrders\)\}/); });
+test('server denies workers permission to create internal rentals through POST',async()=>{ const api=await read('../server/api/rentals/index.js'); assert.match(api,/if\(!canManage\)return res\.status\(403\)\.json\(\{error:'Solo el dueño o administrador puede crear alquileres/); });

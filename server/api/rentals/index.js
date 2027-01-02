@@ -14,6 +14,7 @@ const rentalHandler=handler(async(req,res)=>{
  const requestedId=cleanText(req.query?.business_id||req.body?.business_id,64);
  const access=await rentalBusinessAccess(user,requestedId),business=access.business,businessId=business.id,canManage=access.canManage;
  if(req.method==='GET'){
+  if(!canManage)return res.status(403).json({error:'Solo la administración puede crear alquileres internos. El trabajador puede gestionar únicamente las tareas que tiene asignadas.'});
   const [settings]=await sql`select * from rental_settings where organization_id=${business.organization_id} and rental_business_id=${businessId}`;
   const publicRequests=canManage?await sql`select p.id,p.customer_name,p.phone,p.address,p.city,p.department,p.latitude,p.longitude,p.status,p.scheduled_delivery_at,p.created_at,p.converted_order_id,r.status as rental_status,r.worker_assignment_status,r.estimated_delivery_at,r.machine_id,m.asset_code as machine_code,du.full_name as delivery_worker_name from rental_public_requests p left join rental_orders r on r.id=p.converted_order_id left join rental_machines m on m.id=r.machine_id left join users du on du.id=r.delivery_worker_id where p.rental_business_id=${businessId} order by p.created_at desc limit 100`:[];
   const orderOffset=Math.max(0,Math.min(1000000,Number.parseInt(req.query?.offset||'0',10)||0));
@@ -33,8 +34,8 @@ const rentalHandler=handler(async(req,res)=>{
      from rental_orders r left join rental_machines m on m.id=r.machine_id
      left join users du on du.id=r.delivery_worker_id left join users pu on pu.id=r.pickup_worker_id left join rental_public_requests p on p.converted_order_id=r.id and p.rental_business_id=r.rental_business_id
      where r.organization_id=${business.organization_id} and r.rental_business_id=${businessId}
-      and (r.archived_at is null or ((r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) and r.status not in ('available','cancelled','collected','inspected')))
-      and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) order by r.created_at desc limit 250`;
+      and (r.archived_at is null or ((r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) and r.status not in ('available','collected','inspected')))
+      and (r.delivery_worker_id=${user.id} or r.pickup_worker_id=${user.id}) order by r.created_at desc limit 250 offset ${orderOffset}`;
   const reminderAcks=await sql`select rental_order_id,reminder_type from rental_order_reminder_acknowledgements where rental_business_id=${businessId} and user_id=${user.id}`;
   const ackSet=new Set(reminderAcks.map(x=>x.rental_order_id+':'+x.reminder_type));
   orders=orders.map(order=>({...order,pickup_reminder_15m_acknowledged_by_me:ackSet.has(order.id+':15m'),pickup_reminder_due_acknowledged_by_me:ackSet.has(order.id+':due')}));
@@ -44,7 +45,7 @@ const rentalHandler=handler(async(req,res)=>{
   return res.status(200).json({business:{id:business.id,name:business.name,created_by:business.created_by,membership_role:access.role,owner_delivery_enabled:Boolean(business.owner_delivery_enabled),service_city:business.service_city,service_department:business.service_department,service_address:business.service_address,service_latitude:business.service_latitude,service_longitude:business.service_longitude,service_area_enabled:business.service_area_enabled},canManage,settings,machines,orders,hasMoreOrders:orders.length===250,workers,publicRequests});
  }
  if(req.method==='POST'){
-  if(!canManage&&access.role!=='worker')return res.status(403).json({error:'No tienes permiso para registrar alquileres en esta empresa.'});
+  if(!canManage)return res.status(403).json({error:'Solo el dueño o administrador puede crear alquileres desde el panel interno. El trabajador puede gestionar únicamente los servicios que le fueron asignados.'});
   const body=req.body||{};
   if(body.action==='public_request_status'){
    if(!canManage)return res.status(403).json({error:'Solo el administrador puede gestionar solicitudes públicas.'});
