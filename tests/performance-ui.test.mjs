@@ -109,7 +109,7 @@ test('el administrador descarta una notificación obsoleta sin mostrar error de 
 
 test('el calendario de administración abre hoy, permite conservar otra fecha y centra el día seleccionado',async()=>{
  const source=await read('../src/components/RentalOperations.jsx');
- assert.match(source,/activePanel==='orders'&&data\.canManage\)setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
+ assert.match(source,/activePanel==='orders'&&data\.canManage\)\{setCalendarDate\(localDateKey\(new Date\(\)\)\);setOrdersPage\(1\)\}/);
  assert.match(source,/setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
  assert.match(source,/const centerSelectedDay=\(\)=>/);
  assert.match(source,/button\.getAttribute\('aria-pressed'\)==='true'/);
