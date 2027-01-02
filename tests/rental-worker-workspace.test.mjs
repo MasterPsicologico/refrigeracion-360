@@ -37,6 +37,6 @@ test('el inicio del trabajador muestra cuatro métricas propias y permite recupe
  assert.match(parent,/workerDeliveriesPending/);
  assert.match(parent,/workerPickupsPending/);
  assert.match(panel,/workerOpenTasks\.map/);
- assert.match(panel,/onRefresh=\{\}/);
+ assert.match(panel,/onRefresh=\(\)=>\{\}/);
  assert.match(panel,/Actualizar mis servicios/);
 });
