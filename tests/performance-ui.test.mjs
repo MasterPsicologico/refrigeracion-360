@@ -55,7 +55,7 @@ test('el botón Iniciar recogida abre el expediente en vez de enviar una salida 
 
 test('al abrir órdenes de alquiler selecciona hoy y al navegar centra la fecha seleccionada',async()=>{
  const source=await read('../src/components/RentalOperations.jsx');
- assert.match(source,/activePanel==='orders'&&data\.canManage\)setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
+ assert.match(source,/activePanel==='orders'&&data\.canManage\)\{setCalendarDate\(localDateKey\(new Date\(\)\)\);setOrdersPage\(1\)\}/);
  assert.match(source,/activePanel!=='orders'\|\|!data\.canManage/);
  assert.match(source,/const centerSelectedDay=\(\)=>/);
  assert.match(source,/button\.getAttribute\('aria-pressed'\)==='true'/);
