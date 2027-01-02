@@ -21,3 +21,5 @@ test('la agenda del trabajador reserva espacio lateral para centrar también el 
  assert.match(parent,/const centerWorkerSelectedDay=\(\)=>/);
  assert.match(parent,/setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
 });
+
+test('el panel del trabajador muestra sus ganancias calculadas por comisión',async()=>{const parent=await read('../src/components/RentalOperations.jsx');const panel=await read('../src/components/rentals/RentalWorkerWorkspace.jsx');assert.match(parent,/earningsPaid/);assert.match(parent,/worker_commission_percent/);assert.match(panel,/Mi ganancia confirmada/);assert.match(panel,/Tu ganancia estimada/)});

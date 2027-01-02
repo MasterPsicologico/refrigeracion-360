@@ -1,5 +1,5 @@
 import {WashingMachine,ClipboardList,WalletCards,UserRound,ChevronRight,X,Users} from 'lucide-react';
-import {money,rentalStatusLabels as labels} from '../../lib/rental-domain.js';
+import {money,rentalWorkerCommission,rentalStatusLabels as labels} from '../../lib/rental-domain.js';
 
 /**
  * Espacio de trabajo del trabajador: servicios, historial, recaudos y cuenta.
@@ -7,7 +7,7 @@ import {money,rentalStatusLabels as labels} from '../../lib/rental-domain.js';
  */
 export default function RentalWorkerWorkspace({
  user={},data={},realtimeStatus='connecting',workerPanel='home',setWorkerPanel=()=>{},
- workerOpenTasks=[],workerHistoryTasks=[],workerPaymentSummary={pending:0,paid:0,pendingCount:0,paidCount:0},
+ workerOpenTasks=[],workerHistoryTasks=[],workerPaymentSummary={pending:0,paid:0,pendingCount:0,paidCount:0,earningsPending:0,earningsPaid:0,commissionPercent:30},
  workerOrders=[],onOpenOrder=()=>{},onRegisterPayment=()=>{},
 }) {
  if(data.canManage||workerPanel==='home')return null;
@@ -29,10 +29,10 @@ export default function RentalWorkerWorkspace({
      {workerHistoryTasks.length?workerHistoryTasks.map(({order,kind})=><article className="rental-worker-service-row completed" key={order.id+'-'+kind}><div><b>{kind==='pickup'?'Recogida':'Entrega'}</b><small>{order.customer_name||'Cliente'} · {order.machine_code||'Lavadora'}</small><small>{new Date(order.collected_at||order.delivered_at||order.created_at).toLocaleString('es-CO')}</small><span className="rental-worker-task-status">{labels[order.status]||order.status}</span></div><button type="button" onClick={()=>onOpenOrder(order)}>Expediente <ChevronRight size={15}/></button></article>):<p className="rental-worker-panel-muted">Los servicios finalizados aparecerán aquí.</p>}
     </div>}
     {workerPanel==='payments'&&<div className="rental-dashboard-panel-content rental-worker-payments-panel">
-     <div className="rental-worker-panel-metrics"><article><span>Por confirmar</span><b>{money(workerPaymentSummary.pending)}</b><small>{workerPaymentSummary.pendingCount} servicios</small></article><article><span>Pagos confirmados</span><b>{money(workerPaymentSummary.paid)}</b><small>{workerPaymentSummary.paidCount} servicios</small></article></div>
-     <p className="rental-worker-panel-muted">Los valores se calculan únicamente con alquileres asignados a tu cuenta. Confirmar el pago significa registrar que recibiste el dinero; entregar el recaudo a administración es un proceso distinto.</p>
-     {workerOrders.filter(order=>order.payment_status!=='paid'&&order.status!=='cancelled').map(order=><article className="rental-worker-service-row" key={order.id}><div><b>{order.customer_name||'Cliente'}</b><small>{order.machine_code||'Lavadora'} · {money(Number(order.amount||0)+Number(order.delivery_fee||0))}</small><span className="rental-worker-task-status">Pago pendiente</span></div><button type="button" onClick={()=>onRegisterPayment(order)}>Registrar pago <ChevronRight size={15}/></button></article>)}
-     {workerOrders.filter(order=>order.payment_status==='paid').map(order=><article className="rental-worker-service-row completed" key={order.id}><div><b>{order.customer_name||'Cliente'}</b><small>{order.machine_code||'Lavadora'} · {money(Number(order.amount||0)+Number(order.delivery_fee||0))}</small><span className="rental-worker-task-status">Pagado {order.paid_at?'· '+new Date(order.paid_at).toLocaleDateString('es-CO'):''}</span></div><button type="button" onClick={()=>onOpenOrder(order)}>Ver expediente <ChevronRight size={15}/></button></article>)}
+     <div className="rental-worker-panel-metrics"><article><span>Mi ganancia pendiente</span><b>{money(workerPaymentSummary.earningsPending)}</b><small>{workerPaymentSummary.pendingCount} servicios sin pagar</small></article><article><span>Mi ganancia confirmada</span><b>{money(workerPaymentSummary.earningsPaid)}</b><small>{workerPaymentSummary.paidCount} servicios pagados</small></article></div>
+     <p className="rental-worker-panel-muted">Tu ganancia se calcula con el porcentaje acordado para cada alquiler. Si entrega y recogida las realizan trabajadores distintos, la comisión se divide entre ambos; si participa uno solo, recibe el porcentaje completo.</p>
+     {workerOrders.filter(order=>order.payment_status!=='paid'&&order.status!=='cancelled').map(order=><article className="rental-worker-service-row" key={order.id}><div><b>{order.customer_name||'Cliente'}</b><small>{order.machine_code||'Lavadora'} · Total {money(Number(order.amount||0)+Number(order.delivery_fee||0))}</small><small>Tu ganancia estimada: {rentalWorkerCommission(order,user.id)} · {Number(order.worker_commission_percent??workerPaymentSummary.commissionPercent??30)}%</small><span className="rental-worker-task-status">Pago pendiente</span></div><button type="button" onClick={()=>onRegisterPayment(order)}>Registrar pago <ChevronRight size={15}/></button></article>)}
+     {workerOrders.filter(order=>order.payment_status==='paid').map(order=><article className="rental-worker-service-row completed" key={order.id}><div><b>{order.customer_name||'Cliente'}</b><small>{order.machine_code||'Lavadora'} · Total {money(Number(order.amount||0)+Number(order.delivery_fee||0))}</small><small>Tu ganancia: {rentalWorkerCommission(order,user.id)}</small><span className="rental-worker-task-status">Pagado {order.paid_at?'· '+new Date(order.paid_at).toLocaleDateString('es-CO'):''}</span></div><button type="button" onClick={()=>onOpenOrder(order)}>Ver expediente <ChevronRight size={15}/></button></article>)}
      {!workerOrders.length&&<div className="rental-worker-empty"><WalletCards/><b>Aún no hay recaudos</b><p>Los pagos de tus servicios aparecerán aquí.</p></div>}
     </div>}
     {workerPanel==='account'&&<div className="rental-dashboard-panel-content rental-worker-account-panel">

@@ -1478,3 +1478,21 @@ html,body,#root{width:100%;min-width:0;min-height:100%;margin:0}
 
 /* Keep visited application sections mounted without occupying layout when inactive. */
 .persistent-tab-panel{display:contents}.persistent-tab-panel[hidden]{display:none!important}
+
+/* Branded startup: keep the public hero identity visible during auth/bootstrap. */
+.startup-splash{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;min-height:100svh;overflow:hidden;padding:clamp(24px,6vw,76px);background:linear-gradient(115deg,#f5faff 0%,#f7fbff 48%,#e8f4ff 100%);color:#082b53;font-family:'DM Sans',sans-serif}
+.startup-splash:before{content:"";position:absolute;z-index:-1;width:min(78vw,620px);aspect-ratio:1;right:-18%;top:8%;border-radius:50%;background:radial-gradient(circle,#c8e8f4 0,#dff1f8 45%,transparent 72%);opacity:.85}
+.startup-splash-brand{position:absolute;top:clamp(22px,5vh,48px);left:clamp(24px,6vw,76px);display:flex;align-items:center;gap:12px;color:#082b53;font-weight:900;font-size:clamp(12px,2vw,16px);letter-spacing:1.2px}
+.startup-splash-brand b{color:#079aa5}
+.startup-splash-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#0f766e;color:#fff;font-size:30px;line-height:1;box-shadow:0 8px 22px #0f766e30}
+.startup-splash-copy{width:min(100%,760px);margin:auto 0;padding:78px 0 44px}
+.startup-splash-kicker{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border-radius:40px;background:#dff8f1;color:#07345b;font-size:clamp(10px,1.7vw,14px);font-weight:850;letter-spacing:.8px}
+.startup-splash-copy h1{margin:24px 0 16px;color:#082b53;font:800 clamp(37px,7.4vw,76px)/1.02 Manrope,'DM Sans',sans-serif;letter-spacing:-2.5px}
+.startup-splash-copy h1 em{color:#079aa5;font-style:normal}
+.startup-splash-copy>p{max-width:560px;margin:0;color:#35536c;font-size:clamp(14px,2.2vw,19px);line-height:1.55}
+.startup-splash-status{display:inline-flex;align-items:center;gap:10px;margin-top:30px;color:#0f766e;font-size:13px;font-weight:800}
+.startup-splash-status i{width:9px;height:9px;border-radius:50%;background:#08a986;box-shadow:0 0 0 5px #08a98620;animation:startup-pulse 1.5s ease-in-out infinite}
+.startup-splash-footer{position:absolute;bottom:clamp(22px,5vh,48px);left:clamp(24px,6vw,76px);color:#71889b;font-size:12px;font-weight:650;letter-spacing:.2px}
+@keyframes startup-pulse{50%{opacity:.45;transform:scale(.82)}}
+@media(max-width:600px){.startup-splash{padding:24px}.startup-splash-brand{left:24px;top:28px}.startup-splash-copy{padding-top:78px}.startup-splash-copy h1{letter-spacing:-1.8px}.startup-splash-copy>p{max-width:390px}.startup-splash-footer{left:24px;bottom:28px}}
+@media(prefers-reduced-motion:reduce){.startup-splash-status i{animation:none}}
