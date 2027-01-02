@@ -77,13 +77,17 @@ export default function RentalOperations({user,isVisible=true,onMenuClick=()=>{}
   return()=>{stopped=true;if(reconnectTimer)window.clearTimeout(reconnectTimer);if(stream)stream.close();if(realtimeRefreshTimer.current)window.clearTimeout(realtimeRefreshTimer.current)};
  },[]);
  const filtered=useMemo(()=>data.orders.filter(o=>[o.id,o.customer_name,o.phone,o.address,o.status,o.machine_code].join(' ').toLowerCase().includes(search.toLowerCase())),[data.orders,search]);
+ const machineStatusById=useMemo(()=>new Map((data.machines||[]).map(machine=>[machine.id,machine.status])),[data.machines]);
  const workerTasks=useMemo(()=>data.orders.flatMap(order=>{
   const deliveryStatuses=['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available','cancelled'];
   const pickupStatuses=['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available'];
   // Si no se designó a otra persona, quien entregó conserva la recogida.
   const isPickup=(order.pickup_worker_id===user.id||(!order.pickup_worker_id&&order.delivery_worker_id===user.id))&&pickupStatuses.includes(order.status);
   const isDelivery=order.delivery_worker_id===user.id&&deliveryStatuses.includes(order.status);
-  if(isPickup)return [{order,kind:'pickup',date:rentalPickupDate(order),dates:[rentalPickupDate(order)].filter(Boolean)}];
+  // El inventario es la fuente operativa de disponibilidad física: si la lavadora ya figura disponible, la recogida no puede seguir pendiente en el panel del trabajador.
+  const pickupAlreadyReturned=isPickup&&machineStatusById.get(order.machine_id)==='available';
+  const taskOrder=pickupAlreadyReturned?{...order,status:'available',pickup_resolved_by_inventory:true}:order;
+  if(isPickup)return [{order:taskOrder,kind:'pickup',date:rentalPickupDate(order),dates:[rentalPickupDate(order)].filter(Boolean)}];
   if(isDelivery)return [{order,kind:'delivery',date:rentalDeliveryDate(order),dates:[...new Set([rentalDeliveryDate(order)].filter(Boolean))]}];
   return [];
  }).sort((a,b)=>new Date(a.order.estimated_delivery_at||a.order.pickup_at||a.order.delivered_at||a.order.created_at)-new Date(b.order.estimated_delivery_at||b.order.pickup_at||b.order.delivered_at||b.order.created_at)),[data.orders,user.id]);
