@@ -22,7 +22,7 @@ test('la agenda del trabajador reserva espacio lateral para centrar también el 
  assert.match(parent,/setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
 });
 
-test('el panel del trabajador muestra sus ganancias calculadas por comisión',async()=>{const parent=await read('../src/components/RentalOperations.jsx');const panel=await read('../src/components/rentals/RentalWorkerWorkspace.jsx');assert.match(parent,/earningsPaid/);assert.match(parent,/worker_commission_percent/);assert.match(panel,/Mi ganancia confirmada/);assert.match(panel,/Tu ganancia estimada/)});
+test('el panel del trabajador muestra sus ganancias calculadas por comisión',async()=>{const parent=await read('../src/components/RentalOperations.jsx');const panel=await read('../src/components/rentals/RentalWorkerWorkspace.jsx');assert.match(parent,/earningsPaid/);assert.match(parent,/worker_commission_percent/);assert.match(panel,/Comisión calculada sobre cobros confirmados/);assert.match(panel,/Comisión estimada:/)});
 
 
 test('el inicio del trabajador muestra cuatro métricas propias y permite recuperar todos sus servicios activos',async()=>{
@@ -32,7 +32,7 @@ test('el inicio del trabajador muestra cuatro métricas propias y permite recupe
  assert.match(parent,/Mis servicios activos/);
  assert.match(parent,/Entregas pendientes/);
  assert.match(parent,/Recogidas pendientes/);
- assert.match(parent,/Mi ganancia confirmada/);
+ assert.match(parent,/Comisión generada · cliente pagó/);
  assert.match(parent,/onClick=\{\(\)=>setWorkerPanel\('services'\)\}/);
  assert.match(parent,/workerDeliveriesPending/);
  assert.match(parent,/workerPickupsPending/);
