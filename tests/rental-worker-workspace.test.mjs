@@ -36,7 +36,7 @@ test('el inicio del trabajador muestra cuatro métricas propias y permite recupe
  assert.match(parent,/onClick=\{\(\)=>setWorkerPanel\('services'\)\}/);
  assert.match(parent,/workerDeliveriesPending/);
  assert.match(parent,/workerPickupsPending/);
- assert.match(panel,/workerOpenTasks\.map/);
+ assert.ok(panel.includes("workerOpenTasks.filter(task=>task.kind!=='pickup').map"));
  assert.match(panel,/onRefresh=\(\)=>\{\}/);
  assert.match(panel,/Actualizar mis servicios/);
 });

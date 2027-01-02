@@ -41,10 +41,10 @@ export default handler(async(req,res)=>{
  const valid=validOrders.filter(o=>o.status!=='cancelled');
  const active=validOrders.filter(o=>activeStatuses.includes(o.status));
  const completed=validOrders.filter(o=>completedStatuses.includes(o.status));
- const paid=validOrders.filter(o=>o.payment_status==='paid');
+ const paid=valid.filter(o=>o.payment_status==='paid');
  const totalValue=valid.filter(o=>o.payment_status!=='refunded').reduce((s,o)=>s+money(o.amount)+money(o.delivery_fee),0);
  const collectedValue=paid.reduce((s,o)=>s+money(o.amount)+money(o.delivery_fee),0);
- const customers=new Set(orders.map(o=>String(o.phone||'').replace(/\D/g,'')).filter(Boolean)).size;
+ const customers=new Set(valid.map(o=>String(o.phone||'').replace(/\D/g,'')).filter(Boolean)).size;
  const hourly=Array.from({length:24},(_,h)=>({label:String(h).padStart(2,'0')+':00',actual:0}));
  const weekStart=shiftDay(today,-((weekday+6)%7));
  const week=Array.from({length:7},(_,i)=>({date:shiftDay(weekStart,i),label:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i],actual:0}));

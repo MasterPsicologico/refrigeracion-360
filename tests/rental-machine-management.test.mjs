@@ -66,5 +66,5 @@ test('administración confirma o cancela pedidos con cambios persistentes y cons
  assert.match(api,/order_cancelled/);
  assert.match(ui,/managePendingOrder\('confirm'\)/);
  assert.match(ui,/managePendingOrder\('cancel'\)/);
- assert.match(ui,/¿Cancelar este pedido\?/);
+ assert.match(ui,/¿Cancelar definitivamente este pedido\?/);
 });

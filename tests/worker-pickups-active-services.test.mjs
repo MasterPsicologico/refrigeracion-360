@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const operations=readFileSync(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');
+const workspace=readFileSync(new URL('../src/components/rentals/RentalWorkerWorkspace.jsx',import.meta.url),'utf8');
+test('worker pending pickups include only actionable pickup statuses',()=>{
+ assert.match(operations,/workerPickupTasks=useMemo\(\(\)=>workerOpenTasks\.filter\(\(\{order,kind\}\)=>kind==='pickup'&&\['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'\]\.includes\(order\.status\)\)/);
+ assert.match(operations,/workerPickupsPending=workerPickupTasks\.length/);
+});
+test('worker services workspace separates pending pickups, active services and history',()=>{
+ assert.match(workspace,/Recogidas pendientes/);
+ assert.match(workspace,/Servicios activos/);
+ assert.match(workspace,/Historial de servicios/);
+ assert.match(workspace,/workerPickupTasks\.map/);
+ assert.match(workspace,/workerOpenTasks\.filter\(task=>task\.kind!=='pickup'\)/);
+ assert.match(workspace,/workerHistoryTasks\.map/);
+});
+test('worker can reopen an active service or pending pickup from its expediente',()=>{
+ assert.match(workspace,/onClick=\{\(\)=>onOpenOrder\(order\)\}/);
+ assert.match(workspace,/Pedidos de entrega o alquiler que siguen en curso/);
+});
