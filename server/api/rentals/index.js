@@ -284,25 +284,29 @@ const rentalHandler=handler(async(req,res)=>{
      values(${business.organization_id},${businessId},${id},${user.id},'confirm','received','confirmed',${tx.json({source:'administrator_confirmation'})})`;
     return {order,confirmed:true};
    }
-   const cancellableStatuses=['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'];
-   if(!cancellableStatuses.includes(locked.status))throw Object.assign(new Error('Este pedido ya terminó o fue cancelado; no se puede cancelar nuevamente.'),{status:409});
+   const cancellableStatuses=['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available'];
+   if(!cancellableStatuses.includes(locked.status))throw Object.assign(new Error('Este pedido ya está cancelado o cambió de estado. Actualiza la pantalla.'),{status:409});
    const requiresRecovery=['worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(locked.status);
-   const [order]=await tx`update rental_orders set status='cancelled',archived_at=now(),worker_assignment_status='cancelled',worker_assignment_pending_at=null,updated_at=now() where id=${id} and status=${locked.status} and archived_at is null returning *`;
-   if(!order)throw Object.assign(new Error('No se pudo cancelar el pedido porque cambió al mismo tiempo. Actualiza el expediente e inténtalo de nuevo.'),{status:409});
+   const reversed=locked.payment_status==='paid';
+   const totalAmount=Number(locked.amount||0)+Number(locked.delivery_fee||0);
+   const [order]=await tx`update rental_orders set status='cancelled',archived_at=now(),payment_status=case when payment_status='paid' then 'refunded' else payment_status end,worker_assignment_status='cancelled',worker_assignment_pending_at=null,updated_at=now() where id=${id} and status=${locked.status} and archived_at is null returning *`;
+   if(!order)throw Object.assign(new Error('No se pudo cancelar el pedido porque cambió al mismo tiempo. Actualiza la pantalla e inténtalo de nuevo.'),{status:409});
    if(locked.machine_id){
     const [machine]=await tx`select status from rental_machines where id=${locked.machine_id} and rental_business_id=${businessId} for update`;
     if(machine&&['assigned','rented'].includes(machine.status)){
      const nextMachineStatus=requiresRecovery?'maintenance':'available';
      await tx`update rental_machines set status=${nextMachineStatus},updated_at=now() where id=${locked.machine_id} and rental_business_id=${businessId} and status=${machine.status}`;
      await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-      values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},'order_cancelled',${machine.status},${nextMachineStatus},${tx.json({reason:'Pedido cancelado por administración',requires_physical_recovery:requiresRecovery,inventory_note:requiresRecovery?'Lavadora pendiente de recuperación física; revisar antes de volver a marcarla disponible.':'Reserva liberada por cancelación antes de la entrega.'})})`;
+      values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},'order_cancelled',${machine.status},${nextMachineStatus},${tx.json({reason:'Pedido cancelado por administración',requires_physical_recovery:requiresRecovery,inventory_note:requiresRecovery?'Lavadora pendiente de recuperación física; revisar antes de volver a marcarla disponible.':'Reserva liberada por cancelación administrativa.'})})`;
     }
    }
+   if(reversed)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+    values(${business.organization_id},${businessId},${id},${user.id},'payment_reversed',${locked.status},'cancelled',${tx.json({reason:'Pedido cancelado por administración; recaudo excluido de ingresos y cuentas',customer_name:locked.customer_name,amount:totalAmount,payment_method:locked.payment_method,original_paid_at:locked.paid_at})})`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-    values(${business.organization_id},${businessId},${id},${user.id},'cancel',${locked.status},'cancelled',${tx.json({source:'administrator_cancellation',archived:true,worker_assignment_status:'cancelled',requires_physical_recovery:requiresRecovery,payment_status_preserved:locked.payment_status,refund_not_automatic:true})})`;
-   return {order,cancelled:true,requiresRecovery};
+    values(${business.organization_id},${businessId},${id},${user.id},'administrator_order_cancelled',${locked.status},'cancelled',${tx.json({source:'administrator_cancellation',administrator_name:user.full_name||user.username||'Administrador',customer_name:locked.customer_name,customer_phone:locked.phone,amount:Number(locked.amount||0),delivery_fee:Number(locked.delivery_fee||0),total_amount:totalAmount,previous_payment_status:locked.payment_status,payment_reversed:reversed,requires_physical_recovery:requiresRecovery,reason:'Cancelación administrativa solicitada por el responsable de la empresa.'})})`;
+   return {order,cancelled:true,requiresRecovery,paymentReversed:reversed,reversedAmount:reversed?totalAmount:0};
   });
-  return res.status(200).json({order:result.order,confirmed:Boolean(result.confirmed),cancelled:Boolean(result.cancelled),message:result.confirmed?'Pedido confirmado. Continúa con la asignación y preparación de la lavadora.':result.requiresRecovery?'Pedido cancelado. La tarea se retiró del trabajador y la lavadora quedó pendiente de recuperación física antes de volver a estar disponible.':'Pedido cancelado y retirado de las listas activas; la lavadora reservada quedó disponible.'});
+  return res.status(200).json({order:result.order,confirmed:Boolean(result.confirmed),cancelled:Boolean(result.cancelled),payment_reversed:Boolean(result.paymentReversed),reversed_amount:result.reversedAmount||0,message:result.confirmed?'Pedido confirmado. Continúa con la asignación y preparación de la lavadora.':result.requiresRecovery?'Pedido cancelado y retirado de las cuentas. El pago confirmado fue revertido y la lavadora quedó pendiente de recuperación física antes de volver a estar disponible.':'Pedido cancelado y retirado de las operaciones y cuentas. El historial conserva quién lo canceló, el cliente y el importe; la lavadora reservada quedó disponible.'});
  }
  // Legacy rentals may lack pickup_worker_id even though the delivery worker owns the follow-up.
  // Let only that same worker claim the unassigned pickup, atomically, before advancing it.
