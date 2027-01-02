@@ -13,7 +13,7 @@ test('worker services workspace separates pending pickups, active services and h
  assert.match(workspace,/Historial de servicios/);
  assert.match(workspace,/workerPickupTasks\.map/);
  assert.match(workspace,/workerOpenTasks\.filter\(task=>task\.kind!=='pickup'\)/);
- assert.match(workspace,/workerHistoryTasks\.map/);
+ assert.match(workspace,/visibleHistoryTasks\.map/);
 });
 test('worker can reopen an active service or pending pickup from its expediente',()=>{
  assert.match(workspace,/onClick=\{\(\)=>onOpenOrder\(order\)\}/);
