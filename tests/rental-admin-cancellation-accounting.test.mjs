@@ -7,7 +7,7 @@ const analytics=readFileSync(new URL('../server/api/rentals/analytics.js',import
 const ui=readFileSync(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');
 
 test('administrative cancellation is available for active and completed rental statuses',()=>{
- const block=api.slice(api.indexOf("if(action==='confirm'||action==='cancel')"),api.indexOf("if(action==='adjust_financials')"));
+ const block=api.slice(api.indexOf("if(action==='confirm'||action==='cancel')"),api.indexOf('// Legacy rentals'));
  for(const status of ['received','worker_en_route','delivered','pickup_arrived','collected','inspected','available'])assert.ok(block.includes("'"+status+"'"));
  assert.match(block,/status='cancelled',archived_at=now\(\)/);
 });
