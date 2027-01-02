@@ -214,3 +214,9 @@ test('la lista de solicitudes de lavadora se mantiene dentro de la respuesta de 
  assert.match(ui,/<RentalPublicRequests requests=\{data\.publicRequests\|\|\[\]\}/);
  assert.match(ui,/realtimeRefreshTimer\.current=window\.setTimeout/);
 });
+
+test('Android browser back navigates within the app instead of leaving the current tab',()=>{
+ assert.match(app,/window\.history\.pushState\(\{r360Navigation:'r360-navigation',tab:target\}/);
+ assert.match(app,/window\.addEventListener\('popstate',handleBack\)/);
+ assert.match(app,/setTabState\(previousTab&&previousTab!==tab\?previousTab:'dashboard'\)/);
+});
