@@ -129,3 +129,18 @@ test('las tarifas de medio día y día completo se calculan con valores configur
 test('el endpoint guarda tarifas y comisión dentro del negocio autorizado',async()=>{const {readFile}=await import('node:fs/promises');const api=await readFile(new URL('../server/api/rentals/settings.js',import.meta.url),'utf8');const schema=await readFile(new URL('../server/api/_lib/rental-schema.js',import.meta.url),'utf8');assert.match(api,/half_day_rate=\$\{halfDay\}/);assert.match(api,/worker_commission_percent=\$\{commission\}/);assert.match(api,/access\.business\.id/);assert.match(schema,/worker_commission_percent numeric\(5,2\) not null default 30/)});
 
 test('la comisión del trabajador aplica el porcentaje guardado y divide entre entrega y recogida cuando son personas distintas',async()=>{const {rentalWorkerCommission}=await import('../server/api/_lib/rental-domain.js');const order={amount:30000,delivery_fee:5000,worker_commission_percent:30,delivery_worker_id:'a',pickup_worker_id:'b'};assert.equal(rentalWorkerCommission(order,'a'),5250);assert.equal(rentalWorkerCommission(order,'b'),5250);assert.equal(rentalWorkerCommission(order,'c'),0);assert.equal(rentalWorkerCommission({...order,pickup_worker_id:'a'},'a'),10500)});
+
+test('el administrador puede cancelar un alquiler activo desde el expediente y se sincroniza sin dejar una lavadora falsamente disponible',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const api=await readFile(new URL('../server/api/rentals/index.js',import.meta.url),'utf8');
+ const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');
+ assert.match(ui,/rental-cancel-order-button/);
+ assert.match(ui,/managePendingOrder\('cancel'\)/);
+ assert.match(ui,/window\.confirm\('¿Confirmas cancelar este pedido\?/);
+ assert.match(api,/const cancellableStatuses=\['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'\]/);
+ assert.match(api,/rental_business_id=\$\{businessId\} and status in \('assigned','rented'\)/);
+ assert.match(api,/worker_assignment_status='cancelled',worker_assignment_pending_at=null/);
+ assert.match(api,/requires_physical_recovery:requiresRecovery/);
+ assert.match(api,/archived_at is null returning \*/);
+ assert.match(api,/where r\.organization_id=\$\{business\.organization_id\} and r\.rental_business_id=\$\{businessId\}/);
+});
