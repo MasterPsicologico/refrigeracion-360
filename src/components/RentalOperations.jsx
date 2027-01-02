@@ -81,16 +81,16 @@ export default function RentalOperations({user,isVisible=true,onMenuClick=()=>{}
  const machineStatusById=useMemo(()=>new Map((data.machines||[]).map(machine=>[machine.id,machine.status])),[data.machines]);
  const workerTasks=useMemo(()=>data.orders.flatMap(order=>{
   const deliveryStatuses=['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available','cancelled'];
-  const pickupStatuses=['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available'];
-  // Si no se designó a otra persona, quien entregó conserva la recogida.
+  const pickupStatuses=['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available','cancelled'];
+  // Entrega y recogida son tareas independientes: una misma persona puede tener ambas y deben conservarse.
   const isPickup=(order.pickup_worker_id===user.id||(!order.pickup_worker_id&&order.delivery_worker_id===user.id))&&pickupStatuses.includes(order.status);
   const isDelivery=order.delivery_worker_id===user.id&&deliveryStatuses.includes(order.status);
-  // El inventario es la fuente operativa de disponibilidad física: si la lavadora ya figura disponible, la recogida no puede seguir pendiente en el panel del trabajador.
-  const pickupAlreadyReturned=isPickup&&machineStatusById.get(order.machine_id)==='available';
+  const pickupAlreadyReturned=isPickup&&order.status!=='cancelled'&&machineStatusById.get(order.machine_id)==='available';
   const taskOrder=pickupAlreadyReturned?{...order,status:'available',pickup_resolved_by_inventory:true}:order;
-  if(isPickup)return [{order:taskOrder,kind:'pickup',date:rentalPickupDate(order),dates:[rentalPickupDate(order)].filter(Boolean)}];
-  if(isDelivery)return [{order,kind:'delivery',date:rentalDeliveryDate(order),dates:[...new Set([rentalDeliveryDate(order)].filter(Boolean))]}];
-  return [];
+  const tasks=[];
+  if(isDelivery)tasks.push({order,kind:'delivery',date:rentalDeliveryDate(order),dates:[rentalDeliveryDate(order)].filter(Boolean)});
+  if(isPickup)tasks.push({order:taskOrder,kind:'pickup',date:rentalPickupDate(order),dates:[rentalPickupDate(order)].filter(Boolean)});
+  return tasks;
  }).sort((a,b)=>new Date(a.order.estimated_delivery_at||a.order.pickup_at||a.order.delivered_at||a.order.created_at)-new Date(b.order.estimated_delivery_at||b.order.pickup_at||b.order.delivered_at||b.order.created_at)),[data.orders,user.id,machineStatusById]);
  const workerTasksForDate=useMemo(()=>workerTasks.filter(task=>(task.dates||[task.date]).includes(calendarDate)),[workerTasks,calendarDate]);
  const workerOrders=useMemo(()=>data.orders.filter(order=>order.delivery_worker_id===user.id||order.pickup_worker_id===user.id),[data.orders,user.id]);
