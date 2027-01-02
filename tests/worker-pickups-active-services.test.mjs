@@ -26,3 +26,12 @@ test('worker does not count a pickup as pending when its machine is already avai
  assert.match(operations,/pickup_resolved_by_inventory:true/);
  assert.match(workspace,/Inventario confirma que la lavadora ya está disponible/);
 });
+
+test('worker service history renders ten cards per page with pagination controls',()=>{
+ assert.match(workspace,/workerHistoryTasks\.slice\(\(historyPage-1\)\*10,historyPage\*10\)/);
+ assert.match(workspace,/Paginación del historial/);
+});
+test('manager order calendar renders ten cards per page',()=>{
+ assert.match(operations,/ordersForSelectedDate\.slice\(\(ordersPage-1\)\*10,ordersPage\*10\)/);
+ assert.match(operations,/Paginación de órdenes/);
+});
