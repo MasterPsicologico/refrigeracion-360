@@ -79,8 +79,6 @@ export default function RentalOperations({user,isVisible=true,onMenuClick=()=>{}
  },[]);
  const filtered=useMemo(()=>data.orders.filter(o=>[o.id,o.customer_name,o.phone,o.address,o.status,o.machine_code].join(' ').toLowerCase().includes(search.toLowerCase())),[data.orders,search]);
  const machineStatusById=useMemo(()=>new Map((data.machines||[]).map(machine=>[machine.id,machine.status])),[data.machines]);
- const ordersForSelectedDatePage=useMemo(()=>ordersForSelectedDate.slice((ordersPage-1)*10,ordersPage*10),[ordersForSelectedDate,ordersPage]);
- const ordersPageCount=Math.max(1,Math.ceil(ordersForSelectedDate.length/10));
  const workerTasks=useMemo(()=>data.orders.flatMap(order=>{
   const deliveryStatuses=['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available','cancelled'];
   const pickupStatuses=['delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived','collected','inspected','available'];
@@ -93,7 +91,7 @@ export default function RentalOperations({user,isVisible=true,onMenuClick=()=>{}
   if(isPickup)return [{order:taskOrder,kind:'pickup',date:rentalPickupDate(order),dates:[rentalPickupDate(order)].filter(Boolean)}];
   if(isDelivery)return [{order,kind:'delivery',date:rentalDeliveryDate(order),dates:[...new Set([rentalDeliveryDate(order)].filter(Boolean))]}];
   return [];
- }).sort((a,b)=>new Date(a.order.estimated_delivery_at||a.order.pickup_at||a.order.delivered_at||a.order.created_at)-new Date(b.order.estimated_delivery_at||b.order.pickup_at||b.order.delivered_at||b.order.created_at)),[data.orders,user.id]);
+ }).sort((a,b)=>new Date(a.order.estimated_delivery_at||a.order.pickup_at||a.order.delivered_at||a.order.created_at)-new Date(b.order.estimated_delivery_at||b.order.pickup_at||b.order.delivered_at||b.order.created_at)),[data.orders,user.id,machineStatusById]);
  const workerTasksForDate=useMemo(()=>workerTasks.filter(task=>(task.dates||[task.date]).includes(calendarDate)),[workerTasks,calendarDate]);
  const workerOrders=useMemo(()=>data.orders.filter(order=>order.delivery_worker_id===user.id||order.pickup_worker_id===user.id),[data.orders,user.id]);
  const workerCommissionForOrder=o=>rentalWorkerCommission({...o,worker_commission_percent:o.worker_commission_percent??data.settings?.worker_commission_percent??30},user.id);
@@ -118,6 +116,8 @@ export default function RentalOperations({user,isVisible=true,onMenuClick=()=>{}
  useEffect(()=>{if(data.canManage||!dataLoaded)return;let cancelled=false;const timers=[];const centerWorkerSelectedDay=()=>{if(cancelled)return;const strip=calendarStripRef.current;if(!strip||!strip.isConnected||strip.clientWidth<=0)return;const selectedButton=Array.from(strip.querySelectorAll('.rental-calendar-day')).find(button=>button.getAttribute('aria-pressed')==='true');if(!selectedButton)return;const stripRect=strip.getBoundingClientRect(),dayRect=selectedButton.getBoundingClientRect();if(dayRect.width<=0)return;const desired=strip.scrollLeft+(dayRect.left-stripRect.left)-(strip.clientWidth-dayRect.width)/2;const max=Math.max(0,strip.scrollWidth-strip.clientWidth);const target=Math.max(0,Math.min(max,desired));strip.scrollTo({left:target,behavior:'auto'});strip.scrollLeft=target};[0,120,320,600,950,1300,1700].forEach(delay=>timers.push(window.setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(centerWorkerSelectedDay)),delay)));return()=>{cancelled=true;timers.forEach(window.clearTimeout)}},[data.canManage,dataLoaded,calendarDate,calendarDays]);
  const calendarYearOptions=useMemo(()=>{const years=new Set([new Date().getFullYear()-5,new Date().getFullYear()+5]);for(let y=new Date().getFullYear()-5;y<=new Date().getFullYear()+5;y++)years.add(y);data.orders.forEach(o=>rentalOperationalDates(o).forEach(key=>years.add(Number(key.slice(0,4)))));return [...years].sort((a,b)=>a-b)},[data.orders]);
  const ordersForSelectedDate=useMemo(()=>filtered.filter(o=>rentalOperationalDates(o).includes(calendarDate)),[filtered,calendarDate]);
+ const ordersForSelectedDatePage=useMemo(()=>ordersForSelectedDate.slice((ordersPage-1)*10,ordersPage*10),[ordersForSelectedDate,ordersPage]);
+ const ordersPageCount=Math.max(1,Math.ceil(ordersForSelectedDate.length/10));
  const dateCounts=useMemo(()=>{const counts={};filtered.forEach(o=>rentalOperationalDates(o).forEach(key=>{counts[key]=(counts[key]||0)+1}));return counts},[filtered]);
  const filteredMachines=useMemo(()=>data.machines.filter(m=>[m.asset_code,m.brand,m.model,m.serial_number,m.location,m.status].join(' ').toLowerCase().includes(search.toLowerCase())),[data.machines,search]);
  const inventoryTotals=useMemo(()=>({available:data.machines.filter(m=>m.status==='available').length,rented:data.machines.filter(m=>m.status==='rented'||m.status==='assigned').length,maintenance:data.machines.filter(m=>m.status==='maintenance').length}),[data.machines]);
