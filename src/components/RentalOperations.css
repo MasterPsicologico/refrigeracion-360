@@ -1883,3 +1883,5 @@
 
 .rental-financial-correction-error{display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border:1px solid #e5a0a0;border-radius:12px;background:#fff0f0;color:#9f2525;font-size:14px;line-height:1.45}
 .rental-financial-correction-error svg{flex:0 0 auto;margin-top:1px}
+
+.rental-cancel-order-row{display:grid;gap:7px;margin-top:12px}.rental-cancel-order-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;padding:12px 16px;border:1px solid #e8b9bd;border-radius:12px;background:#fff1f2;color:#a52d3b;font:750 14px inherit;cursor:pointer}.rental-cancel-order-button:disabled{opacity:.55;cursor:wait}.rental-cancel-order-row small{color:#78868b;font-size:11px;text-align:center;line-height:1.4}
