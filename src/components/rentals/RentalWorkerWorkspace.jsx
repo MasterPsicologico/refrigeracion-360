@@ -11,10 +11,10 @@ export default function RentalWorkerWorkspace({
  workerOpenTasks=[],workerPickupTasks=[],workerHistoryTasks=[],workerPaymentSummary={pending:0,paid:0,pendingCount:0,paidCount:0,earningsPending:0,earningsPaid:0,commissionPercent:30},
  workerOrders=[],onOpenOrder=()=>{},onRegisterPayment=()=>{},onRefresh=()=>{},
 }) {
- if(data.canManage||workerPanel==='home')return null;
  const [historyPage,setHistoryPage]=useState(1);
  const historyPageCount=Math.max(1,Math.ceil(workerHistoryTasks.length/10));
  const visibleHistoryTasks=useMemo(()=>workerHistoryTasks.slice((historyPage-1)*10,historyPage*10),[workerHistoryTasks,historyPage]);
+ if(data.canManage||workerPanel==='home')return null;
  return <>
   <nav className="rental-worker-bottom-nav" aria-label="Navegación del trabajador">
    <button type="button" className={workerPanel==='home'?'active':''} onClick={()=>setWorkerPanel('home')}><WashingMachine size={20}/><span>Inicio</span></button>
