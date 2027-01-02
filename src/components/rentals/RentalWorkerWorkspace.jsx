@@ -1,4 +1,4 @@
-import {WashingMachine,ClipboardList,WalletCards,UserRound,ChevronRight,X,Users} from 'lucide-react';
+import {WashingMachine,ClipboardList,WalletCards,UserRound,ChevronRight,X,Users,RefreshCw} from 'lucide-react';
 import {money,rentalWorkerCommission,rentalStatusLabels as labels} from '../../lib/rental-domain.js';
 
 /**
@@ -8,7 +8,7 @@ import {money,rentalWorkerCommission,rentalStatusLabels as labels} from '../../l
 export default function RentalWorkerWorkspace({
  user={},data={},realtimeStatus='connecting',workerPanel='home',setWorkerPanel=()=>{},
  workerOpenTasks=[],workerHistoryTasks=[],workerPaymentSummary={pending:0,paid:0,pendingCount:0,paidCount:0,earningsPending:0,earningsPaid:0,commissionPercent:30},
- workerOrders=[],onOpenOrder=()=>{},onRegisterPayment=()=>{},
+ workerOrders=[],onOpenOrder=()=>{},onRegisterPayment=()=>{},onRefresh=()=>{},
 }) {
  if(data.canManage||workerPanel==='home')return null;
  return <>
@@ -23,7 +23,7 @@ export default function RentalWorkerWorkspace({
     <header><div><span>REFRIGERACIÓN 360 · MI JORNADA</span><h2>{workerPanel==='services'?'Mis servicios':workerPanel==='payments'?'Mis recaudos':'Mi cuenta'}</h2><small>{workerPanel==='services'?'Entregas, alquileres activos y recogidas asignadas.':workerPanel==='payments'?'Seguimiento de los pagos asociados a tus servicios.':'Información de tu perfil y disponibilidad.'}</small></div><button type="button" onClick={()=>setWorkerPanel('home')} aria-label="Volver al inicio"><X/></button></header>
     {workerPanel==='services'&&<div className="rental-dashboard-panel-content rental-worker-services-panel">
      <div className="rental-worker-panel-metrics"><article><b>{workerOpenTasks.length}</b><span>Por atender</span></article><article><b>{workerHistoryTasks.length}</b><span>Finalizados</span></article></div>
-     <h3>Servicios pendientes y activos</h3>
+     <div className="rental-worker-services-heading"><h3>Servicios pendientes y activos</h3><button type="button" onClick={onRefresh} aria-label="Actualizar mis servicios"><RefreshCw size={15}/> Actualizar</button></div>
      {workerOpenTasks.length?workerOpenTasks.map(({order,kind})=><article className="rental-worker-service-row" key={order.id+'-'+kind}><div><b>{kind==='pickup'?'Recogida':'Entrega / alquiler'}</b><small>{order.customer_name||'Cliente'} · {order.machine_code||'Lavadora pendiente'}</small><small>{[order.address,order.city].filter(Boolean).join(', ')}</small><span className="rental-worker-task-status">{labels[order.status]||order.status}</span></div><button type="button" onClick={()=>onOpenOrder(order)}>Abrir <ChevronRight size={15}/></button></article>):<div className="rental-worker-empty"><ClipboardList/><b>No tienes servicios pendientes</b><p>Las nuevas asignaciones aparecerán aquí automáticamente.</p></div>}
      <h3>Historial de servicios</h3>
      {workerHistoryTasks.length?workerHistoryTasks.map(({order,kind})=><article className="rental-worker-service-row completed" key={order.id+'-'+kind}><div><b>{kind==='pickup'?'Recogida':'Entrega'}</b><small>{order.customer_name||'Cliente'} · {order.machine_code||'Lavadora'}</small><small>{new Date(order.collected_at||order.delivered_at||order.created_at).toLocaleString('es-CO')}</small><span className="rental-worker-task-status">{labels[order.status]||order.status}</span></div><button type="button" onClick={()=>onOpenOrder(order)}>Expediente <ChevronRight size={15}/></button></article>):<p className="rental-worker-panel-muted">Los servicios finalizados aparecerán aquí.</p>}
