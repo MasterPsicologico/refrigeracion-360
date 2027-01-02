@@ -136,7 +136,7 @@ test('el administrador puede cancelar un alquiler activo desde el expediente y s
  const ui=await readFile(new URL('../src/components/RentalOperations.jsx',import.meta.url),'utf8');
  assert.match(ui,/rental-cancel-order-button/);
  assert.match(ui,/managePendingOrder\('cancel'\)/);
- assert.match(ui,/window\\.confirm\\('¿Cancelar este pedido\\?/);
+ assert.match(ui,/window\.confirm\('¿Cancelar este pedido\?/);
  assert.match(api,/const cancellableStatuses=\['received','confirmed','washer_assigned','preparing','worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'\]/);
  assert.match(api,/rental_business_id=\$\{businessId\} and status in \('assigned','rented'\)/);
  assert.match(api,/worker_assignment_status='cancelled',worker_assignment_pending_at=null/);
