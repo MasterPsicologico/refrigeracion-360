@@ -1902,3 +1902,54 @@
 .rental-worker-services-heading h3{margin:0}
 .rental-worker-services-heading button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:7px 10px;border:1px solid #cde6e1;border-radius:10px;background:#eef9f6;color:#087e75;font-size:11px;font-weight:800;cursor:pointer}
 @media(max-width:620px){.rental-stats.rental-worker-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rental-worker-stats>.rental-worker-stat-card{min-height:144px;padding:12px 8px}.rental-worker-stats>.rental-worker-stat-card .rental-stat-icon{width:46px;height:46px}.rental-worker-stats>.rental-worker-stat-card .rental-stat-icon svg{width:24px;height:24px}}
+
+
+/* Dashboard interactive summaries: occupied machines, active rentals and financial split */
+.rental-stats .rental-stat-button{position:relative;display:grid;justify-items:center;align-content:start;gap:7px;min-width:0;min-height:148px;padding:14px 9px 17px;border:1px solid #e2edf1;border-radius:20px;background:#fff;box-shadow:0 7px 20px #1d4d5b12;text-align:center;color:#18323a;cursor:pointer;overflow:hidden;font:inherit;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.rental-stats .rental-stat-button:active{transform:scale(.985)}
+.rental-stats .rental-stat-button:focus-visible{outline:3px solid #0b9b91;outline-offset:3px}
+.rental-stats .rental-stat-button>small{max-width:100%;font-size:clamp(10px,1.4vw,13px);font-weight:750;line-height:1.25;color:#344e60}
+.rental-stats .rental-stat-button>b{display:block;font:850 clamp(25px,4vw,38px) Manrope,system-ui;line-height:1.05;color:#102f42;overflow-wrap:anywhere;margin-top:1px}
+.rental-stats .rental-stat-button>b em{font-style:normal;font-size:.62em;color:#637b86}
+.rental-stats .rental-stat-button>i{width:64%;height:6px;margin-top:3px;border-radius:9px;background:linear-gradient(90deg,#7ee2cb,#1bb99f)}
+.rental-stats .rental-stat-button.available-machines>i{background:linear-gradient(90deg,#10b99b var(--inventory-fill,0%),#e3edf0 var(--inventory-fill,0%))}
+.rental-stats .rental-stat-button>em{font-size:10px;font-style:normal;font-weight:750;color:#0b887e}
+.rental-stats .rental-stat-button .rental-finance-diagonal{position:relative;display:grid;width:100%;min-height:58px;margin-top:2px;border:1px solid #dce9e8;border-radius:11px;overflow:hidden;background:#f1faf7}
+.rental-finance-diagonal>span{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:5px 8px;box-sizing:border-box}
+.rental-finance-diagonal>span:first-child{align-items:flex-start;padding-right:30%;clip-path:polygon(0 0,100% 0,0 100%);background:#e3f7ef}
+.rental-finance-diagonal>span:last-child{align-items:flex-end;padding-left:30%;clip-path:polygon(100% 0,100% 100%,0 100%);background:#e8f2fb}
+.rental-finance-diagonal>span small{font-size:9px;font-weight:800;color:#45636b;line-height:1.1}
+.rental-finance-diagonal>span strong{font-size:clamp(10px,2vw,13px);font-weight:900;color:#124b4d;line-height:1.1;overflow-wrap:anywhere}
+.rental-stats .rental-stat-button.finance-split{gap:5px}
+.rental-stats .rental-stat-button.finance-split>b{font-size:clamp(19px,3vw,28px)}
+.rental-stats .rental-stat-button.finance-split>em{margin-top:1px}
+.rental-drilldown-list{gap:12px}
+.rental-drilldown-summary{display:grid;gap:5px;padding:14px 16px;border:1px solid #dceae9;border-radius:14px;background:#fff}
+.rental-drilldown-summary>b{font-size:15px;color:#174550}
+.rental-drilldown-summary>span{font-size:12px;line-height:1.5;color:#71858b}
+.rental-drilldown-card{display:flex;align-items:center;gap:12px;width:100%;padding:13px;border:1px solid #dce9eb;border-radius:15px;background:#fff;color:#183b46;text-align:left;cursor:pointer}
+.rental-drilldown-card.machine{cursor:default}
+.rental-drilldown-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#e5f6f3;color:#078c80}
+.rental-drilldown-icon.status-assigned,.rental-drilldown-icon.status-rented{background:#fff2d8;color:#a66d12}
+.rental-drilldown-icon.status-maintenance,.rental-drilldown-icon.status-inactive,.rental-drilldown-icon.status-unavailable{background:#fff0ed;color:#b64b3e}
+.rental-drilldown-main{display:grid;gap:5px;flex:1;min-width:0}
+.rental-drilldown-main>b{font-size:14px;color:#173e49}
+.rental-drilldown-main>small{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;line-height:1.35;color:#70848b;overflow-wrap:anywhere}
+.rental-drilldown-main>small svg{flex:0 0 auto;color:#078b83}
+.rental-drilldown-value{display:grid;justify-items:end;gap:5px;flex:0 0 auto;font-size:12px;font-weight:850;color:#087f70}
+.rental-drilldown-value svg{color:#789096}
+.rental-drilldown-open{flex:0 0 auto;white-space:nowrap;font-size:11px;padding:9px}
+.rental-machine-state{display:inline-flex;padding:3px 7px;border-radius:20px;background:#edf2f3;color:#536a70;font-weight:800}
+.rental-machine-state.assigned,.rental-machine-state.rented{background:#fff1d7;color:#95610d}
+.rental-machine-state.maintenance,.rental-machine-state.inactive,.rental-machine-state.unavailable{background:#ffefed;color:#a63e36}
+.rental-finance-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.rental-finance-summary article{display:grid;align-content:start;gap:7px;min-width:0;padding:13px;border:1px solid #dce9e8;border-radius:14px;background:#fff}
+.rental-finance-summary small,.rental-finance-order small{font-size:10px;color:#71858b}
+.rental-finance-summary b{font-size:clamp(14px,2.5vw,21px);color:#16434b;overflow-wrap:anywhere}
+.rental-finance-summary span{font-size:10px;line-height:1.4;color:#71858b}
+.rental-finance-order{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr)) auto;align-items:center;gap:10px;padding:13px;border:1px solid #dce9eb;border-radius:13px;background:#fff}
+.rental-finance-order>div{display:grid;gap:4px;min-width:0}
+.rental-finance-order>div>b{font-size:12px;color:#1a4650;overflow-wrap:anywhere}
+.rental-finance-order>div:first-child>b{font-size:13px}
+.rental-finance-order .rental-secondary{white-space:nowrap;font-size:10px;padding:8px}
+@media(max-width:560px){.rental-stats .rental-stat-button{min-height:126px;padding:11px 6px 13px;border-radius:17px;gap:6px}.rental-stats .rental-stat-button>small{font-size:9px}.rental-stats .rental-stat-button>b{font-size:23px}.rental-stats .rental-stat-button>i{width:72%;height:5px}.rental-stats .rental-stat-button.finance-split>b{font-size:19px}.rental-finance-diagonal>span{padding:4px 5px}.rental-finance-diagonal>span:first-child{padding-right:28%}.rental-finance-diagonal>span:last-child{padding-left:28%}.rental-finance-diagonal>span small{font-size:8px}.rental-finance-diagonal>span strong{font-size:10px}.rental-finance-summary{grid-template-columns:1fr}.rental-finance-order{grid-template-columns:1fr 1fr}.rental-finance-order>div:first-child{grid-column:1/-1}.rental-finance-order>button{grid-column:1/-1;justify-content:center}.rental-drilldown-card{align-items:flex-start;flex-wrap:wrap}.rental-drilldown-open{margin-left:auto}.rental-drilldown-value{font-size:11px}}
