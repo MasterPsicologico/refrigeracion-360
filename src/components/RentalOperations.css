@@ -1983,3 +1983,8 @@
  .rental-pagination-summary{font-size:11px}
  .rental-pagination-summary small{font-size:9px}
 }
+
+.rental-worker-load-more{display:flex;flex-direction:column;align-items:center;gap:5px;margin:14px 0;padding:12px;border:1px solid var(--rental-border,#d8e0e8);border-radius:12px;background:var(--rental-surface,#fff)}
+.rental-worker-load-more button{border:0;border-radius:9px;padding:10px 16px;background:#173f68;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.rental-worker-load-more button:disabled{opacity:.55;cursor:wait}
+.rental-worker-load-more small{color:var(--rental-muted,#64748b);text-align:center}
