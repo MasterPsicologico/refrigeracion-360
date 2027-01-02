@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';
-import {WashingMachine,ClipboardList,WalletCards,UserRound,ChevronRight,X,Users,RefreshCw} from 'lucide-react';
+import {WashingMachine,ClipboardList,WalletCards,UserRound,ChevronRight,ChevronLeft,X,Users,RefreshCw} from 'lucide-react';
 import {money,rentalWorkerCommission,rentalStatusLabels as labels} from '../../lib/rental-domain.js';
 
 /**
@@ -13,7 +13,8 @@ export default function RentalWorkerWorkspace({
 }) {
  const [historyPage,setHistoryPage]=useState(1);
  const historyPageCount=Math.max(1,Math.ceil(workerHistoryTasks.length/10));
- const visibleHistoryTasks=useMemo(()=>workerHistoryTasks.slice((historyPage-1)*10,historyPage*10),[workerHistoryTasks,historyPage]);
+ const safeHistoryPage=Math.min(historyPage,historyPageCount);
+ const visibleHistoryTasks=useMemo(()=>workerHistoryTasks.slice((safeHistoryPage-1)*10,safeHistoryPage*10),[workerHistoryTasks,safeHistoryPage]);
  if(data.canManage||workerPanel==='home')return null;
  return <>
   <nav className="rental-worker-bottom-nav" aria-label="Navegación del trabajador">
@@ -37,7 +38,7 @@ export default function RentalWorkerWorkspace({
      <p className="rental-worker-panel-muted">Esta sección conserva únicamente los servicios finalizados o cancelados.</p>
      {workerHistoryTasks.length?visibleHistoryTasks.map(({order,kind})=><article className="rental-worker-service-row completed" key={order.id+'-'+kind}><div><b>{kind==='pickup'?'Recogida':'Entrega'}</b><small>{order.customer_name||'Cliente'} · {order.machine_code||'Lavadora'}</small><small>{new Date(order.collected_at||order.delivered_at||order.created_at).toLocaleString('es-CO')}</small>
 <small>{order.pickup_resolved_by_inventory?'Inventario confirma que la lavadora ya está disponible; recogida retirada de pendientes.':''}</small><span className="rental-worker-task-status">{labels[order.status]||order.status}</span></div><button type="button" onClick={()=>onOpenOrder(order)}>Expediente <ChevronRight size={15}/></button></article>):<p className="rental-worker-panel-muted">Los servicios finalizados aparecerán aquí.</p>}
-     {workerHistoryTasks.length>10&&<div className="rental-history-pagination" aria-label="Paginación del historial"><button type="button" disabled={historyPage<=1} onClick={()=>setHistoryPage(page=>Math.max(1,page-1))}>Anterior</button><span>Página {historyPage} de {historyPageCount} · {workerHistoryTasks.length} servicios</span><button type="button" disabled={historyPage>=historyPageCount} onClick={()=>setHistoryPage(page=>Math.min(historyPageCount,page+1))}>Siguiente</button></div>}
+     {workerHistoryTasks.length>10&&<nav className="rental-history-pagination" aria-label="Paginación del historial"><button type="button" className="rental-pagination-button" disabled={safeHistoryPage<=1} onClick={()=>setHistoryPage(page=>Math.max(1,page-1))}><ChevronLeft size={17}/><span>Anterior</span></button><span className="rental-pagination-summary" aria-live="polite"><b>Página {safeHistoryPage} de {historyPageCount}</b><small>{workerHistoryTasks.length} servicios · mostrando {visibleHistoryTasks.length} de esta página</small></span><button type="button" className="rental-pagination-button primary" disabled={safeHistoryPage>=historyPageCount} onClick={()=>setHistoryPage(page=>Math.min(historyPageCount,page+1))}><span>Siguiente</span><ChevronRight size={17}/></button></nav>}
     </div>}
     {workerPanel==='payments'&&<div className="rental-dashboard-panel-content rental-worker-payments-panel">
      <div className="rental-worker-panel-metrics"><article><span>Mi ganancia pendiente</span><b>{money(workerPaymentSummary.earningsPending)}</b><small>{workerPaymentSummary.pendingCount} servicios sin pagar</small></article><article><span>Mi ganancia confirmada</span><b>{money(workerPaymentSummary.earningsPaid)}</b><small>{workerPaymentSummary.paidCount} servicios pagados</small></article></div>

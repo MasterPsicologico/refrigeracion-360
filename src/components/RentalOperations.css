@@ -1953,3 +1953,33 @@
 .rental-finance-order>div:first-child>b{font-size:13px}
 .rental-finance-order .rental-secondary{white-space:nowrap;font-size:10px;padding:8px}
 @media(max-width:560px){.rental-stats .rental-stat-button{min-height:126px;padding:11px 6px 13px;border-radius:17px;gap:6px}.rental-stats .rental-stat-button>small{font-size:9px}.rental-stats .rental-stat-button>b{font-size:23px}.rental-stats .rental-stat-button>i{width:72%;height:5px}.rental-stats .rental-stat-button.finance-split>b{font-size:19px}.rental-finance-diagonal>span{padding:4px 5px}.rental-finance-diagonal>span:first-child{padding-right:28%}.rental-finance-diagonal>span:last-child{padding-left:28%}.rental-finance-diagonal>span small{font-size:8px}.rental-finance-diagonal>span strong{font-size:10px}.rental-finance-summary{grid-template-columns:1fr}.rental-finance-order{grid-template-columns:1fr 1fr}.rental-finance-order>div:first-child{grid-column:1/-1}.rental-finance-order>button{grid-column:1/-1;justify-content:center}.rental-drilldown-card{align-items:flex-start;flex-wrap:wrap}.rental-drilldown-open{margin-left:auto}.rental-drilldown-value{font-size:11px}}
+
+
+/* Pagination controls shared by worker history and manager orders */
+.rental-history-pagination{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ width:100%;margin:22px 0 8px;padding:12px;
+ border:1px solid #dce9e9;border-radius:14px;
+ background:linear-gradient(135deg,#f7fbfa 0%,#edf7f5 100%);
+ box-shadow:0 4px 14px rgba(19,65,69,.06);
+}
+.rental-history-pagination .rental-pagination-button{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ min-height:42px;padding:0 14px;border:1px solid #c9dfdc;border-radius:11px;
+ background:#fff;color:#176d68;font:700 12px 'DM Sans',sans-serif;
+ box-shadow:0 2px 5px rgba(15,70,72,.05);cursor:pointer;
+ transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.rental-history-pagination .rental-pagination-button.primary{background:#087f78;border-color:#087f78;color:#fff}
+.rental-history-pagination .rental-pagination-button:not(:disabled):active{transform:scale(.97)}
+.rental-history-pagination .rental-pagination-button:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+.rental-pagination-summary{display:grid;gap:3px;min-width:0;text-align:center;color:#21454b;font-size:13px}
+.rental-pagination-summary b{font-weight:800}
+.rental-pagination-summary small{color:#70858a;font-size:10px}
+@media(max-width:520px){
+ .rental-history-pagination{gap:7px;margin-top:18px;padding:9px}
+ .rental-history-pagination .rental-pagination-button{min-height:40px;padding:0 9px;font-size:11px}
+ .rental-history-pagination .rental-pagination-button svg{width:15px;height:15px}
+ .rental-pagination-summary{font-size:11px}
+ .rental-pagination-summary small{font-size:9px}
+}

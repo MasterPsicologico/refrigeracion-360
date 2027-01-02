@@ -28,12 +28,12 @@ test('worker does not count a pickup as pending when its machine is already avai
 });
 
 test('worker service history renders ten cards per page with pagination controls',()=>{
- assert.match(workspace,/workerHistoryTasks\.slice\(\(historyPage-1\)\*10,historyPage\*10\)/);
+ assert.match(workspace,/workerHistoryTasks\.slice\(\(safeHistoryPage-1\)\*10,safeHistoryPage\*10\)/);
  assert.match(workspace,/Paginación del historial/);
 });
 test('manager order calendar renders ten cards per page',()=>{
  assert.match(operations,/ordersForSelectedDate\.slice\(\(ordersPage-1\)\*10,ordersPage\*10\)/);
- assert.match(operations,/Paginación de órdenes/);
+ assert.match(operations,/Paginación de pedidos/);
 });
 
 test('manager pagination declares selected-date orders before deriving the visible page',()=>{
