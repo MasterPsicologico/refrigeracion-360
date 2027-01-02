@@ -290,11 +290,13 @@ const rentalHandler=handler(async(req,res)=>{
    const [order]=await tx`update rental_orders set status='cancelled',archived_at=now(),worker_assignment_status='cancelled',worker_assignment_pending_at=null,updated_at=now() where id=${id} and status=${locked.status} and archived_at is null returning *`;
    if(!order)throw Object.assign(new Error('No se pudo cancelar el pedido porque cambió al mismo tiempo. Actualiza el expediente e inténtalo de nuevo.'),{status:409});
    if(locked.machine_id){
-    const nextMachineStatus=requiresRecovery?'maintenance':'available';
-    const fromMachineStatus=requiresRecovery?'rented_or_assigned':'assigned';
-    await tx`update rental_machines set status=${nextMachineStatus},updated_at=now() where id=${locked.machine_id} and rental_business_id=${businessId} and status in ('assigned','rented')`;
-    await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-     values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},'order_cancelled',${fromMachineStatus},${nextMachineStatus},${tx.json({reason:'Pedido cancelado por administración',requires_physical_recovery:requiresRecovery,inventory_note:requiresRecovery?'Lavadora pendiente de recuperación física; revisar antes de volver a marcarla disponible.':'Reserva liberada por cancelación antes de la entrega.'})})`;
+    const [machine]=await tx`select status from rental_machines where id=${locked.machine_id} and rental_business_id=${businessId} for update`;
+    if(machine&&['assigned','rented'].includes(machine.status)){
+     const nextMachineStatus=requiresRecovery?'maintenance':'available';
+     await tx`update rental_machines set status=${nextMachineStatus},updated_at=now() where id=${locked.machine_id} and rental_business_id=${businessId} and status=${machine.status}`;
+     await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+      values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},'order_cancelled',${machine.status},${nextMachineStatus},${tx.json({reason:'Pedido cancelado por administración',requires_physical_recovery:requiresRecovery,inventory_note:requiresRecovery?'Lavadora pendiente de recuperación física; revisar antes de volver a marcarla disponible.':'Reserva liberada por cancelación antes de la entrega.'})})`;
+    }
    }
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
     values(${business.organization_id},${businessId},${id},${user.id},'cancel',${locked.status},'cancelled',${tx.json({source:'administrator_cancellation',archived:true,worker_assignment_status:'cancelled',requires_physical_recovery:requiresRecovery,payment_status_preserved:locked.payment_status,refund_not_automatic:true})})`;
