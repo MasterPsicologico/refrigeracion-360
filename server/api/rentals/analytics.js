@@ -41,7 +41,7 @@ export default handler(async(req,res)=>{
  const valid=validOrders.filter(o=>o.status!=='cancelled');
  const active=validOrders.filter(o=>activeStatuses.includes(o.status));
  const completed=validOrders.filter(o=>completedStatuses.includes(o.status));
- const paid=validOrders.filter(o=>o.payment_status==='paid');
+ const paid=valid.filter(o=>o.payment_status==='paid');
  const totalValue=valid.filter(o=>o.payment_status!=='refunded').reduce((s,o)=>s+money(o.amount)+money(o.delivery_fee),0);
  const collectedValue=paid.reduce((s,o)=>s+money(o.amount)+money(o.delivery_fee),0);
  const customers=new Set(orders.map(o=>String(o.phone||'').replace(/\D/g,'')).filter(Boolean)).size;
