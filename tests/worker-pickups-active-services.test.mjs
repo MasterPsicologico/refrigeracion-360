@@ -19,3 +19,10 @@ test('worker can reopen an active service or pending pickup from its expediente'
  assert.match(workspace,/onClick=\{\(\)=>onOpenOrder\(order\)\}/);
  assert.match(workspace,/Pedidos de entrega o alquiler que siguen en curso/);
 });
+
+test('worker does not count a pickup as pending when its machine is already available in inventory',()=>{
+ assert.match(operations,/const machineStatusById=useMemo\(\(\)=>new Map\(\(data\.machines\|\|\[\]\)\.map\(machine=>\[machine\.id,machine\.status\]\)\),\[data\.machines\]\)/);
+ assert.match(operations,/pickupAlreadyReturned=isPickup&&machineStatusById\.get\(order\.machine_id\)==='available'/);
+ assert.match(operations,/pickup_resolved_by_inventory:true/);
+ assert.match(workspace,/Inventario confirma que la lavadora ya está disponible/);
+});
