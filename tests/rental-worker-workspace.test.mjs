@@ -23,3 +23,20 @@ test('la agenda del trabajador reserva espacio lateral para centrar también el 
 });
 
 test('el panel del trabajador muestra sus ganancias calculadas por comisión',async()=>{const parent=await read('../src/components/RentalOperations.jsx');const panel=await read('../src/components/rentals/RentalWorkerWorkspace.jsx');assert.match(parent,/earningsPaid/);assert.match(parent,/worker_commission_percent/);assert.match(panel,/Mi ganancia confirmada/);assert.match(panel,/Tu ganancia estimada/)});
+
+
+test('el inicio del trabajador muestra cuatro métricas propias y permite recuperar todos sus servicios activos',async()=>{
+ const parent=await read('../src/components/RentalOperations.jsx');
+ const panel=await read('../src/components/rentals/RentalWorkerWorkspace.jsx');
+ assert.match(parent,/rental-worker-stats/);
+ assert.match(parent,/Mis servicios activos/);
+ assert.match(parent,/Entregas pendientes/);
+ assert.match(parent,/Recogidas pendientes/);
+ assert.match(parent,/Mi ganancia confirmada/);
+ assert.match(parent,/onClick=\{\(\)=>setWorkerPanel\('services'\)\}/);
+ assert.match(parent,/workerDeliveriesPending/);
+ assert.match(parent,/workerPickupsPending/);
+ assert.match(panel,/workerOpenTasks\.map/);
+ assert.match(panel,/onRefresh=\{\}/);
+ assert.match(panel,/Actualizar mis servicios/);
+});
