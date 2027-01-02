@@ -40,3 +40,24 @@ test('el inicio del trabajador muestra cuatro métricas propias y permite recupe
  assert.match(panel,/onRefresh=\(\)=>\{\}/);
  assert.match(panel,/Actualizar mis servicios/);
 });
+
+
+test('el historial del trabajador pagina en bloques de diez y limita la página si el total disminuye',async()=>{
+ const panel=await read('../src/components/rentals/RentalWorkerWorkspace.jsx');
+ const css=await read('../src/components/RentalOperations.css');
+ assert.match(panel,/Math\.ceil\(workerHistoryTasks\.length\/10\)/);
+ assert.match(panel,/workerHistoryTasks\.slice\(\(safeHistoryPage-1\)\*10,safeHistoryPage\*10\)/);
+ assert.match(panel,/const safeHistoryPage=Math\.min\(historyPage,historyPageCount\)/);
+ assert.match(panel,/visibleHistoryTasks\.length/);
+ assert.match(panel,/rental-pagination-button/);
+ assert.match(css,/\.rental-history-pagination\{[^}]*display:flex/);
+ assert.match(css,/\.rental-pagination-button\.primary/);
+});
+
+test('la agenda del administrador pagina pedidos en bloques de diez y usa controles visuales compartidos',async()=>{
+ const parent=await read('../src/components/RentalOperations.jsx');
+ assert.match(parent,/ordersForSelectedDate\.slice\(\(ordersPage-1\)\*10,ordersPage\*10\)/);
+ assert.match(parent,/ordersForSelectedDatePage\.length/);
+ assert.match(parent,/className="rental-history-pagination"/);
+ assert.match(parent,/className="rental-pagination-button primary"/);
+});
