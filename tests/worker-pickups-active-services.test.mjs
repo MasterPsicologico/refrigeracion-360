@@ -13,9 +13,31 @@ test('worker services workspace separates pending pickups, active services and h
  assert.match(workspace,/Historial de servicios/);
  assert.match(workspace,/workerPickupTasks\.map/);
  assert.match(workspace,/workerOpenTasks\.filter\(task=>task\.kind!=='pickup'\)/);
- assert.match(workspace,/workerHistoryTasks\.map/);
+ assert.match(workspace,/visibleHistoryTasks\.map/);
 });
 test('worker can reopen an active service or pending pickup from its expediente',()=>{
  assert.match(workspace,/onClick=\{\(\)=>onOpenOrder\(order\)\}/);
  assert.match(workspace,/Pedidos de entrega o alquiler que siguen en curso/);
+});
+
+test('worker does not count a pickup as pending when its machine is already available in inventory',()=>{
+ assert.match(operations,/const machineStatusById=useMemo\(\(\)=>new Map\(\(data\.machines\|\|\[\]\)\.map\(machine=>\[machine\.id,machine\.status\]\)\),\[data\.machines\]\)/);
+ assert.match(operations,/pickupAlreadyReturned=isPickup&&machineStatusById\.get\(order\.machine_id\)==='available'/);
+ assert.match(operations,/pickup_resolved_by_inventory:true/);
+ assert.match(workspace,/Inventario confirma que la lavadora ya está disponible/);
+});
+
+test('worker service history renders ten cards per page with pagination controls',()=>{
+ assert.match(workspace,/workerHistoryTasks\.slice\(\(historyPage-1\)\*10,historyPage\*10\)/);
+ assert.match(workspace,/Paginación del historial/);
+});
+test('manager order calendar renders ten cards per page',()=>{
+ assert.match(operations,/ordersForSelectedDate\.slice\(\(ordersPage-1\)\*10,ordersPage\*10\)/);
+ assert.match(operations,/Paginación de órdenes/);
+});
+
+test('manager pagination declares selected-date orders before deriving the visible page',()=>{
+ const dateOrders=operations.indexOf('const ordersForSelectedDate=useMemo');
+ const paginatedOrders=operations.indexOf('const ordersForSelectedDatePage=useMemo');
+ assert.ok(dateOrders>=0&&paginatedOrders>dateOrders,'selected-date orders must be initialized before pagination reads them');
 });

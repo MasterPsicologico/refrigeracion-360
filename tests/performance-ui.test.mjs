@@ -55,7 +55,7 @@ test('el botón Iniciar recogida abre el expediente en vez de enviar una salida 
 
 test('al abrir órdenes de alquiler selecciona hoy y al navegar centra la fecha seleccionada',async()=>{
  const source=await read('../src/components/RentalOperations.jsx');
- assert.match(source,/activePanel==='orders'&&data\.canManage\)setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
+ assert.match(source,/activePanel==='orders'&&data\.canManage\)\{setCalendarDate\(localDateKey\(new Date\(\)\)\);setOrdersPage\(1\)\}/);
  assert.match(source,/activePanel!=='orders'\|\|!data\.canManage/);
  assert.match(source,/const centerSelectedDay=\(\)=>/);
  assert.match(source,/button\.getAttribute\('aria-pressed'\)==='true'/);
@@ -109,7 +109,7 @@ test('el administrador descarta una notificación obsoleta sin mostrar error de 
 
 test('el calendario de administración abre hoy, permite conservar otra fecha y centra el día seleccionado',async()=>{
  const source=await read('../src/components/RentalOperations.jsx');
- assert.match(source,/activePanel==='orders'&&data\.canManage\)setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
+ assert.match(source,/activePanel==='orders'&&data\.canManage\)\{setCalendarDate\(localDateKey\(new Date\(\)\)\);setOrdersPage\(1\)\}/);
  assert.match(source,/setCalendarDate\(localDateKey\(new Date\(\)\)\)/);
  assert.match(source,/const centerSelectedDay=\(\)=>/);
  assert.match(source,/button\.getAttribute\('aria-pressed'\)==='true'/);
@@ -214,3 +214,4 @@ test('la lista de solicitudes de lavadora se mantiene dentro de la respuesta de 
  assert.match(ui,/<RentalPublicRequests requests=\{data\.publicRequests\|\|\[\]\}/);
  assert.match(ui,/realtimeRefreshTimer\.current=window\.setTimeout/);
 });
+
