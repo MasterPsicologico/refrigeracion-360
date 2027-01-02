@@ -238,17 +238,27 @@ const rentalHandler=handler(async(req,res)=>{
   const result=await sql.begin(async tx=>{
    const [locked]=await tx`select * from rental_orders where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null for update`;
    if(!locked)return {missing:true};
-   const reversed=locked.payment_status==='paid';
-   const [archived]=await tx`update rental_orders set archived_at=now(),payment_status=case when payment_status='paid' then 'refunded' else payment_status end,updated_at=now() where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null returning id`;
+   const reversed=locked.payment_status==='paid',totalAmount=Number(locked.amount||0)+Number(locked.delivery_fee||0);
+   const requiresRecovery=['worker_en_route','worker_arrived','delivered','pickup_scheduled','pickup_worker_assigned','pickup_en_route','pickup_arrived'].includes(locked.status);
+   const [archived]=await tx`update rental_orders set status='cancelled',archived_at=now(),payment_status=case when payment_status='paid' then 'refunded' else payment_status end,worker_assignment_status='cancelled',worker_assignment_pending_at=null,updated_at=now() where id=${id} and organization_id=${business.organization_id} and rental_business_id=${businessId} and archived_at is null returning id`;
    if(!archived)return {missing:true};
+   if(locked.machine_id){
+    const [machine]=await tx`select status from rental_machines where id=${locked.machine_id} and rental_business_id=${businessId} for update`;
+    if(machine&&['assigned','rented'].includes(machine.status)){
+     const nextStatus=requiresRecovery?'maintenance':'available';
+     await tx`update rental_machines set status=${nextStatus},updated_at=now() where id=${locked.machine_id} and rental_business_id=${businessId} and status=${machine.status}`;
+     await tx`insert into rental_machine_events(organization_id,rental_business_id,machine_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
+      values(${business.organization_id},${businessId},${locked.machine_id},${id},${user.id},'order_card_deleted',${machine.status},${nextStatus},${tx.json({requires_physical_recovery:requiresRecovery})})`;
+    }
+   }
    if(reversed)await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-    values(${business.organization_id},${businessId},${id},${user.id},'payment_reversed',${locked.status},${locked.status},${tx.json({reason:'Tarjeta eliminada por administración; recaudo excluido del total confirmado',amount:Number(locked.amount)+Number(locked.delivery_fee||0),payment_method:locked.payment_method,original_paid_at:locked.paid_at})})`;
+    values(${business.organization_id},${businessId},${id},${user.id},'payment_reversed',${locked.status},'cancelled',${tx.json({reason:'Tarjeta eliminada por administración; recaudo retirado de contabilidad',customer_name:locked.customer_name,amount:totalAmount,payment_method:locked.payment_method,original_paid_at:locked.paid_at})})`;
    await tx`insert into rental_order_events(organization_id,rental_business_id,rental_order_id,actor_id,event_type,from_status,to_status,details)
-    values(${business.organization_id},${businessId},${id},${user.id},'order_card_archived',${locked.status},${locked.status},${tx.json({customer_name:locked.customer_name,reason:'Tarjeta retirada por administrador; historial y operación preservados',active_rental:!['cancelled','collected','inspected','available'].includes(locked.status),payment_reversed:reversed})})`;
-   return {archived:true,active:!['cancelled','collected','inspected','available'].includes(locked.status),paymentReversed:reversed,reversedAmount:reversed?Number(locked.amount)+Number(locked.delivery_fee||0):0};
+    values(${business.organization_id},${businessId},${id},${user.id},'order_card_archived',${locked.status},'cancelled',${tx.json({administrator_name:user.full_name||user.username||'Administrador',customer_name:locked.customer_name,customer_phone:locked.phone,amount:Number(locked.amount||0),delivery_fee:Number(locked.delivery_fee||0),total_amount:totalAmount,payment_reversed:reversed,requires_physical_recovery:requiresRecovery,reason:'Tarjeta eliminada por administración; expediente archivado y excluido de operaciones y contabilidad.'})})`;
+   return {archived:true,paymentReversed:reversed,reversedAmount:reversed?totalAmount:0};
   });
   if(result.missing)return res.status(404).json({error:'La tarjeta ya fue retirada o no existe. Actualiza la lista.'});
-  return res.json({ok:true,archived:true,id,worker_task_preserved:result.active,payment_reversed:result.paymentReversed,reversed_amount:result.reversedAmount,message:result.paymentReversed?'Tarjeta retirada y recaudo confirmado revertido del total de ingresos. El historial conserva el movimiento.':'Tarjeta retirada de la vista administrativa; el expediente y el historial se conservan.'});
+  return res.json({ok:true,archived:true,id,worker_task_preserved:false,payment_reversed:result.paymentReversed,reversed_amount:result.reversedAmount,message:result.paymentReversed?'Pedido eliminado de operaciones y cuentas; el recaudo confirmado fue revertido. La auditoría conserva cliente, importe y administrador.':'Pedido eliminado de operaciones y cuentas. La auditoría conserva cliente, importe y administrador.'});
  }
  if(action==='adjust_financials'){
   if(!canManage)return res.status(403).json({error:'Solo el dueño o administrador de esta empresa puede corregir importes y fechas.'});
